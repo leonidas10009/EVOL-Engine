@@ -1,0 +1,18 @@
+id	group	anchor	width	height	reward	seconds	description
+spawn	point	feet	0	0	none	0	Punto de aparición. Colócalo sobre una superficie firme.
+ground	terrain	top_left	0	0	none	0	Bloque de terreno. Los tramos contiguos con la misma sección comparten una franja visual.
+ledge	terrain	top_left	0	0	none	0	Plataforma sólida de piedra. Puede bloquear el salto desde abajo.
+lift	lift	center	112	19	none	0	Ascensor vertical. min_x indica la cota Y superior y max_x la velocidad en píxeles por segundo.
+shieldbox	crate	feet	33	32	shield	0	Caja sólida que se rompe con X. Suelta un escudo que absorbe un golpe.
+wingbox	crate	feet	33	32	double_jump	18	Caja sólida que se rompe con X. Suelta un salto adicional por cada tiempo en el aire.
+seal	seal	center	0	0	none	0	Coleccionable obligatorio. El portal se abre al recoger todos los sellos.
+checkpoint	checkpoint	feet	0	0	none	0	Punto de control. Recupera los corazones y conserva los sellos recogidos al reaparecer.
+beetle	enemy	feet	42	25	none	0	Guardián terrestre de dos golpes. Patrulla entre min_x y max_x y avisa antes de cargar.
+slime	enemy	feet	44	31	none	0	Guardián terrestre de un golpe. Patrulla despacio y ataca a corta distancia.
+wasp	enemy	feet	46	30	none	0	Guardián volador. Usa min_x y max_x como límites de patrulla y se lanza en picado.
+portal	point	feet	0	0	none	0	Salida del nivel. Se abre con todos los sellos o desde el inicio si no hay sellos.
+torch	prop	feet	0	0	none	0	Antorcha animada decorativa.
+tree	prop	feet	0	0	none	0	Árbol decorativo.
+rock	prop	feet	0	0	none	0	Roca decorativa.
+flower	prop	feet	0	0	none	0	Flor decorativa.
+mist	mist	center	30	30	none	0	Niebla reactiva. w es el radio y min_x la amplitud de deriva horizontal.

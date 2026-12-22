@@ -1,0 +1,59 @@
+{
+  "width": 2172,
+  "height": 724,
+  "mode": "grid",
+  "sprites": [
+    {
+      "name": "sprite_001",
+      "file": "sprite_001.png",
+      "x": 0,
+      "y": 0,
+      "w": 2172,
+      "h": 181,
+      "order": 0,
+      "pivot": {
+        "x": 1086,
+        "y": 90.5
+      }
+    },
+    {
+      "name": "sprite_002",
+      "file": "sprite_002.png",
+      "x": 0,
+      "y": 181,
+      "w": 2172,
+      "h": 181,
+      "order": 1,
+      "pivot": {
+        "x": 1086,
+        "y": 90.5
+      }
+    },
+    {
+      "name": "sprite_003",
+      "file": "sprite_003.png",
+      "x": 0,
+      "y": 362,
+      "w": 2172,
+      "h": 181,
+      "order": 2,
+      "pivot": {
+        "x": 1086,
+        "y": 90.5
+      }
+    },
+    {
+      "name": "sprite_004",
+      "file": "sprite_004.png",
+      "x": 0,
+      "y": 543,
+      "w": 2172,
+      "h": 181,
+      "order": 3,
+      "pivot": {
+        "x": 1086,
+        "y": 90.5
+      }
+    }
+  ]
+}

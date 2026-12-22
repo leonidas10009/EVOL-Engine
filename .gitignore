@@ -1,0 +1,20 @@
+# Temporary work files
+/tmp_*
+/check_artifacts/
+/test_output.txt
+
+# Local tooling and environments
+/.venv-mcp/
+/.vscode/
+/appdata/
+/LOVE/
+/__pycache__/
+**/__pycache__/
+*.pyc
+
+# Bundled runtimes and upstream copies (large, unchanged)
+/tools/love-11.5/
+/tools/love-11.5-win64.zip
+/runtime/
+/love-main/
+/love-main.zip

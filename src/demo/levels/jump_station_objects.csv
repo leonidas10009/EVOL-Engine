@@ -1,0 +1,8 @@
+version,1
+id,type,x,y,width,height,target,speed,limit_y
+station_crate,crate,112,451,24,24,,112,
+station_plate,plate,238,464,28,12,station_gate,,
+station_gate,gate,854,225,14,118,,,
+station_pad,trampoline,285,468,26,12,,680,
+station_lift,lift,548,425,105,18,,88,304
+station_goal,goal,891,257,34,54,,,

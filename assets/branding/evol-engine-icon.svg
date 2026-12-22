@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600" role="img" aria-labelledby="title">
+  <title id="title">EVOL Engine</title>
+  <rect width="100%" height="100%" fill="#100E1C"/>
+  <g transform="translate(40 40) scale(2.6)">
+    <circle cx="100" cy="112" r="88" fill="#FF7A45" opacity="0.08"/>
+    <circle cx="100" cy="116" r="72" fill="#FF7A45" opacity="0.12"/>
+    <path d="M100 25C40 70 20 100 20 132C20 158 40 175 62 175C80 175 93 165 100 150C107 165 120 175 138 175C160 175 180 158 180 132C180 100 160 70 100 25Z" fill="#FF6B4A"/>
+    <path d="M100 72C68 96 57 112 57 129C57 143 68 152 80 152C89 152 96 147 100 139C104 147 111 152 120 152C132 152 143 143 143 129C143 112 132 96 100 72Z" fill="#FFC247"/>
+    <path d="M100 104C86 115 81 122 81 129C81 135 86 139 91 139C95 139 98 137 100 133C102 137 105 139 109 139C114 139 119 135 119 129C119 122 114 115 100 104Z" fill="#FFF4D6"/>
+    <path d="M100 14V4M58 42L50 34M142 42L150 34" stroke="#FFC247" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>

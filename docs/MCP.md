@@ -148,6 +148,8 @@ Usa la herramienta de revisión anunciada por el catálogo antes de guardar. Par
 
 Al incorporar un módulo, añade sus comprobaciones a `tests/run.lua` y registra los filtros y las herramientas compatibles en `tools/lumen_mcp/integration_catalog.py`. Usa casos válidos, errores esperados y una prueba sobre el resultado visible cuando corresponda.
 
+La integración `view_profiles` valida el catálogo de vistas 2D con el filtro `View profiles:` (11 pruebas): alias, proyecciones e inversas, profundidad, reglas de movimiento del artículo, tipos de juego, características, reutilización de sprites, informes, CLI, laboratorio visual y puente con `topdown.lua`. No necesita herramienta de revisión MCP: el laboratorio se abre con `--profile=PERFIL` y se captura con `--profile=PERFIL --screenshot=RUTA --frames=N [--hud=0]`; el catálogo se consulta con `--profiles=md` o `--profiles=json`. La guía está en [ViewProfiles.md](ViewProfiles.md).
+
 ## Director ambiental compartido
 
 Usa `review_environment` con `view` (`side` o `topdown`), `preset` y `hour` para renderizar un ambiente estabilizado. `validate_engine_integration` admite `environment` para comprobar transiciones, cambios de perfil durante un fundido, viento, hora y ambos adaptadores.

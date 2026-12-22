@@ -44,12 +44,12 @@ Implementar en EVOL Engine un sistema de perfiles de vista 2D basado en la taxon
 
 ## Pasos
 
-- [ ] 0. Inicializar Git, `.gitignore`, confirmación base y crear `PLAN.md`, `PROGRESS.md`, `check.py`.
-- [ ] 1. Implementar `src/engine/view_profiles.lua` (catálogo, proyección, profundidad, compatibilidad, informe).
-- [ ] 2. Integrar CLI (`--profile`, `--profile-movement`, `--profiles`, conflictos, ayuda) y `main.lua`.
-- [ ] 3. Implementar `src/demo/view_lab.lua` (7 vistas, movimientos, HUD, captura).
-- [ ] 4. Añadir 11 pruebas nuevas en `tests/run.lua` y actualizar el catálogo MCP.
-- [ ] 5. Generar capturas de los 7 perfiles y revisarlas visualmente; iterar arte/legibilidad.
-- [ ] 6. Documentar (`docs/ViewProfiles.md`) y actualizar README, documentación técnica, plan y recuentos.
-- [ ] 7. Ejecutar `check.py`, corregir fallos y hacer pasada extra de casos límite y limpieza.
-- [ ] 8. Confirmar cambios en Git y entregar informe final con salida final de `check.py`.
+- [x] 0. Inicializar Git, `.gitignore`, confirmación base y crear `PLAN.md`, `PROGRESS.md`, `check.py`.
+- [x] 1. Implementar `src/engine/view_profiles.lua` (catálogo, proyección, profundidad, compatibilidad, informe).
+- [x] 2. Integrar CLI (`--profile`, `--profile-movement`, `--profiles`, conflictos, ayuda) y `main.lua`.
+- [x] 3. Implementar `src/demo/view_lab.lua` (7 vistas, movimientos, HUD, captura).
+- [x] 4. Añadir 11 pruebas nuevas en `tests/run.lua` y actualizar el catálogo MCP.
+- [x] 5. Generar capturas de los 7 perfiles y revisarlas visualmente; iterar arte/legibilidad.
+- [x] 6. Documentar (`docs/ViewProfiles.md`) y actualizar README, documentación técnica, plan y recuentos.
+- [x] 7. Ejecutar `check.py`, corregir fallos y hacer pasada extra de casos límite y limpieza.
+- [x] 8. Confirmar cambios en Git y entregar informe final con salida final de `check.py`.

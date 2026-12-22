@@ -2,7 +2,9 @@
 
 > **Última actualización:** 22‑12‑2026. La [auditoría de documentación](docs/REVISION_DOCUMENTACION.md) conserva las decisiones de la primera revisión técnica.
 
-EVOL Engine es un motor 2D sobre **LÖVE 11.5** (LuaJIT + OpenGL) para Windows x64. Incluye una demo cenital, dos niveles de plataformas conectados y un laboratorio de física. La [comparación del avance con el plan](development_plan.md#avance-frente-a-la-hoja-de-ruta) reúne los hitos y pendientes.
+EVOL Engine es un motor 2D sobre **LÖVE 11.5** (LuaJIT + OpenGL) para Windows x64. Incluye una demo cenital, dos niveles de plataformas conectados, un laboratorio de física y un catálogo de [perfiles de vista 2D](docs/ViewProfiles.md) con laboratorio visual. La [comparación del avance con el plan](development_plan.md#avance-frente-a-la-hoja-de-ruta) reúne los hitos y pendientes.
+
+**Repositorio:** [github.com/leonidas10009/EVOL-Engine](https://github.com/leonidas10009/EVOL-Engine).
 
 1. Ejecutar el juego con el runtime oficial de **LÖVE 11.5** (sin compilar LÖVE).
 2. Integrar **ONNX Runtime 1.32.0** para inferencia local desde LuaJIT FFI (`lua/ai/onnx.lua`).
@@ -22,7 +24,8 @@ EVOL Engine es un motor 2D sobre **LÖVE 11.5** (LuaJIT + OpenGL) para Windows x
 | Clima y ambiente | Director ambiental compartido (`environment.lua`) con perfiles, viento, hora y transiciones; clima lateral (`weather.lua`, `ambient_effects.lua`) y cenital (`topdown_weather.lua`); niebla reactiva (`reactive_clouds.lua`) y perfiles de calidad (`quality.lua`). |
 | MCP | Inventario de plantillas y sprites, validación de CSV por carga y dibujo, pruebas, captura PNG y edición validada de la placa de Estación de salto. |
 | ONNX Runtime local | Los guardianes eligen entre patrullar y perseguir con un modelo lineal local. F2 alterna entre ONNX y Lua. F3 muestra el recuento y la media de inferencia. |
-| Verificación | **65/65 pruebas** de LÖVE y comprobación MCP correctas. Benchmark con escenario base, efectos y estrés. |
+| Perfiles de vista | Catálogo de 7 vistas 2D (`src/engine/view_profiles.lua`) con movimientos, tipos de juego, sistemas y compatibilidad de sprites. Laboratorio visual `--profile=…` (`src/demo/view_lab.lua`) y catálogo `--profiles=md\|json`. [Guía](docs/ViewProfiles.md) |
+| Verificación | **76/76 pruebas** de LÖVE (11 de `View profiles:`) y comprobación MCP correctas. Benchmark con escenario base, efectos y estrés. |
 | Hito pendiente | Formato de niveles común con múltiples placas y compuertas enlazadas por ID, edición por MCP y validación de guardado y recarga. |
 
 ## 2. Requisitos
@@ -139,7 +142,7 @@ En las tres ejecuciones: 28,0 lotes `SpriteBatch` y 12,0 grupos de media. El obj
 .\tools\love-11.5\love-11.5-win64\lovec.exe . --test --verbose
 ```
 
-**65 pruebas correctas.** Incluyen los dos niveles de plataformas, el combate, los potenciadores, el ciclo de ataque de los guardianes, la inferencia ONNX, las luces temporales VFX en el canvas diferido y el destello de brasero con presupuesto de calidad. El código `0` indica éxito, `1` indica fallo de pruebas, `2` indica argumentos inválidos o pruebas no cargables y `3` indica error de arranque (`ERROR_INICIO`).
+**76 pruebas correctas.** Incluyen los dos niveles de plataformas, el combate, los potenciadores, el ciclo de ataque de los guardianes, la inferencia ONNX, las luces temporales VFX en el canvas diferido, el destello de brasero con presupuesto de calidad y 11 pruebas de `View profiles:` (catálogo, proyección, profundidad, CLI y laboratorio). El código `0` indica éxito, `1` indica fallo de pruebas, `2` indica argumentos inválidos o pruebas no cargables y `3` indica error de arranque (`ERROR_INICIO`).
 
 | Opción de CLI | Uso |
 | --- | --- |
@@ -182,7 +185,7 @@ shaders/                        Luces, composición, normales, emisión, bloom, 
 assets/                         Imágenes del plataformas y catálogo de ejemplo
 tools/lumen_mcp/                Servidor MCP, catálogo de integraciones y comprobación
 lua/ai/onnx.lua                 Envoltorio ONNX Runtime para LuaJIT FFI
-tests/run.lua, tests/fixtures/  65 pruebas y tiny_add.onnx
+tests/run.lua, tests/fixtures/  76 pruebas y tiny_add.onnx
 runtime/onnx/                   ORT 1.32.0: DLL principal, DLL auxiliar, cabecera y licencias
 tools/love-11.5/                LÖVE 11.5 oficial win64 (+ zip original)
 scripts/                        ejecutar.ps1, probar.ps1, capturar.ps1, benchmark.ps1
@@ -215,11 +218,13 @@ El orden y los criterios por fase se mantienen en el [plan de desarrollo](develo
 - [Iluminación avanzada](docs/AdvancedLighting.md) · [Física](docs/Physics.md) · [Sistemas reutilizables](docs/Reusable2D.md) · [VFX](docs/VFX.md) · [MCP](docs/MCP.md).
 - [`docs/ONNX.md`](docs/ONNX.md) — runtime, API, tipos, errores y distribución.
 - [Animación 2D](docs/Animation2D.md) · [Sistemas de plataformas](docs/PlatformerSystems.md) — guías de animación y catálogo de mecánicas.
+- [`docs/ViewProfiles.md`](docs/ViewProfiles.md) — perfiles de vista 2D, laboratorio `--profile=…` y catálogo `--profiles=md|json`. [`docs/ViewProfilesCatalog.md`](docs/ViewProfilesCatalog.md) — catálogo generado.
 - [`docs/REVISION_DOCUMENTACION.md`](docs/REVISION_DOCUMENTACION.md) — auditoría de la documentación inicial.
 - [`docs/benchmark.md`](docs/benchmark.md), [`docs/benchmark.json`](docs/benchmark.json), [`docs/benchmark_1080p.md`](docs/benchmark_1080p.md) — informes de rendimiento.
 
 ## 13. Registro de cambios
 
+- **22‑12‑2026 (II):** catálogo de perfiles de vista 2D (`src/engine/view_profiles.lua`), laboratorio visual (`src/demo/view_lab.lua`, `--profile=…`), catálogo `--profiles=md|json`, 11 pruebas `View profiles:` (suite 76), capturas de las 7 vistas y verificador `check.py`. Se publican `docs/ViewProfiles.md`, `docs/ViewProfilesCatalog.md` y la integración MCP `view_profiles`. Se sube el repositorio a [github.com/leonidas10009/EVOL-Engine](https://github.com/leonidas10009/EVOL-Engine).
 - **22‑12‑2026:** luces temporales VFX integradas en el render diferido, destello `brazier_flare` en `--lighting` (`Espacio`), presupuesto de partículas por perfil de calidad (96/160/256) y suite ampliada a 65 pruebas. Se actualizan README, `docs/AdvancedLighting.md`, `docs/VFX.md`, `docs/Reusable2D.md` y el estado de los módulos de audio, clima, calidad y radiancia.
 - **21‑12‑2026:** documentación reescrita con el estado real; se añaden README, guías de iluminación y ONNX, revisión de la documentación inicial, benchmark (720p y 1080p), capturas y scripts de PowerShell. Se retiran las referencias a LÖVE 1.14/1.15, compilación con Vulkan y ONNX Runtime 1.15.1 estático.
 

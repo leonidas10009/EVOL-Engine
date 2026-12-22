@@ -60,7 +60,7 @@ def validate_integration_suite(name: str) -> dict[str, Any]:
 
 @server.tool(structured_output=True)
 async def validate_engine_integration(
-    integration: Literal["environment", "vfx", "weather", "reactive_mist", "topdown_weather",
+    integration: Literal["view_profiles", "environment", "vfx", "weather", "reactive_mist", "topdown_weather",
     "lighting", "colliders", "animation", "scene_editor"],
 ) -> dict[str, Any]:
     """Ejecuta los controles del módulo. Una suite vacía no cuenta como válida."""

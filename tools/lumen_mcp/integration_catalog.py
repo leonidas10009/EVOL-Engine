@@ -1,6 +1,15 @@
 """Stable discovery and acceptance checks for local engine integrations."""
 
 CATALOG = {
+    "view_profiles": {
+        "module": "src.engine.view_profiles",
+        "authoring": "src.demo.view_lab",
+        "compatible_views": ["top", "side", "topdown", "aerial", "isometric", "dimetric45", "oblique"],
+        "validation_filters": ["View profiles:"],
+        "review_tools": [],
+        "parameters": ["profile", "profileMovement", "hud", "frames", "simTime"],
+        "limitations": "El laboratorio dibuja una escena procedural por perfil; para capturarla usa --profile=PERFIL --screenshot=RUTA. El catálogo completo se imprime con --profiles=md|json.",
+    },
     "environment": {
         "module": "src.engine.environment",
         "compatible_views": ["side", "topdown"],

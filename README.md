@@ -2,17 +2,20 @@
 
 La identidad de guardado de LÖVE sigue siendo `lumen2d` para conservar los ajustes y las capturas existentes. Las rutas históricas y los identificadores MCP se mantienen por compatibilidad.
 
+**Repositorio:** [github.com/leonidas10009/EVOL-Engine](https://github.com/leonidas10009/EVOL-Engine) — clónalo con `git clone https://github.com/leonidas10009/EVOL-Engine.git`. La guía de [perfiles de vista 2D](docs/ViewProfiles.md) documenta el catálogo de vistas, movimientos, tipos de juego y sistemas.
+
 Motor 2D sobre **LÖVE 11.5** (LuaJIT + OpenGL) para Windows x64. Incluye:
 
 - **Iluminación diferida 2‑D** con G‑buffer (albedo, normales y emisión), buffer de luz **HDR `rgba16f`** con respaldo `rgba8`, luces puntuales con normal maps y especular, tone mapping ACES, viñeta y cinco vistas de depuración.
 - **Renderizado cenital** con profundidad por pivote, culling por rejilla y `SpriteBatch` reutilizados. El modo avanzado añade sombras, focos, bloom, inspector, luces temporales de VFX, perfiles de calidad y radiancia indirecta.
 - **Sistemas reutilizables** de plataformas, física Box2D, animación 2D por estados, composición de sprites con diagnóstico de juntas, VFX con emisores, grafos y luces temporales, clima lateral y cenital, y director ambiental.
+- **Perfiles de vista 2D** (`src/engine/view_profiles.lua`): 7 vistas (Top, Side-Scroller, Top-Down, Aérea, Isométrica, Dimétrica 45° y Oblicua), 7 movimientos, 13 tipos de juego y matriz de compatibilidad, con laboratorio visual `--profile=…`. [Guía](docs/ViewProfiles.md)
 - **MCP de desarrollo** para consultar la escena, listar assets, ejecutar pruebas, obtener capturas y editar la placa con validación.
 - **IA local con ONNX Runtime 1.32.0** desde LuaJIT FFI (`lua/ai/onnx.lua`), con carga de modelos por ruta o por bytes, validación de formas y conversión de tensores.
 - **Demo «EVOL Engine»**: mundo de 2400 × 1500 con **644 sprites** procedurales (sin imágenes externas) y **10 luces** dinámicas.
 - **Pruebas, benchmark y capturas** reproducibles por línea de comandos.
 
-> **Estado del 22 de diciembre de 2026.** Estación de salto enlaza con Ruinas del Dosel, que incluye combate, potenciadores, plantillas reutilizables y guardianes con ONNX. Pasaron **65 de 65 pruebas** y la comprobación MCP. El modo de iluminación avanzada integra luces temporales de VFX, perfiles de calidad (`--quality` / `Q`) y radiancia indirecta; la guía de [VFX](docs/VFX.md) y la de [iluminación avanzada](docs/AdvancedLighting.md) describen los controles. Ya se pueden editar vínculos por MCP, cargar terreno por celdas e importar atlas de animación. El siguiente hito es unificar el formato de escenas y añadir edición visual. [Avance por fase](development_plan.md#avance-frente-a-la-hoja-de-ruta)
+> **Estado del 22 de diciembre de 2026.** Estación de salto enlaza con Ruinas del Dosel, que incluye combate, potenciadores, plantillas reutilizables y guardianes con ONNX. Pasaron **76 de 76 pruebas** (11 nuevas de `View profiles:`) y la comprobación MCP. El modo de iluminación avanzada integra luces temporales de VFX, perfiles de calidad (`--quality` / `Q`) y radiancia indirecta; la guía de [VFX](docs/VFX.md) y la de [iluminación avanzada](docs/AdvancedLighting.md) describen los controles. El catálogo de [perfiles de vista 2D](docs/ViewProfiles.md) añade laboratorio `--profile=…` y catálogo `--profiles=md|json`. Ya se pueden editar vínculos por MCP, cargar terreno por celdas e importar atlas de animación. El siguiente hito es unificar el formato de escenas y añadir edición visual. [Avance por fase](development_plan.md#avance-frente-a-la-hoja-de-ruta)
 
 ![EVOL Engine — vista final](docs/capturas/lumen_final.png)
 
@@ -100,6 +103,9 @@ $lovec = ".\tools\love-11.5\love-11.5-win64\lovec.exe"
 | `--environment=PERFIL` | Director ambiental: `despejado`, `lluvia`, `tormenta`, `nieve`, `niebla` u `otono`; en la demo cenital o con `--canopy`. |
 | `--environment-hour=N` | Hora ambiental inicial (0 ≤ N < 24); requiere `--environment`. |
 | `--topdown-weather=LISTA` | Efectos cenitales separados por comas: `niebla`, `sombras`, `lluvia`, `nieve`, `arena`, `hojas`, `noche`. |
+| `--profile=PERFIL` | Abre el laboratorio de vistas 2D (`top`, `side`, `topdown`, `aerial`, `isometric`, `dimetric45`, `oblique`; admite alias en español). |
+| `--profile-movement=MOV` | Movimiento inicial del laboratorio (`4way`, `8way`, `diagonal45`, `free`, `platformer`, `beatEmUp`, `aerial`); requiere `--profile`. |
+| `--profiles[=md\|json]` | Imprime el catálogo de vistas, movimientos, tipos de juego, compatibilidades y sistemas, y sale. |
 | `--test` | Ejecuta las pruebas automatizadas y sale (código 0 = todas correctas). |
 | `--test-filter=TEXTO` | Ejecuta solo las pruebas cuyo nombre contiene el texto; requiere `--test`. |
 | `--review-colliders` | Abre el visor interactivo de colliders de sprites irregulares. |
@@ -121,7 +127,7 @@ $lovec = ".\tools\love-11.5\love-11.5-win64\lovec.exe"
 | `--verbose` (pruebas) | Muestra el tiempo de cada prueba y detalles. |
 | `--help` | Muestra la ayuda. |
 
-Algunas opciones son excluyentes: `--radiance-lab` y `--vfx-review` requieren un modo independiente; `--canopy-map` requiere `--canopy`; `--platformer-objects` requiere `--platformer` o `--test`; y `--environment-hour` requiere `--environment`. `--help` muestra las reglas completas.
+Algunas opciones son excluyentes: `--radiance-lab` y `--vfx-review` requieren un modo independiente; `--canopy-map` requiere `--canopy`; `--platformer-objects` requiere `--platformer` o `--test`; y `--environment-hour` requiere `--environment`. `--profile`, `--profile-movement` y `--profiles` también son modos independientes: no se combinan con `--test`, `--benchmark`, `--screenshot` u otros modos. `--help` muestra las reglas completas.
 
 Ejemplos:
 
@@ -151,7 +157,7 @@ Todos se ejecutan desde la raíz del proyecto y escriben en UTF‑8 con BOM para
 .\tools\love-11.5\love-11.5-win64\lovec.exe . --test --verbose
 ```
 
-La suite (`tests/run.lua`) suma **65 pruebas aprobadas**.
+La suite (`tests/run.lua`) suma **76 pruebas aprobadas**.
 
 - **CLI y audio** (7) cubren argumentos, ayuda, alias de vistas, opciones de captura y benchmark, `--audio=0|1`, `collect` y síntesis procedural con reproducción segura.
 - **Camera** (2): límites y conversión de coordenadas; seguimiento suave, salto y vibración.
@@ -171,6 +177,7 @@ La suite (`tests/run.lua`) suma **65 pruebas aprobadas**.
 - **Iluminación y profundidad** (5): sombras por píxel, oclusores acotados, focos y bloom; cobertura de sprites, normales rotadas y sombras de objetos; pivotes de profundidad en todos los buffers; persistencia y recuperación del inspector; destello de brasero con luz temporal y presupuesto de calidad.
 - **Animación y sprites** (7): revisión de bandera y meta; atlas compartido con eventos; estados, interrupciones y pivotes del animador; límites alfa, proporciones y juntas de sprites; extremos, contornos y avisos de costura.
 - **Report** (2): estadísticas descriptivas e informes Markdown/JSON.
+- **Perfiles de vista** (11, prefijo `View profiles:`): catálogo y alias, proyección e inversa, profundidad, reglas de movimiento del artículo, tipos de juego y compatibilidades, características y sistemas, reutilización de sprites, informes Markdown/JSON, CLI y conflictos, laboratorio visual y puente con `topdown.lua`.
 
 Los códigos de salida son `0` si todo pasa, `1` si falla alguna prueba, `2` si los argumentos son inválidos o no se cargan las pruebas, y `3` si la app no arranca (`ERROR_INICIO`).
 
@@ -206,6 +213,19 @@ Todas están en `docs/capturas/` (1280×720, 10 fotogramas, semilla fija):
 
 ![Vista final con HUD](docs/capturas/lumen_hud.png)
 
+### Capturas de los perfiles de vista
+
+Las 7 vistas del laboratorio de perfiles (1280×720), generadas con `--profile=… --screenshot=…`:
+
+| Vista | Archivo | Vista | Archivo |
+| --- | --- | --- | --- |
+| Top | [`perfil_top.png`](docs/capturas/perfil_top.png) | Aérea | [`perfil_aerial.png`](docs/capturas/perfil_aerial.png) |
+| Side-Scroller | [`perfil_side.png`](docs/capturas/perfil_side.png) | Isométrica | [`perfil_isometric.png`](docs/capturas/perfil_isometric.png) |
+| Top-Down | [`perfil_topdown.png`](docs/capturas/perfil_topdown.png) | Dimétrica 45° | [`perfil_dimetric45.png`](docs/capturas/perfil_dimetric45.png) |
+| Oblicua | [`perfil_oblique.png`](docs/capturas/perfil_oblique.png) | Hoja de contacto | [`perfiles_contacto.png`](docs/capturas/perfiles_contacto.png) |
+
+![Hoja de contacto de los 7 perfiles de vista](docs/capturas/perfiles_contacto.png)
+
 ## Estructura del proyecto
 
 ```text
@@ -228,6 +248,7 @@ Todas están en `docs/capturas/` (1280×720, 10 fotogramas, semilla fija):
 │  │  ├─ platformer_controller.lua / moving_platform.lua   Controlador y plataformas móviles
 │  │  ├─ sprite_collider.lua / sprite_layout.lua           Colliders por alfa y ajuste de sprites
 │  │  ├─ topdown.lua             Pivotes y profundidad cenital
+│  │  ├─ view_profiles.lua       Catálogo de perfiles de vista 2D (proyección, compatibilidad, informes)
 │  │  ├─ animator.lua / sprite_atlas.lua                   Animación por estados y atlas CSV
 │  │  ├─ vfx.lua / vfx_library.lua / shader_graph.lua      VFX, luces temporales y grafos GLSL
 │  │  ├─ audio.lua               Síntesis procedural y música ambiental
@@ -243,6 +264,7 @@ Todas están en `docs/capturas/` (1280×720, 10 fotogramas, semilla fija):
 │  │  ├─ platformer.lua / platformer_objects.lua / platformer_animations.lua / levels/
 │  │  ├─ canopy_ruins.lua / canopy_art.lua / canopy_map.lua / canopy_editor.lua / canopy_guards.lua
 │  │  ├─ physics_lab.lua         Laboratorio de física y articulaciones
+│  │  ├─ view_lab.lua            Laboratorio de vistas 2D (7 perfiles, HUD y captura)
 │  │  ├─ collider_review.lua     Visor de colliders de sprites
 │  │  ├─ textures.lua            Carga de los 13 materiales procedurales
 │  │  └─ art/                    Generación de arte y normal maps (procgen, terrain, objects, magic)
@@ -260,10 +282,11 @@ Todas están en `docs/capturas/` (1280×720, 10 fotogramas, semilla fija):
 │  ├─ sprite_normal.glsl / sprite_emission.glsl / sprite_owner.glsl   Pasadas de sprites
 │  └─ vfx_wave.glsl              Onda VFX
 ├─ lua/ai/onnx.lua               Envoltorio de ONNX Runtime para LuaJIT FFI
+├─ check.py                      Verificación reproducible (suite, catálogos, capturas, docs, Git)
 ├─ assets/                       Arte PNG y catálogo de sprites de ejemplo
 ├─ tools/lumen_mcp/              Servidor MCP, catálogo de integraciones y comprobación
 ├─ tests/
-│  ├─ run.lua                    Suite de 65 pruebas automatizadas
+│  ├─ run.lua                    Suite de 76 pruebas automatizadas
 │  └─ fixtures/tiny_add.onnx     Modelo real de prueba: y = x + [[1,2],[3,4]]
 ├─ docs/
 │  ├─ Lighting.md / AdvancedLighting.md    Pipeline diferido, inspector, calidad y radiancia

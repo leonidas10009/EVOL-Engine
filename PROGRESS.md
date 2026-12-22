@@ -12,3 +12,27 @@ Registro de intentos, resultados y lecciones. Se relee al inicio de cada iteraci
   planas y añade movimiento/orientación diagonal a 45°. Los espacios cerrados en Top-Down requieren ocultar/recortar muros.
   Side-Scroller consigue profundidad con capas de parallax. La isométrica reutiliza sprites por proporciones iguales;
   la caballera conserva sin deformación la cara frontal (curvas incluidas). Se pueden mezclar vistas.
+
+## Iteraciones
+
+- **It. 1–3:** `src/engine/view_profiles.lua` (1134 líneas) con catálogo, alias ES/EN, proyección, inversa,
+  profundidad, compatibilidad de sprites, validación e informes MD/JSON. Depurado con pruebas de ida y vuelta.
+- **It. 4–5:** CLI (`--profile=PERFIL`, `--profile-movement`, `--profiles=md|json`), conflictos y códigos 0/1/2/3;
+  integración en `main.lua` y `src/util/cli.lua`.
+- **It. 6–7:** `src/demo/view_lab.lua` (803 líneas): 7 escenas procedurales, HUD, panel, captura determinista.
+- **It. 8–9:** 11 pruebas `View profiles:` en `tests/run.lua` (suite 76/0); catálogo MCP `view_profiles` y `docs/MCP.md`.
+- **It. 10–12:** capturas de los 7 perfiles (1280×720, `CAPTURA_OK`), hoja de contacto 2600×744 y capturas extra
+  (HUD on/off, alias `aérea`). `check.py` (verificador reproducible, sólo stdlib) creado y ajustado.
+- **It. 13–15:** documentación: `docs/ViewProfiles.md`, `docs/ViewProfilesCatalog.md` (sincronizado con `--profiles=md`),
+  README, `project_documentation.md`, `development_plan.md`, `docs/Reusable2D.md`, `PLAN.md` y este `PROGRESS.md`.
+
+## Cierre
+
+- Suite de LÖVE: **76 correctas, 0 fallidas** (11 con prefijo `View profiles:`); filtro MCP en verde.
+- `check.py` ejecuta la verificación completa (archivos, suite, filtro, catálogos JSON/MD, CLI, capturas PNG,
+  documentación, catálogo MCP y Git) y termina con resultado **PASS**.
+- Repositorio publicado en <https://github.com/leonidas10009/EVOL-Engine> (rama `main`), con runtimes pesados
+  excluidos por `.gitignore`.
+- Comandos clave: `.\tools\love-11.5\love-11.5-win64\lovec.exe . --test`,
+  `.\tools\love-11.5\love-11.5-win64\lovec.exe . --test --test-filter="View profiles"`,
+  `.\tools\love-11.5\love-11.5-win64\lovec.exe . --profiles=json` y `.\.venv-mcp\Scripts\python.exe check.py`.

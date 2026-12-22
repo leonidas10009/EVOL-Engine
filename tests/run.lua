@@ -2119,6 +2119,622 @@ test("Report: informes Markdown y JSON", function()
   eq(back, js, "informe JSON escrito y releído")
 end)
 
+-- === Perfiles de vista 2D (view_profiles.lua, view_lab.lua) ===
+
+test("View profiles: catálogo, alias y validación", function()
+  local VP = require("src.engine.view_profiles")
+  local s = VP.summary()
+  eq(s.views, 7, "7 perfiles"); eq(s.families, 2, "2 familias"); eq(s.movements, 7, "7 movimientos")
+  eq(s.gameTypes, 13, "13 tipos de juego"); eq(s.systems, 13, "13 sistemas")
+  eq(#VP.order, 7, "orden de perfiles"); eq(#VP.list(), 7, "lista de perfiles")
+  local expected = { "top", "side", "topdown", "aerial", "isometric", "dimetric45", "oblique" }
+  for i, id in ipairs(expected) do
+    eq(VP.order[i], id, "perfil " .. i); eq(VP.list()[i].id, id, "list " .. i)
+    eq(VP.families[VP.profiles[id].family] ~= nil, true, "familia de " .. id)
+  end
+  for _, id in ipairs({ "top", "side", "topdown", "aerial" }) do eq(VP.profiles[id].family, "plana", id .. " plana") end
+  for _, id in ipairs({ "isometric", "dimetric45", "oblique" }) do eq(VP.profiles[id].family, "axonometrica", id .. " axonométrica") end
+  -- Alias ES/EN normalizados (mayúsculas, acentos, espacios y guiones).
+  local aliases = {
+    { "top", "top" }, { "Vista Superior", "top" }, { "Side-Scroller", "side" }, { "LATERAL", "side" },
+    { "Top-Down", "topdown" }, { "3/4", "topdown" }, { "Aérea", "aerial" }, { "aerea", "aerial" },
+    { "Isométrica", "isometric" }, { "ISO", "isometric" }, { "Dimétrica 45°", "dimetric45" }, { "45", "dimetric45" },
+    { "Caballera", "oblique" }, { "perspectiva caballera", "oblique" },
+  }
+  for _, pair in ipairs(aliases) do eq(VP.resolve(pair[1]), pair[2], "alias " .. pair[1]) end
+  eq(VP.resolve("desconocida"), nil, "perfil desconocido"); eq(VP.resolve(""), nil, "perfil vacío"); eq(VP.resolve(nil), nil, "nil")
+  expectError(function() VP.get("no-existe") end, "Unknown view profile", "get desconocido")
+  expectError(function() VP.getMovement("teletransporte") end, "Unknown movement scheme", "movimiento desconocido")
+  local mAliases = {
+    { "4-way", "4way" }, { "8 direcciones", "8way" }, { "diagonal 45", "diagonal45" }, { "Libre 360", "free" },
+    { "plataformas", "platformer" }, { "Beat 'em up", "beatEmUp" }, { "vuelo", "aerial" }, { "ALTITUD", "aerial" },
+  }
+  for _, pair in ipairs(mAliases) do eq(VP.resolveMovement(pair[1]), pair[2], "movimiento " .. pair[1]) end
+  eq(VP.resolveMovement("correr"), nil, "movimiento desconocido")
+  eq(VP.get("isometric").name, "Isométrica", "nombre por get"); eq(VP.getMovement("beat-em-up").id, "beatEmUp", "getMovement")
+  eq(VP.has("aerea"), true, "has alias"); eq(VP.has("nope"), false, "has falso")
+  local ok, issues = VP.validate()
+  expect(ok, "validate debe ser true: " .. table.concat(issues, "; ")); eq(#issues, 0, "sin incidencias")
+  local ok2, issues2 = VP.validate(); expect(ok2); eq(#issues2, 0, "validate idempotente")
+end)
+
+test("View profiles: proyección e inversa por perfil", function()
+  local VP = require("src.engine.view_profiles")
+  local COS30, COS45 = math.sqrt(3) / 2, math.sqrt(2) / 2
+  -- Ejes del convenio (X derecha, Y profundidad, Z altura) → (U derecha, V abajo).
+  listNear({ VP.project("top", 3, 4, 5) }, { 3, 4 }, 1e-9, "top")
+  listNear({ VP.project("side", 2, 7, 3) }, { 2, -3 }, 1e-9, "side")
+  listNear({ VP.project("topdown", 2, 5, 1) }, { 2, 5 * 0.62 - 1 }, 1e-9, "topdown")
+  for _, id in ipairs({ "x", "y", "z" }) do
+    for k = 1, 2 do near(select(k, VP.project("topdown", 0, 0, 0)), 0, 1e-9, "origen") end
+  end
+  for _, id in ipairs({ "topdown", "aerial" }) do
+    listNear({ VP.project(id, 1.7, -2.3, 0.8) }, { 1.7, -2.3 * 0.62 - 0.8 }, 1e-9, id .. " proyecto")
+  end
+  listNear({ VP.project("isometric", 1, 0, 0) }, { COS30, 0.5 }, 1e-9, "iso X")
+  listNear({ VP.project("isometric", 0, 1, 0) }, { -COS30, 0.5 }, 1e-9, "iso Y")
+  listNear({ VP.project("isometric", 0, 0, 1) }, { 0, -1 }, 1e-9, "iso Z")
+  listNear({ VP.project("dimetric45", 1, 0, 0) }, { COS45, COS45 }, 1e-9, "dim X")
+  listNear({ VP.project("dimetric45", 0, 1, 0) }, { -COS45, COS45 }, 1e-9, "dim Y")
+  listNear({ VP.project("dimetric45", 0, 0, 1) }, { 0, -1.15 }, 1e-9, "dim Z")
+  listNear({ VP.project("oblique", 1, 0, 0) }, { 1, 0 }, 1e-9, "obl X")
+  listNear({ VP.project("oblique", 0, 1, 0) }, { -0.65, 0.45 }, 1e-9, "obl Y")
+  listNear({ VP.project("oblique", 0, 0, 1) }, { 0, -1 }, 1e-9, "obl Z")
+  -- Longitudes de ejes: isométrica uniforme (120°), dimétrica 45° con Z distinto.
+  local iso = VP.axisLengths("isometric")
+  near(iso.x, iso.y, 1e-9, "iso |X|=|Y|"); near(iso.x, iso.z, 1e-9, "iso |X|=|Z|")
+  eq(VP.hasUniformAxes("isometric"), true, "iso uniforme")
+  local dim = VP.axisLengths("dimetric45")
+  near(dim.x, dim.y, 1e-9, "dim |X|=|Y|"); near(dim.x, 1, 1e-9, "dim |X|=1"); near(dim.z, 1.15, 1e-9, "dim |Z|=1,15")
+  eq(VP.hasUniformAxes("dimetric45"), false, "dim no uniforme")
+  local sideLen = VP.axisLengths("side"); near(sideLen.y, 0, 1e-9, "side sin eje Y en pantalla")
+  eq(VP.hasUniformAxes("side"), true, "side X y Z unitarios")
+  -- Inversa del plano del suelo (z = 0) en todas las vistas con suelo invertible.
+  for _, id in ipairs({ "top", "topdown", "aerial", "isometric", "dimetric45", "oblique" }) do
+    local u, v = VP.project(id, 2.5, -1.25, 0)
+    local x, y = VP.unprojectGround(id, u, v)
+    near(x, 2.5, 1e-6, id .. " unprojectGround X"); near(y, -1.25, 1e-6, id .. " unprojectGround Y")
+    local u2, v2 = VP.project(id, 1.0, 0, 0)
+    local u3, v3 = VP.project(id, 1.0, 0.5, 0)
+    near(u3, u2 + VP.get(id).axes.y[1] * 0.5, 1e-9, id .. " linealidad U"); near(v3, v2 + VP.get(id).axes.y[2] * 0.5, 1e-9, id .. " linealidad V")
+  end
+  local sx, swhy = VP.unprojectGround("side", 10, 20)
+  eq(sx, nil, "side sin inversa de suelo"); expect(type(swhy) == "string" and #swhy > 0, "motivo de side")
+  -- Inversa de la cara frontal 1:1 (side y oblique), con plano de profundidad arbitrario.
+  for _, id in ipairs({ "side", "oblique" }) do
+    local u, v = VP.project(id, 2.5, 0.75, 3.0)
+    local x, y, z = VP.unprojectFront(id, u, v, 0.75)
+    near(x, 2.5, 1e-6, id .. " frente X"); near(y, 0.75, 1e-6, id .. " frente Y"); near(z, 3.0, 1e-6, id .. " frente Z")
+    local x0, y0, z0 = VP.unprojectFront(id, u, v)
+    near(y0, 0, 1e-9, id .. " frente Y por defecto"); near(x0, 2.5 + VP.get(id).axes.y[1] * 0.75, 1e-6, id .. " frente X en y=0")
+    near(z0, 3.0 - VP.get(id).axes.y[2] * 0.75, 1e-6, id .. " frente Z en y=0")
+  end
+  for _, id in ipairs({ "top", "topdown", "aerial", "isometric", "dimetric45" }) do
+    local fx, fy = VP.unprojectFront(id, 1, 2, 0)
+    eq(fx, nil, id .. " no conserva frente 1:1"); expect(type(fy) == "string" and #fy > 0, id .. " motivo")
+  end
+end)
+
+test("View profiles: profundidad (depthKey) y orden", function()
+  local VP = require("src.engine.view_profiles")
+  local TopDown = require("src.engine.topdown")
+  near(VP.depthKey("top", 5, 9, 3), 0, 1e-9, "top plano")
+  near(VP.depthKey("side", 5, 9, 3), 9, 1e-9, "side por capas Y")
+  near(VP.depthKey("topdown", 5, 7.5, 2), 7.5, 1e-9, "topdown por Y de apoyo")
+  near(VP.depthKey("topdown", -99, 7.5, 500), 7.5, 1e-9, "topdown ignora X y Z")
+  near(VP.depthKey("aerial", 5, 7.5, 2), 7.5, 1e-9, "aérea comparte depthKey")
+  near(VP.depthKey("isometric", 1, 2, 3), 6, 1e-9, "iso X+Y+Z")
+  near(VP.depthKey("dimetric45", 1, 2, 3), 6, 1e-9, "dimétrica X+Y+Z")
+  near(VP.depthKey("oblique", 3, 4, 5), 4.005, 1e-9, "oblicua por Y con desempate Z")
+  expect(VP.depthKey("oblique", 0, 4, 2) < VP.depthKey("oblique", 0, 4, 8), "oblicua desempata por Z")
+  expect(VP.depthKey("isometric", 0, 0, 0, 1) > VP.depthKey("isometric", 100, 100, 100, 0), "capa superior va después")
+  near(VP.depthKey("top", 0, 0, 0, 2), 2 * VP.depthKey("top", 0, 0, 0, 1), 1e-9, "capas múltiplos")
+  -- Orden entre cuerpos: X+Y+Z crece hacia delante en iso.
+  expect(VP.depthKey("isometric", 2, 2, 0) > VP.depthKey("isometric", 3, 0, 0), "iso: fondo (0,0) antes que frente (2,2)")
+  expect(VP.depthKey("isometric", 2, 2, 0) > VP.depthKey("isometric", 0, 0, 0), "iso: el origen es lo más lejano")
+  -- Puente de compatibilidad con TopDown (pivote de suelo + elevación aparente).
+  local elevated = TopDown.place({ id = 1 }, 64, 80, 20, 14)
+  near(TopDown.depthY(elevated), 80, 1e-9, "TopDown.depthY conserva el pivote")
+  near(VP.depthKey("topdown", elevated.x, TopDown.depthY(elevated), 0), TopDown.depthY(elevated), 1e-9, "depthKey topdown = depthY")
+  near(VP.depthKey("aerial", elevated.x, TopDown.depthY(elevated), 0), TopDown.depthY(elevated), 1e-9, "depthKey aerial = depthY")
+  near(VP.depthKey("topdown", elevated.x, TopDown.depthY(elevated), 0, TopDown.plane(elevated)),
+    VP.depthKey("topdown", 999, 80, 999, TopDown.PLANE.objects), 1e-9, "capa lógica = plano TopDown")
+  expect(VP.depthKey("topdown", 0, 50, 0, TopDown.PLANE.ground) < VP.depthKey("topdown", 0, 50, 0, TopDown.PLANE.objects), "ground antes que objects")
+  expect(VP.depthKey("topdown", 0, 50, 0, TopDown.PLANE.objects) < VP.depthKey("topdown", 0, 50, 0, TopDown.PLANE.overhead), "objects antes que overhead")
+  local a, b = TopDown.place({ id = "a" }, 10, 70, 0, 5), { id = "b", y = 75, depthOffsetY = 0 }
+  expect(TopDown.behind(a, b), "behind(a,b)")
+  expect(VP.depthKey("topdown", a.x, TopDown.depthY(a), 0) < VP.depthKey("topdown", b.x, TopDown.depthY(b), 0), "depthKey coincide con behind")
+end)
+
+test("View profiles: reglas de movimiento del artículo", function()
+  local VP = require("src.engine.view_profiles")
+  local function sameSet(list, set, label)
+    eq(#list, #set, label .. ": longitud")
+    local seen = {}
+    for _, id in ipairs(list) do seen[id] = true end
+    for _, id in ipairs(set) do eq(seen[id], true, label .. ": falta " .. id) end
+  end
+  sameSet(VP.movementsFor("top"), { "4way", "8way", "diagonal45", "free" }, "top")
+  sameSet(VP.movementsFor("side"), { "platformer" }, "side")
+  -- Top-Down admite los movimientos de todas las vistas planas y añade diagonales 45°, beat 'em up y vuelo.
+  local topdown = VP.movementsFor("topdown")
+  sameSet(topdown, { "4way", "8way", "diagonal45", "free", "platformer", "beatEmUp", "aerial" }, "topdown")
+  for _, id in ipairs(VP.movementsFor("top")) do eq(VP.supportsMovement("topdown", id), true, "topdown hereda " .. id) end
+  for _, id in ipairs(VP.movementsFor("side")) do eq(VP.supportsMovement("topdown", id), true, "topdown hereda " .. id) end
+  sameSet(VP.movementsFor("aerial"), topdown, "aérea = topdown")
+  for _, id in ipairs({ "topdown", "aerial" }) do
+    for _, mid in ipairs({ "4way", "8way", "diagonal45", "free", "platformer", "beatEmUp", "aerial" }) do
+      eq(VP.supportsMovement(id, mid), true, id .. " admite " .. mid)
+    end
+  end
+  eq(VP.supportsMovement("side", "platformer"), true, "side plataformas")
+  eq(VP.supportsMovement("side", "8way"), false, "side no 8way")
+  eq(VP.supportsMovement("top", "platformer"), false, "top no plataformas")
+  eq(VP.supportsMovement("top", "aerial"), false, "top no vuelo")
+  eq(VP.supportsMovement("isometric", "platformer"), false, "iso no plataformas")
+  eq(VP.supportsMovement("isometric", "beatEmUp"), true, "iso beat 'em up")
+  eq(VP.profiles.topdown.defaultMovement, "4way", "topdown por defecto 4way")
+  eq(VP.profiles.aerial.defaultMovement, "aerial", "aérea por defecto vuelo")
+  sameSet(VP.viewsForMovement("platformer"), { "side", "topdown", "aerial" }, "vistas platformer")
+  sameSet(VP.viewsForMovement("aerial"), { "topdown", "aerial" }, "vistas aerial")
+  sameSet(VP.viewsForMovement("beatEmUp"), { "topdown", "aerial", "isometric", "dimetric45", "oblique" }, "vistas beatEmUp")
+  sameSet(VP.viewsForMovement("4way"), { "top", "topdown", "aerial", "isometric", "dimetric45", "oblique" }, "vistas 4way")
+  -- Matriz de compatibilidad coherente en las 49 celdas.
+  local matrix = VP.compatibilityMatrix()
+  eq(#matrix.views, 7, "matriz vistas"); eq(#matrix.movements, 7, "matriz movimientos")
+  local count = 0
+  for _, vid in ipairs(VP.order) do
+    for _, mid in ipairs(VP.movementOrder) do
+      eq(matrix.cells[vid][mid], VP.supportsMovement(vid, mid), vid .. " ↔ " .. mid)
+      if matrix.cells[vid][mid] then count = count + 1 end
+    end
+  end
+  eq(count, 4 + 1 + 7 + 7 + 5 + 5 + 5, "celdas compatibles")
+  -- Metadatos del artículo.
+  eq(VP.getMovement("diagonal45").diagonalOnly, true, "45° solo diagonales")
+  eq(VP.getMovement("diagonal45").diagonal, true, "45° diagonal")
+  eq(VP.getMovement("4way").diagonal, false, "4way sin diagonales")
+  eq(VP.getMovement("platformer").plane, "side", "plataformas lateral"); eq(VP.getMovement("platformer").jump, true, "plataformas salta")
+  eq(VP.getMovement("beatEmUp").jump, true, "beat 'em up salta"); eq(VP.getMovement("beatEmUp").plane, "ground", "beat 'em up sobre suelo")
+  eq(VP.getMovement("aerial").altitude, true, "vuelo con altitud"); eq(VP.getMovement("free").analog, true, "libre analógico")
+  -- Las consultas devuelven copias: mutar el resultado no altera el catálogo.
+  local copy = VP.movementsFor("top"); copy[1] = "hack"; copy[#copy + 1] = "aerial"
+  eq(VP.movementsFor("top")[1], "4way", "copia de movimientos"); eq(#VP.movementsFor("top"), 4, "longitud original")
+  local vcopy = VP.viewsForMovement("platformer"); vcopy[1] = "top"
+  eq(VP.viewsForMovement("platformer")[1], "side", "copia de vistas")
+  expectError(function() VP.supportsMovement("topdown", "teletransporte") end, "Unknown movement scheme", "movimiento inválido")
+  expectError(function() VP.supportsMovement("nave", "4way") end, "Unknown view profile", "vista inválida")
+end)
+
+test("View profiles: tipos de juego y compatibilidades", function()
+  local VP = require("src.engine.view_profiles")
+  eq(#VP.gameTypeOrder, 13, "13 tipos de juego")
+  local primaryByView = {}
+  for _, id in ipairs(VP.gameTypeOrder) do
+    local game = VP.gameTypes[id]
+    expect(game and type(game.name) == "string" and #game.name > 0, "nombre de " .. id)
+    expect(type(game.examples) == "string" and #game.examples > 0, "ejemplos de " .. id)
+    expect(type(game.summary) == "string" and #game.summary > 0, "resumen de " .. id)
+    primaryByView[game.primary] = (primaryByView[game.primary] or 0) + 1
+    local profiles = VP.profilesForGameType(id)
+    eq(profiles[1], game.primary, id .. ": principal primero")
+    eq(#profiles, 1 + #game.alternatives, id .. ": principal + alternativas")
+    for _, pvid in ipairs(profiles) do
+      for _, mid in ipairs(game.movements) do
+        eq(VP.supportsMovement(pvid, mid), true, id .. ": " .. pvid .. " admite " .. mid)
+      end
+      eq(VP.supportsGameType(pvid, id), true, id .. ": supportsGameType " .. pvid)
+    end
+    for _, vid in ipairs(VP.order) do
+      local isProfile = false
+      for _, pvid in ipairs(profiles) do if pvid == vid then isProfile = true end end
+      eq(VP.supportsGameType(vid, id), isProfile, id .. ": no recomendada " .. vid)
+    end
+    eq(#VP.gameTypesForView(game.primary) > 0, true, id .. ": aparece en su vista principal")
+  end
+  for _, vid in ipairs(VP.order) do expect(primaryByView[vid] and primaryByView[vid] > 0, "vista principal usada: " .. vid) end
+  -- Alias y resolución por nombre o id.
+  local names = {
+    { "arcade", "arcade" }, { "Arcade clásico", "arcade" }, { "shmup", "shmup" }, { "matamarcianos", "shmup" },
+    { "Plataformas (side-scroller)", "plataformas" }, { "rpg-cenital", "rpg-cenital" }, { "twin-stick", "twin-stick" },
+    { "Beat 'em up", "beat-em-up" }, { "Shooter aéreo", "shooter-aereo" }, { "estrategia-isometrica", "estrategia-isometrica" },
+    { "puzzle-isometrico", "puzzle-isometrico" }, { "Granja / diorama", "granja-diorama" }, { "arcade-dimetrico", "arcade-dimetrico" },
+    { "Aventura caballera", "aventura-caballera" }, { "accion-caballera", "accion-caballera" },
+  }
+  for _, pair in ipairs(names) do eq(VP.resolveGameType(pair[1]), pair[2], "tipo " .. pair[1]) end
+  eq(VP.resolveGameType("simulador de punto de cruz"), nil, "tipo desconocido"); eq(VP.resolveGameType(nil), nil, "nil")
+  local game, gid = VP.getGameType("matamarcianos"); eq(gid, "shmup", "getGameType id"); eq(game.primary, "top", "shmup principal")
+  expectError(function() VP.getGameType("inexistente") end, "Unknown game type", "getGameType desconocido")
+  local function listEq(actual, expected, label)
+    eq(#actual, #expected, label .. " longitud")
+    for i = 1, #expected do eq(actual[i], expected[i], label .. "[" .. i .. "]") end
+  end
+  listEq(VP.profilesForGameType("shmup"), { "top", "aerial" }, "shmup")
+  listEq(VP.profilesForGameType("plataformas"), { "side" }, "plataformas")
+  listEq(VP.profilesForGameType("beat-em-up"), { "topdown", "oblique", "aerial" }, "beat-em-up")
+  listEq(VP.profilesForGameType("shooter-aereo"), { "aerial", "topdown" }, "shooter aéreo")
+  listEq(VP.gameTypesForView("top"), { "arcade", "shmup", "twin-stick" }, "tipos con vista top")
+  local forAerial = VP.gameTypesForMovement("aerial"); expect(#forAerial >= 1, "tipos con vuelo")
+  local seen = {}; for _, id in ipairs(forAerial) do seen[id] = true end
+  expect(seen["shooter-aereo"], "vuelo: shooter aéreo"); expect(not seen["plataformas"], "vuelo: sin plataformas")
+  local forPlat = VP.gameTypesForMovement("platformer"); eq(#forPlat, 1, "solo un tipo con plataformas"); eq(forPlat[1], "plataformas", "plataformas")
+  expectError(function() VP.gameTypesForMovement("nope") end, "Unknown movement scheme", "movimiento desconocido")
+  expectError(function() VP.gameTypesForView("nope") end, "Unknown view profile", "vista desconocida")
+end)
+
+test("View profiles: características y sistemas del motor", function()
+  local VP = require("src.engine.view_profiles")
+  eq(#VP.featureOrder, 8, "8 características"); eq(#VP.systemOrder, 13, "13 sistemas")
+  local matrix = VP.featureMatrix()
+  eq(#matrix.views, 7, "matriz de características: vistas"); eq(#matrix.features, 8, "matriz de características: columnas")
+  for _, vid in ipairs(VP.order) do
+    for _, fid in ipairs(VP.featureOrder) do
+      local value = VP.hasFeature(vid, fid)
+      eq(type(value), "boolean", vid .. "." .. fid .. " booleano")
+      eq(matrix.cells[vid][fid], value, "matriz " .. vid .. "." .. fid)
+    end
+  end
+  expectError(function() VP.hasFeature("top", "volar") end, "Unknown view feature", "característica desconocida")
+  -- Top: tablero plano 1:1, sin altura ni profundidad.
+  for _, fid in ipairs({ "pseudoDepth", "depthSort", "height", "parallax", "aerialShadows", "wallCutaway", "frontPlaneFlat" }) do
+    eq(VP.hasFeature("top", fid), false, "top." .. fid)
+  end
+  eq(VP.hasFeature("top", "groundPlaneFlat"), true, "top: suelo 1:1")
+  -- Side-Scroller: parallax por capas y cara frontal plana; sin orden por profundidad interior.
+  eq(VP.hasFeature("side", "parallax"), true, "side: parallax"); eq(VP.hasFeature("side", "frontPlaneFlat"), true, "side: frente 1:1")
+  eq(VP.hasFeature("side", "height"), true, "side: Z"); eq(VP.hasFeature("side", "depthSort"), false, "side: sin orden Z")
+  eq(VP.hasFeature("side", "aerialShadows"), false, "side: sin sombras aéreas"); eq(VP.hasFeature("side", "wallCutaway"), false, "side: sin recorte")
+  -- Top-Down y Aérea: profundidad aparente, altura, orden, recorte de muros y sombras aéreas.
+  for _, vid in ipairs({ "topdown", "aerial" }) do
+    for _, fid in ipairs({ "pseudoDepth", "depthSort", "height", "aerialShadows", "wallCutaway" }) do
+      eq(VP.hasFeature(vid, fid), true, vid .. "." .. fid)
+    end
+    for _, fid in ipairs({ "parallax", "frontPlaneFlat", "groundPlaneFlat" }) do
+      eq(VP.hasFeature(vid, fid), false, vid .. "." .. fid)
+    end
+  end
+  -- Axonométricas: profundidad, orden por suma y recorte de muros; solo la caballera conserva el frente 1:1.
+  for _, vid in ipairs({ "isometric", "dimetric45", "oblique" }) do
+    for _, fid in ipairs({ "pseudoDepth", "depthSort", "height", "wallCutaway" }) do
+      eq(VP.hasFeature(vid, fid), true, vid .. "." .. fid)
+    end
+    for _, fid in ipairs({ "parallax", "aerialShadows", "groundPlaneFlat" }) do
+      eq(VP.hasFeature(vid, fid), false, vid .. "." .. fid)
+    end
+    eq(VP.hasFeature(vid, "frontPlaneFlat"), vid == "oblique", vid .. ": frente 1:1 solo caballera")
+  end
+  -- Sistemas del motor: 13 sistemas, cada uno con vistas válidas y notas.
+  local allViews = { "renderer", "animation", "physics", "vfx", "audio" }
+  for _, sid in ipairs(allViews) do
+    local system = VP.getSystem(sid)
+    expect(system and type(system.name) == "string" and #system.name > 0, "sistema " .. sid)
+    expect(type(system.note) == "string" and #system.note > 0, "nota " .. sid)
+    eq(#VP.viewsForSystem(sid), 7, sid .. ": todas las vistas")
+    for _, vid in ipairs(VP.order) do eq(VP.supportsSystem(vid, sid), true, vid .. " soporta " .. sid) end
+  end
+  eq(VP.supportsSystem("side", "weather"), true, "clima lateral en side"); eq(VP.supportsSystem("top", "weather"), false, "sin clima lateral en top")
+  eq(VP.supportsSystem("top", "topdown_weather"), true, "clima cenital en top"); eq(VP.supportsSystem("topdown", "topdown_weather"), true, "clima cenital en topdown")
+  eq(VP.supportsSystem("aerial", "topdown_weather"), true, "clima cenital en aérea"); eq(VP.supportsSystem("isometric", "topdown_weather"), false, "sin clima cenital en iso")
+  eq(VP.supportsSystem("side", "reactive_mist"), true, "niebla en side"); eq(VP.supportsSystem("top", "reactive_mist"), false, "sin niebla reactiva en top")
+  eq(VP.supportsSystem("topdown", "topdown_depth"), true, "profundidad topdown"); eq(VP.supportsSystem("aerial", "topdown_depth"), true, "profundidad aérea")
+  eq(VP.supportsSystem("isometric", "topdown_depth"), false, "sin depthY en iso")
+  eq(VP.supportsSystem("side", "sprite_collider"), true, "colliders en side"); eq(VP.supportsSystem("oblique", "sprite_collider"), false, "sin colliders alfa en oblicua")
+  eq(VP.supportsSystem("topdown", "deferred_lighting"), true, "iluminación diferida en topdown"); eq(VP.supportsSystem("aerial", "deferred_lighting"), true, "iluminación diferida en aérea")
+  eq(VP.supportsSystem("top", "deferred_lighting"), false, "sin iluminación diferida en top")
+  eq(VP.supportsSystem("side", "scene_editor"), true, "editor lateral"); eq(VP.supportsSystem("topdown", "scene_editor"), false, "editor solo lateral")
+  eq(VP.supportsSystem("isometric", "environment"), false, "entorno requiere adaptador en iso"); eq(VP.supportsSystem("aerial", "environment"), true, "entorno en aérea")
+  local sysIso = VP.systemsFor("isometric"); eq(#sysIso, 5, "iso: 5 sistemas base")
+  for i, sid in ipairs(allViews) do eq(sysIso[i], sid, "sistemas base de iso: " .. sid) end
+  local sysAerial = VP.systemsFor("aerial")
+  local aerialSeen = {}; for _, sid in ipairs(sysAerial) do aerialSeen[sid] = true end
+  expect(aerialSeen.deferred_lighting and aerialSeen.topdown_depth and aerialSeen.topdown_weather and aerialSeen.reactive_mist, "aérea: sistemas cenitales")
+  expect(not aerialSeen.weather and not aerialSeen.scene_editor, "aérea: sin clima lateral ni editor")
+  local wcopy = VP.viewsForSystem("weather"); wcopy[1] = "top"; eq(VP.viewsForSystem("weather")[1], "side", "copia de vistas de sistema")
+  eq(VP.viewsForSystem("weather")[1], "side", "clima lateral solo side"); eq(#VP.viewsForSystem("weather"), 1, "clima lateral: 1 vista")
+  expectError(function() VP.getSystem("magia") end, "Unknown engine system", "sistema desconocido")
+  expectError(function() VP.supportsSystem("top", "magia") end, "Unknown engine system", "supportsSystem desconocido")
+  expectError(function() VP.viewsForSystem("magia") end, "Unknown engine system", "viewsForSystem desconocido")
+  expectError(function() VP.systemsFor("magia") end, "Unknown view profile", "systemsFor vista desconocida")
+  for _, vid in ipairs(VP.order) do
+    local list = VP.systemsFor(vid); expect(#list >= 5, vid .. ": al menos los 5 sistemas base")
+    for _, sid in ipairs(list) do eq(VP.supportsSystem(vid, sid), true, vid .. " ↔ " .. sid) end
+  end
+end)
+
+test("View profiles: reutilización de sprites entre vistas", function()
+  local VP = require("src.engine.view_profiles")
+  local function levels(from, to)
+    local c = VP.spriteCompatibility(from, to)
+    expect(type(c.note) == "string" and #c.note > 0, "nota " .. from .. "→" .. to)
+    eq(c.full, c.level == "identical", "full " .. from .. "→" .. to)
+    eq(c.frontPlane, c.level == "identical" or c.level == "front-plane", "frontPlane " .. from .. "→" .. to)
+    return c
+  end
+  -- Mismos ejes: Top-Down ↔ Aérea (capa aérea) y el propio perfil.
+  local ta = levels("topdown", "aerial")
+  eq(ta.level, "identical", "topdown→aerial"); eq(ta.full, true, "topdown→aerial total"); eq(ta.frontPlane, true, "topdown→aerial frente")
+  eq(levels("aerial", "topdown").level, "identical", "aerial→topdown")
+  eq(VP.canReuseSprites("topdown", "aerial"), true, "canReuseSprites topdown→aerial")
+  eq(VP.canReuseSprites("aerial", "topdown"), true, "canReuseSprites aerial→topdown")
+  for _, id in ipairs(VP.order) do
+    local same = levels(id, id)
+    eq(same.level, "identical", id .. " consigo misma"); eq(same.full, true, "full " .. id)
+    eq(VP.canReuseSprites(id, id), true, "canReuseSprites " .. id)
+  end
+  eq(VP.spriteCompatibility("topdown", "aerial").note:find("Misma proyección", 1, true) ~= nil, true, "nota de ejes idénticos")
+  -- Cara frontal 1:1 compartida por Side-Scroller y Oblicua (caballera); el resto no se reutiliza.
+  for _, pair in ipairs({ { "side", "oblique" }, { "oblique", "side" } }) do
+    local c = levels(pair[1], pair[2])
+    eq(c.level, "front-plane", pair[1] .. "→" .. pair[2]); eq(c.full, false, "no total"); eq(c.frontPlane, true, "frente reutilizable")
+    eq(VP.canReuseSprites(pair[1], pair[2]), false, "canReuseSprites falso"); eq(VP.canReuseFrontPlane(pair[1], pair[2]), true, "canReuseFrontPlane verdadero")
+    expect(c.note:find("cara frontal", 1, true) ~= nil, "nota de frente 1:1")
+  end
+  local function isFrontPair(a, b) return (a == "side" and b == "oblique") or (a == "oblique" and b == "side") end
+  local function isIdenticalPair(a, b) return a == b or (a == "topdown" and b == "aerial") or (a == "aerial" and b == "topdown") end
+  local counts = { identical = 0, ["front-plane"] = 0, none = 0 }
+  for _, from in ipairs(VP.order) do
+    for _, to in ipairs(VP.order) do
+      local c = levels(from, to)
+      local rev = levels(to, from)
+      eq(c.level, rev.level, "simetría " .. from .. "↔" .. to)
+      local expected = isIdenticalPair(from, to) and "identical" or (isFrontPair(from, to) and "front-plane" or "none")
+      eq(c.level, expected, "nivel " .. from .. "→" .. to)
+      counts[c.level] = counts[c.level] + 1
+      if expected ~= "identical" then eq(VP.canReuseSprites(from, to), false, "sin reutilización total " .. from .. "→" .. to) end
+      eq(VP.canReuseFrontPlane(from, to), expected ~= "none", "frente " .. from .. "→" .. to)
+    end
+  end
+  eq(counts.identical, 9, "pares idénticos (7 mismos + 2 topdown/aerial)")
+  eq(counts["front-plane"], 2, "pares de cara frontal")
+  eq(counts.none, 49 - 11, "pares que exigen redibujar")
+  local isoTodim = levels("isometric", "dimetric45")
+  eq(isoTodim.level, "none", "iso→dimétrica"); eq(isoTodim.frontPlane, false, "iso→dimétrica sin frente")
+  expect(isoTodim.note:find("proporciones", 1, true) ~= nil, "nota de redibujar")
+  eq(levels("top", "topdown").level, "none", "top→topdown"); eq(levels("side", "topdown").level, "none", "side→topdown")
+  eq(levels("isometric", "oblique").level, "none", "iso→oblicua")
+  expectError(function() VP.spriteCompatibility("top", "nave") end, "Unknown view profile", "vista desconocida")
+end)
+
+test("View profiles: informes Markdown y JSON", function()
+  local VP = require("src.engine.view_profiles")
+  local md = VP.reportMarkdown()
+  eq(md:sub(1, 22), "# Perfiles de vista 2D", "título Markdown")
+  expect(md:find("**7 vistas**", 1, true) and md:find("**7 movimientos**", 1, true), "recuento vistas y movimientos")
+  expect(md:find("**13 tipos de juego**", 1, true) and md:find("**13 sistemas**", 1, true), "recuento tipos y sistemas")
+  expect(md:find("X derecha, Y profundidad, Z altura", 1, true) ~= nil, "convenio de ejes")
+  for _, header in ipairs({ "## Perfiles de vista", "## Movimientos", "## Matriz de compatibilidad vista ↔ movimiento",
+    "## Tipos de juego", "## Características por vista", "## Reutilización de sprites entre vistas", "## Sistemas del motor compatibles" }) do
+    expect(md:find(header, 1, true) ~= nil, "sección: " .. header)
+  end
+  for _, row in ipairs({ "| `isometric` | Isométrica |", "| `top` | Top |", "| `dimetric45` | Dimétrica 45° |",
+    "| `oblique` | Oblicua (caballera) |", "| `aerial` | Aérea |", "| `beatEmUp` |", "| `diagonal45` |" }) do
+    expect(md:find(row, 1, true) ~= nil, "fila Markdown: " .. row)
+  end
+  expect(md:find("Regla del artículo", 1, true) ~= nil, "regla del artículo en Markdown")
+  expect(md:find("`total` = mismos ejes", 1, true) ~= nil, "leyenda de reutilización")
+  expect(md:find("Aérea", 1, true) ~= nil and md:find("Top-Down", 1, true) ~= nil, "menciona Top-Down y Aérea")
+  eq(md:sub(-1), "\n", "Markdown termina en salto de línea")
+  -- JSON: delimitado, con recuentos y sin valores no finitos.
+  local js = VP.reportJSON()
+  eq(js:sub(1, 2), "{\n", "JSON abre"); eq(js:sub(-2), "}\n", "JSON cierra")
+  expect(js:find('"generatedBy": "src/engine/view_profiles.lua"', 1, true) ~= nil, "generatedBy")
+  expect(js:find('"views": 7', 1, true) ~= nil, "conteo views"); expect(js:find('"movements": 7', 1, true) ~= nil, "conteo movements")
+  expect(js:find('"gameTypes": 13', 1, true) ~= nil, "conteo gameTypes"); expect(js:find('"systems": 13', 1, true) ~= nil, "conteo systems")
+  expect(js:find('"families": 2', 1, true) ~= nil, "conteo families")
+  expect(js:find('"id": "dimetric45"', 1, true) ~= nil and js:find('"id": "oblique"', 1, true) ~= nil, "ids de vistas en JSON")
+  expect(js:find('"id": "beatEmUp"', 1, true) ~= nil and js:find('"id": "shooter-aereo"', 1, true) ~= nil, "ids de movimientos y juegos en JSON")
+  expect(js:find('"primary": "aerial"', 1, true) ~= nil, "vista principal en JSON")
+  expect(js:find(": nan", 1, true) == nil and js:find(": inf", 1, true) == nil and js:find(": -inf", 1, true) == nil, "sin valores no finitos")
+  -- Estructura de jsonData().
+  local data = VP.jsonData()
+  eq(data.counts.views, 7, "jsonData.counts.views"); eq(data.counts.gameTypes, 13, "jsonData.counts.gameTypes")
+  eq(#data.views, 7, "jsonData.views"); eq(#data.movements, 7, "jsonData.movements"); eq(#data.gameTypes, 13, "jsonData.gameTypes"); eq(#data.systems, 13, "jsonData.systems")
+  for i, id in ipairs(VP.order) do
+    eq(data.views[i].id, id, "jsonData vista " .. i)
+    local p = VP.profiles[id]
+    eq(data.views[i].name, p.name, "jsonData nombre " .. id); eq(data.views[i].family, p.family, "jsonData familia " .. id)
+    eq(#data.views[i].movements, #p.movements, "jsonData movimientos " .. id)
+    eq(data.compatibility[id]["beatEmUp"], VP.supportsMovement(id, "beatEmUp"), "jsonData compatibilidad " .. id)
+    for _, fid in ipairs(VP.featureOrder) do eq(data.features[id][fid], VP.hasFeature(id, fid), "jsonData feature " .. id .. "." .. fid) end
+  end
+  for i, mid in ipairs(VP.movementOrder) do
+    eq(data.movements[i].id, mid, "jsonData movimiento " .. i)
+    eq(data.movements[i].name, VP.movements[mid].name, "jsonData nombre de movimiento " .. mid)
+    eq(data.movements[i].altitude, VP.movements[mid].altitude, "jsonData altitud " .. mid)
+  end
+  for i, id in ipairs(VP.gameTypeOrder) do
+    local game = VP.gameTypes[id]
+    eq(data.gameTypes[i].id, id, "jsonData juego " .. i); eq(data.gameTypes[i].primary, game.primary, "jsonData principal " .. id)
+    eq(data.gameTypes[i].profiles[1], game.primary, "jsonData perfiles " .. id)
+  end
+  for i, sid in ipairs(VP.systemOrder) do
+    eq(data.systems[i].id, sid, "jsonData sistema " .. i); eq(#data.systems[i].views, #VP.systems[sid].views, "jsonData vistas de sistema " .. sid)
+  end
+  -- Formatos de report().
+  eq(VP.report("md"), md, "report md"); eq(VP.report("markdown"), md, "report markdown"); eq(VP.report(), md, "report por defecto")
+  eq(VP.report("JSON"), js, "report JSON (mayúsculas)"); eq(VP.report("json"), VP.reportJSON(), "report json")
+  expect(VP.report("md") == VP.report("md"), "Markdown determinista"); expect(VP.report("json") == VP.report("json"), "JSON determinista")
+  expectError(function() VP.report("yaml") end, "Unknown view profile report format", "formato desconocido")
+  eq(VP.reportJSON(), js, "reportJSON idempotente"); eq(VP.reportMarkdown(), md, "reportMarkdown idempotente")
+end)
+
+test("View profiles: CLI, opciones y conflictos", function()
+  local VP = require("src.engine.view_profiles")
+  local function parse(args) return CLI.parse(args) end
+  local function bad(args, pattern, label)
+    local opts, err = CLI.parse(args)
+    eq(opts, nil, (label or "args") .. ": debe fallar")
+    expect(type(err) == "string" and err:lower():find(pattern:lower(), 1, true) ~= nil, (label or "args") .. ": error esperado '" .. pattern .. "' (fue: " .. tostring(err) .. ")")
+    return err
+  end
+  local o = assert(parse({ "--profile=isometric" })); eq(o.profile, "isometric", "--profile=isometric")
+  eq(assert(parse({ "--profile=Isométrica" })).profile, "isometric", "--profile alias con acento")
+  eq(assert(parse({ "--profile=caballera" })).profile, "oblique", "--profile alias español")
+  eq(assert(parse({ "--profile=vista superior" })).profile, "top", "--profile alias con espacio")
+  local om = assert(parse({ "--profile=topdown", "--profile-movement=beat-em-up" }))
+  eq(om.profile, "topdown", "--profile topdown"); eq(om.profileMovement, "beatEmUp", "--profile-movement alias")
+  local of = assert(parse({ "--profile=aerial", "--profile-movement=free" })); eq(of.profileMovement, "free", "aérea admite libre")
+  local oc = assert(parse({ "--profile=top", "--screenshot=out.png", "--frames=4", "--hud=0", "--size=1600x900" }))
+  eq(oc.screenshot, "out.png", "captura con perfil"); eq(oc.frames, 4, "frames"); eq(oc.hud, false, "hud=0"); eq(oc.size[1], 1600, "ancho"); eq(oc.size[2], 900, "alto")
+  local oi = assert(parse({ "--profile=oblique", "--profile-movement=diagonal45" })); eq(oi.profileMovement, "diagonal45", "oblicua admite 45°")
+  bad({ "--profile" }, "Perfil de vista desconocido", "--profile sin valor")
+  bad({ "--profile=" }, "Perfil de vista desconocido", "--profile vacío")
+  bad({ "--profile=desconocido" }, "Perfil de vista desconocido", "--profile desconocido")
+  bad({ "--profile=isometrica-plana" }, "Perfil de vista desconocido", "--profile alias inválido")
+  bad({ "--profile-movement=8way" }, "--profile-movement requiere --profile", "movimiento sin perfil")
+  bad({ "--profile-movement=teletransporte" }, "Movimiento de perfil desconocido", "movimiento desconocido")
+  bad({ "--profile=side", "--profile-movement=8way" }, "no admite el movimiento", "side no admite 8way")
+  bad({ "--profile=top", "--profile-movement=aerial" }, "no admite el movimiento", "top no admite vuelo")
+  bad({ "--profile=top", "--profile-movement=platformer" }, "no admite el movimiento", "top no admite plataformas")
+  eq(assert(parse({ "--profiles" })).profiles, "md", "--profiles por defecto Markdown")
+  eq(assert(parse({ "--profiles=md" })).profiles, "md", "--profiles=md")
+  eq(assert(parse({ "--profiles=json" })).profiles, "json", "--profiles=json")
+  eq(assert(parse({ "--profiles=JSON" })).profiles, "json", "--profiles=JSON")
+  eq(assert(parse({ "--profiles=markdown" })).profiles, "md", "--profiles=markdown")
+  bad({ "--profiles=yaml" }, "Formato de catálogo inválido", "--profiles=yaml")
+  bad({ "--profiles=" }, "Formato de catálogo inválido", "--profiles vacío")
+  -- Conflictos con otros modos.
+  for _, args in ipairs({
+    { "--profile=top", "--test" }, { "--profile=top", "--benchmark" }, { "--profile=top", "--platformer" },
+    { "--profile=top", "--physics-lab" }, { "--profile=top", "--radiance-lab" }, { "--profile=top", "--vfx-review=fire" },
+    { "--profile=top", "--environment=lluvia" }, { "--profile=top", "--canopy" }, { "--profile=top", "--lighting" },
+    { "--profiles", "--test" }, { "--profiles=json", "--benchmark" }, { "--profiles=json", "--profile=top" },
+    { "--profiles=json", "--screenshot=x.png" }, { "--profiles=md", "--platformer" },
+  }) do
+    local opts, err = CLI.parse(args)
+    eq(opts, nil, table.concat(args, " ") .. " debe fallar")
+    expect(type(err) == "string" and err:find("modo independiente", 1, true) ~= nil, "conflicto " .. table.concat(args, " ") .. " → " .. tostring(err))
+  end
+  bad({ "--profiles=json", "--profile-movement=8way" }, "--profile-movement requiere --profile", "movimiento sin perfil con --profiles")
+  -- La ayuda documenta las tres opciones.
+  local usage = CLI.usage()
+  for _, needle in ipairs({ "--profile=PERFIL", "--profile-movement=MOV", "--profiles[=md|json]" }) do
+    expect(usage:find(needle, 1, true) ~= nil, "ayuda menciona " .. needle)
+  end
+  -- El informe se genera con el formato que devuelve el parser.
+  eq(VP.report(assert(parse({ "--profiles=md" })).profiles), VP.reportMarkdown(), "CLI md → informe Markdown")
+  eq(VP.report(assert(parse({ "--profiles=json" })).profiles), VP.reportJSON(), "CLI json → informe JSON")
+end)
+
+test("View profiles: laboratorio visual (navegación, movimiento, HUD y 7 vistas)", function()
+  local VP = require("src.engine.view_profiles")
+  local Lab = require("src.demo.view_lab")
+  local lab = Lab.new({})
+  eq(lab:profile().id, "topdown", "perfil por defecto del laboratorio"); eq(lab.movement, "4way", "movimiento por defecto"); eq(lab.showHud, true, "HUD visible por defecto")
+  eq(lab.scene:getWidth(), 820, "ancho del lienzo de escena"); eq(lab.scene:getHeight(), 600, "alto del lienzo de escena")
+  for _, name in ipairs({ "title", "name", "section", "body", "small", "chip" }) do expect(lab.fonts[name] ~= nil, "fuente " .. name .. " creada") end
+  -- Perfil siguiente conserva el movimiento si es compatible (4way existe en Aérea).
+  lab:keypressed("right"); eq(lab:profile().id, "aerial", "→ Aérea"); eq(lab.movement, "4way", "Aérea conserva 4way")
+  lab:keypressed("down"); eq(lab.movement, "8way", "↓ 8way"); lab:keypressed("m"); eq(lab.movement, "diagonal45", "m → 45°"); lab:keypressed("up"); eq(lab.movement, "8way", "↑ 8way")
+  lab:keypressed("up"); eq(lab.movement, "4way", "↑ 4way"); lab:keypressed("up"); eq(lab.movement, "aerial", "↑ envuelve a vuelo"); lab:keypressed("down"); eq(lab.movement, "4way", "↓ envuelve a 4way")
+  -- Teclas numéricas y salto de compatibilidad: Side sólo admite plataformas; Top-Down las hereda.
+  lab:keypressed("2"); eq(lab:profile().id, "side", "2 → Side-Scroller"); eq(lab.movement, "platformer", "Side fuerza plataformas")
+  lab:keypressed("down"); eq(lab.movement, "platformer", "Side sólo admite un movimiento"); lab:keypressed("up"); eq(lab.movement, "platformer", "Side: ciclo estable")
+  lab:keypressed("3"); eq(lab:profile().id, "topdown", "3 → Top-Down"); eq(lab.movement, "platformer", "Top-Down conserva plataformas (compatibilidad)")
+  lab:keypressed("1"); eq(lab:profile().id, "top", "1 → Top"); eq(lab.movement, "4way", "Top vuelve a 4way")
+  lab:keypressed("left"); eq(lab:profile().id, "oblique", "← envuelve a Oblicua"); eq(lab.movement, "4way", "Oblicua conserva 4way (compatible)")
+  lab:keypressed("right"); eq(lab:profile().id, "top", "→ vuelve a Top")
+  lab:select(2); lab:select(7); eq(lab:profile().id, "oblique", "select(7) → Oblicua"); eq(lab.movement, "8way", "Oblicua cae a su movimiento por defecto")
+  for i, id in ipairs(VP.order) do lab:keypressed(tostring(i)); eq(lab:profile().id, id, "tecla " .. i .. " → " .. id) end
+  -- Pausa, reinicio y tiempo congelado.
+  local t0 = lab.time; lab:keypressed("space"); eq(lab.paused, true, "espacio pausa"); lab:update(0.5); near(lab.time, t0, 1e-9, "pausa congela el tiempo")
+  lab:keypressed("space"); eq(lab.paused, false, "espacio reanuda"); lab:update(0.25); near(lab.time, t0 + 0.05, 1e-9, "update acota dt a 0,05")
+  lab:select(5); eq(lab:profile().id, "isometric", "select(5)"); eq(lab.movement, "8way", "Isométrica: movimiento por defecto"); eq(lab.time, lab.freeze, "cambiar de perfil reinicia el tiempo")
+  lab.movement = "free"; lab:keypressed("space"); lab:keypressed("r")
+  eq(lab.movement, "8way", "R restaura el movimiento por defecto"); eq(lab.paused, false, "R quita la pausa"); eq(lab.time, lab.freeze, "R reinicia el tiempo")
+  lab.movement = "free"; local tBefore = lab.time; lab:keypressed("up"); eq(lab.movement, "diagonal45", "↑ antes de free es 45°"); eq(lab.time, tBefore, "ciclar movimiento no altera el tiempo salvo congelar")
+  -- HUD: H y F1 lo alternan.
+  lab:keypressed("h"); eq(lab.showHud, false, "H oculta HUD"); lab:keypressed("h"); eq(lab.showHud, true, "H muestra HUD")
+  lab:keypressed("f1"); eq(lab.showHud, false, "F1 oculta HUD"); lab:keypressed("f1"); eq(lab.showHud, true, "F1 muestra HUD")
+  -- Opciones de construcción: alias, movimiento compatible/incompatible, modo captura y HUD.
+  local labAlias = Lab.new({ profile = "Aérea", profileMovement = "platformer" })
+  eq(labAlias:profile().id, "aerial", "alias en opciones"); eq(labAlias.movement, "platformer", "Aérea admite plataformas"); labAlias:release(); labAlias:release()
+  eq(labAlias._released, true, "release idempotente")
+  local labFallback = Lab.new({ profile = "side", profileMovement = "8way" })
+  eq(labFallback.movement, "platformer", "movimiento incompatible cae al de defecto"); labFallback:release()
+  local shot = Lab.new({ profile = "isometric", screenshot = "check_artifacts/no_usado.png", frames = 4, hud = false, simTime = 2.5 })
+  eq(shot.time, 2.5, "tiempo determinista de captura"); eq(shot.freeze, 2.5, "freeze de captura"); eq(shot.opts.frames, 4, "frames de captura"); eq(shot.frames, 0, "contador inicial")
+  eq(shot.showHud, false, "HUD desactivado en captura"); shot:update(0.5); near(shot.time, 2.5, 1e-9, "captura no avanza el tiempo")
+  -- Dibujo de las 7 vistas con todos sus movimientos compatibles, además de overlay y panel.
+  local g = love.graphics
+  local canvas = g.newCanvas(820, 600)
+  g.push("all"); g.setCanvas(canvas)
+  local visited = 0
+  for _, pid in ipairs(VP.order) do
+    local subject = Lab.new({ profile = pid })
+    eq(subject:profile().id, pid, "laboratorio para " .. pid)
+    for _, mid in ipairs(VP.movementsFor(pid)) do
+      subject.movement = mid; subject.time = 1.1
+      subject:drawScene(g); visited = visited + 1
+    end
+    subject.movement = VP.profiles[pid].defaultMovement
+    subject:drawOverlay(g, subject:profile()); subject:drawPanel(g, subject:profile())
+    subject:drawGuide(g, "aerial", 0, 0)
+    subject:release()
+  end
+  g.setCanvas(); g.pop(); canvas:release()
+  eq(visited, 34, "combinaciones vista ↔ movimiento dibujadas")
+  -- Guía de direcciones para los 7 esquemas de movimiento.
+  local guideCanvas = g.newCanvas(120, 120)
+  g.push("all"); g.setCanvas(guideCanvas)
+  for _, mid in ipairs(VP.movementOrder) do lab:drawGuide(g, mid, 8, 8) end
+  g.setCanvas(); g.pop(); guideCanvas:release()
+  lab:release(); lab:release()
+end)
+
+test("View profiles: normalización, copias y puente con TopDown", function()
+  local VP = require("src.engine.view_profiles")
+  local TopDown = require("src.engine.topdown")
+  eq(VP.normalize("  Isométrica  "), "isometrica", "normalize: espacios y acentos")
+  eq(VP.normalize("Vista__Superior"), "vista-superior", "normalize: guiones bajos")
+  eq(VP.normalize("AÉREA"), "aerea", "normalize: mayúsculas acentuadas")
+  eq(VP.normalize("  Beat   Em Up "), "beat-em-up", "normalize: espacios internos")
+  eq(VP.normalize("Perspectiva Caballera"), "perspectiva-caballera", "normalize: alias compuesto")
+  eq(VP.normalize(42), nil, "normalize: número"); eq(VP.normalize({}), nil, "normalize: tabla"); eq(VP.normalize(nil), nil, "normalize: nil")
+  eq(VP.resolve("   "), nil, "resolve: espacios"); eq(VP.resolve("perspectiva caballera"), "oblique", "resolve: espacios internos")
+  eq(VP.resolve("3/4"), "topdown", "resolve: 3/4"); eq(VP.resolve("TOPDOWN"), "topdown", "resolve: mayúsculas")
+  eq(VP.resolveMovement("DIAGONAL 45"), "diagonal45", "resolveMovement: espacios"); eq(VP.resolveMovement("4 direcciones"), "4way", "resolveMovement: alias ES")
+  eq(VP.resolveMovement("Beat Em Up"), "beatEmUp", "resolveMovement: sin apóstrofo")
+  eq(VP.resolve("4way"), nil, "un movimiento no es una vista"); eq(VP.resolveMovement("isometric"), nil, "una vista no es un movimiento")
+  -- Copias defensivas y errores de consulta.
+  local s1 = VP.summary(); s1.views = 99; s1.extra = true; eq(VP.summary().views, 7, "summary devuelve copia"); eq(VP.summary().extra, nil, "summary sin campos mutados")
+  eq(#VP.list(), 7, "list longitud"); eq(VP.list()[1].id, "top", "list orden")
+  local sysCopy = VP.systemsFor("side"); sysCopy[1] = "hack"; eq(VP.systemsFor("side")[1], "renderer", "systemsFor devuelve copia")
+  local wcopy = VP.viewsForSystem("topdown_weather"); wcopy[1] = "side"; eq(VP.viewsForSystem("topdown_weather")[1], "top", "viewsForSystem copia")
+  expectError(function() VP.viewsForMovement("teletransporte") end, "Unknown movement scheme", "viewsForMovement desconocido")
+  expectError(function() VP.getGameType("falso") end, "Unknown game type", "getGameType desconocido")
+  expectError(function() VP.profilesForGameType("falso") end, "Unknown game type", "profilesForGameType desconocido")
+  expectError(function() VP.movementsFor("falso") end, "Unknown view profile", "movementsFor desconocido")
+  -- Puente cenital: la proyección de Top-Down y Aérea coincide con la elevación del pivote de TopDown.lua.
+  for x = -2, 2 do
+    for y = -2, 2 do
+      local u1, v1 = VP.project("topdown", x, y, 0); local u2, v2 = VP.project("aerial", x, y, 0)
+      near(u1, u2, 1e-9, "topdown/aerial U"); near(v1, v2, 1e-9, "topdown/aerial V")
+      local placed = TopDown.place({ id = "e" }, x * 32, y * 32 + 100, 9, 14)
+      -- La coordenada de profundidad logical es el pivote de suelo (depthY), no la Y dibujada.
+      near(TopDown.depthY(placed), y * 32 + 100, 1e-9, "depthY es el pivote de suelo")
+      near(VP.depthKey("topdown", placed.x, TopDown.depthY(placed), 0), y * 32 + 100, 1e-9, "depthKey usa el pivote")
+      near(VP.depthKey("aerial", placed.x, TopDown.depthY(placed), 0), y * 32 + 100, 1e-9, "depthKey aérea usa el pivote")
+    end
+  end
+  local low = TopDown.place({ id = "low" }, 0, 90, 0, 0)
+  local high = TopDown.place({ id = "high" }, 0, 90, 0, 40) -- misma base, más altura aparente
+  near(TopDown.depthY(low), TopDown.depthY(high), 1e-9, "la elevación no cambia el pivote")
+  near(VP.depthKey("topdown", low.x, TopDown.depthY(low), 0), VP.depthKey("topdown", high.x, TopDown.depthY(high), 0), 1e-9, "misma clave de profundidad")
+  local ground = { id = "g", y = 200, depthPlane = TopDown.PLANE.ground, depthOffsetY = 0 }
+  local object = { id = "o", y = 100, depthPlane = TopDown.PLANE.objects, depthOffsetY = 0 }
+  expect(TopDown.behind(ground, object), "plano suelo va antes que objetos aunque tenga Y mayor")
+  expect(VP.depthKey("topdown", 0, TopDown.depthY(ground), 0, TopDown.plane(ground)) < VP.depthKey("topdown", 0, TopDown.depthY(object), 0, TopDown.plane(object)), "depthKey respeta planos de TopDown")
+  -- Todos los perfiles tienen modo de profundidad y oclusión documentados.
+  for _, vid in ipairs(VP.order) do
+    local p = VP.profiles[vid]
+    expect(type(VP.depthModes[p.depthMode]) == "string", "modo de profundidad descrito: " .. vid)
+    expect(type(VP.occlusionNames[p.occlusion]) == "string", "oclusión descrita: " .. vid)
+    expect(#p.notes >= 3, "notas suficientes: " .. vid)
+    expect(type(p.summary) == "string" and #p.summary > 20, "resumen: " .. vid)
+  end
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}

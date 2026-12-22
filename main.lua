@@ -18,6 +18,21 @@ function love.load(argv)
     return
   end
 
+  if opts.profiles then
+    local ok, text = xpcall(function()
+      return require("src.engine.view_profiles").report(opts.profiles)
+    end, debug.traceback)
+    if not ok then
+      print("ERROR_CATALOGO " .. tostring(text))
+      love.event.quit(3)
+      return
+    end
+    io.write(text)
+    io.stdout:flush()
+    love.event.quit(0)
+    return
+  end
+
   if opts.test then
     local ok, runner = pcall(require, "tests.run")
     if not ok then
@@ -65,6 +80,7 @@ function love.load(argv)
     if opts.reviewColliders then entry = "src.demo.collider_review" end
     if opts.radianceLab then entry = "src.demo.radiance_lab" end
     if opts.vfxReview then entry = "src.demo.vfx_review" end
+    if opts.profile then entry = "src.demo.view_lab" end
     return require(entry).new(opts)
   end, debug.traceback)
   if not ok then

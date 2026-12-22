@@ -103,6 +103,25 @@ function CLI.parse(argv)
         opts.vfxSeed = seed
       elseif key == "radiance-lab" then
         opts.radianceLab = true
+      elseif key == "profile" then
+        local id = require("src.engine.view_profiles").resolve(val)
+        if not id or not body:find("=", 1, true) then
+          return nil, "Perfil de vista desconocido: " .. tostring(val)
+        end
+        opts.profile = id
+      elseif key == "profile-movement" then
+        local id = require("src.engine.view_profiles").resolveMovement(val)
+        if not id or not body:find("=", 1, true) then
+          return nil, "Movimiento de perfil desconocido: " .. tostring(val)
+        end
+        opts.profileMovement = id
+      elseif key == "profiles" then
+        local fmt = body:find("=", 1, true) and tostring(val):lower() or "md"
+        if fmt == "markdown" then fmt = "md" end
+        if fmt ~= "md" and fmt ~= "json" then
+          return nil, "Formato de catálogo inválido: " .. tostring(val)
+        end
+        opts.profiles = fmt
       elseif key == "quality" then
         if not require("src.engine.quality").profiles[val] then return nil, "Calidad desconocida: " .. val end
         opts.quality = val
@@ -255,6 +274,26 @@ function CLI.parse(argv)
     or opts.benchmarkColliders or opts.benchmark or opts.test or opts.lighting or opts.lightingStress) then
     return nil, "--radiance-lab requiere un modo independiente"
   end
+  if opts.profileMovement and not opts.profile then
+    return nil, "--profile-movement requiere --profile"
+  end
+  if opts.profile and opts.profileMovement then
+    local VP = require("src.engine.view_profiles")
+    if not VP.supportsMovement(opts.profile, opts.profileMovement) then
+      return nil, string.format("El perfil %s no admite el movimiento %s", opts.profile, opts.profileMovement)
+    end
+  end
+  if opts.profile and (opts.test or opts.benchmark or opts.platformer or opts.physicsLab or opts.reviewColliders
+    or opts.auditColliders or opts.benchmarkColliders or opts.radianceLab or opts.radiance or opts.vfxReview
+    or opts.lighting or opts.lightingStress or opts.environment or opts.topdownWeather or opts.canopy) then
+    return nil, "--profile requiere un modo independiente"
+  end
+  if opts.profiles and (opts.test or opts.benchmark or opts.platformer or opts.physicsLab or opts.reviewColliders
+    or opts.auditColliders or opts.benchmarkColliders or opts.radianceLab or opts.radiance or opts.vfxReview
+    or opts.lighting or opts.lightingStress or opts.environment or opts.topdownWeather or opts.canopy
+    or opts.profile or opts.profileMovement or opts.screenshot) then
+    return nil, "--profiles requiere un modo independiente"
+  end
   if opts.environmentHour and not opts.environment then return nil, "--environment-hour requiere --environment" end
   if opts.environment and ((opts.platformer and not opts.canopy) or opts.physicsLab or opts.reviewColliders
     or opts.auditColliders or opts.benchmarkColliders or opts.radianceLab or opts.vfxReview or opts.test or opts.benchmark) then
@@ -303,6 +342,12 @@ function CLI.usage()
     "  --audit-colliders[=ID]    Evalúa tolerancias y sondas sin usar el visor.",
     "  --lighting                Activa sombras, bloom, partículas y luces VFX.",
     "  --radiance-lab            Laboratorio de luz indirecta 2D y campo de distancias.",
+    "  --profile=PERFIL          Laboratorio de vistas 2D (top, side, topdown, aerial,",
+    "                            isometric, dimetric45 u oblique; admite alias en español).",
+    "  --profile-movement=MOV    Movimiento inicial del laboratorio de vistas (4way, 8way,",
+    "                            diagonal45, free, platformer, beatEmUp o aerial).",
+    "  --profiles[=md|json]      Imprime el catálogo de vistas, movimientos, tipos de juego,",
+    "                            compatibilidades y sistemas del motor, y sale.",
     "  --vfx-review=NOMBRE       Vista previa de un efecto de la biblioteca VFX.",
     "  --vfx-seed=N              Semilla reproducible para --vfx-review (def. 7).",
     "  --radiance                Activa la contribución indirecta en la escena cenital.",

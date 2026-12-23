@@ -55,6 +55,7 @@ nav:
   - API y Scripting:
       - Fachada del Runtime (evol.*): EVOL_Facade_API.md
       - Scripting C# → Lua (Estilo Unity 6): Scripting_UnityAPI_Investigacion.md
+      - Ejemplos de Código (C# y Lua): Ejemplos_Codigo.md
       - Comparativa Unity y Hoja de Ruta: COMPARATIVA_UNITY_Y_HOJA_DE_RUTA.md
   - Gráficos e Iluminación:
       - Integración del Motor Gráfico PBR: Integracion_MotorGfx.md

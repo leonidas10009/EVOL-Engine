@@ -101,6 +101,52 @@ function SpriteEditor:fitView()
   self.panY = TOOLBAR_H + math.floor((self.vpH - TOOLBAR_H - self.imgH * self.zoom) * 0.5)
 end
 
+--- Enfoca y hace zoom directo sobre el sprite seleccionado para editar su collider/pivote con precisión.
+function SpriteEditor:focusSelected()
+  local s = self:getSelected()
+  if not s then return false end
+  local availW = math.max(120, self.vpW - 80)
+  local availH = math.max(120, self.vpH - TOOLBAR_H - 80)
+  self.zoom = math.min(6.0, math.max(0.5, math.min(availW / math.max(1, s.w), availH / math.max(1, s.h))))
+  self.panX = math.floor(self.vpW * 0.5 - (s.x + s.w * 0.5) * self.zoom)
+  self.panY = math.floor(TOOLBAR_H + (self.vpH - TOOLBAR_H) * 0.5 - (s.y + s.h * 0.5) * self.zoom)
+  self.statusMsg = string.format("Enfocado '%s' (%dx%d) · Zoom %d%%", s.name, s.w, s.h, math.floor(self.zoom * 100 + 0.5))
+  return true
+end
+
+function SpriteEditor:addManualBox()
+  if self.imgW <= 0 or self.imgH <= 0 then return nil end
+  local bw = math.min(64, math.max(16, math.floor(self.imgW * 0.2)))
+  local bh = math.min(64, math.max(16, math.floor(self.imgH * 0.2)))
+  local bx = math.floor((self.imgW - bw) * 0.5)
+  local by = math.floor((self.imgH - bh) * 0.5)
+  local idx = #self.sprites + 1
+  local sp = {
+    name = string.format("manual_%03d", idx),
+    x = bx, y = by, w = bw, h = bh,
+    pivot = { x = math.floor(bw * 0.5), y = math.floor(bh * 0.9) },
+    collider = { kind = "box", x = math.floor(bw * 0.15), y = math.floor(bh * 0.5), w = math.max(4, math.floor(bw * 0.7)), h = math.max(4, math.floor(bh * 0.45)) },
+    order = idx,
+  }
+  self.sprites[idx] = sp
+  self.selectedIdx = idx
+  self.statusMsg = "Añadida caja manual " .. sp.name
+  return sp
+end
+
+function SpriteEditor:fitColliderToAlpha()
+  local s = self:getSelected()
+  if not (s and self.imageData) then return false end
+  local fitted = SpriteAtlas.fitRectToContent(self.imageData, s, 0.08)
+  if not fitted then return false end
+  s.collider.x = math.max(0, fitted.x - s.x)
+  s.collider.y = math.max(0, fitted.y - s.y)
+  s.collider.w = math.max(4, math.min(s.w - s.collider.x, fitted.w))
+  s.collider.h = math.max(4, math.min(s.h - s.collider.y, fitted.h))
+  self.statusMsg = string.format("Collider ajustado a alfa: %dx%d", s.collider.w, s.collider.h)
+  return true
+end
+
 function SpriteEditor:autoSlice()
   if not self.imageData then return 0 end
   local prefix = (self.imagePath and self.imagePath:match("([^/\\]+)%.") or "sprite")
@@ -236,6 +282,39 @@ function SpriteEditor:_btn(g, id, x, y, w, h, label, active, onClick, accent)
   g.printf(label, x + 2, y + 4, w - 4, "center")
 end
 
+local function getHandles(x, y, w, h)
+  local mx, my = x + w * 0.5, y + h * 0.5
+  return {
+    { id = "nw", x = x,     y = y     },
+    { id = "n",  x = mx,    y = y     },
+    { id = "ne", x = x + w, y = y     },
+    { id = "e",  x = x + w, y = my    },
+    { id = "se", x = x + w, y = y + h },
+    { id = "s",  x = mx,    y = y + h },
+    { id = "sw", x = x,     y = y + h },
+    { id = "w",  x = x,     y = my    },
+  }
+end
+
+local function hitHandle(handles, px, py, tol)
+  tol = tol or 9
+  for _, h in ipairs(handles) do
+    if math.abs(px - h.x) <= tol and math.abs(py - h.y) <= tol then
+      return h.id
+    end
+  end
+  return nil
+end
+
+local function applyHandleResize(handle, ox, oy, ow, oh, dx, dy, maxW, maxH)
+  local x1, y1, x2, y2 = ox, oy, ox + ow, oy + oh
+  if handle:find("w", 1, true) then x1 = math.max(0, math.min(x2 - 4, math.floor(ox + dx + 0.5))) end
+  if handle:find("e", 1, true) then x2 = math.min(maxW, math.max(x1 + 4, math.floor(ox + ow + dx + 0.5))) end
+  if handle:find("n", 1, true) then y1 = math.max(0, math.min(y2 - 4, math.floor(oy + dy + 0.5))) end
+  if handle:find("s", 1, true) then y2 = math.min(maxH, math.max(y1 + 4, math.floor(oy + oh + dy + 0.5))) end
+  return x1, y1, math.max(4, x2 - x1), math.max(4, y2 - y1)
+end
+
 function SpriteEditor:draw(vpW, vpH, onLog)
   if not (evol and evol.graphics) then return end
   self.vpW = vpW or self.vpW
@@ -286,18 +365,32 @@ function SpriteEditor:draw(vpW, vpH, onLog)
     g.setLineWidth(isSel and 2 or 1)
     g.rectangle("line", sx, sy, sw, sh)
 
-    -- Caja de colisión 2D (verde)
+    -- Caja o Círculo de colisión 2D (verde) con 8 tiradores interactivos
     local col = s.collider
     if col and (isSel or self.editLayer == "collider") then
       local cx, cy = self:_imgToScreen(s.x + col.x, s.y + col.y)
       local cw, ch = col.w * self.zoom, col.h * self.zoom
-      g.setColor(C.green[1], C.green[2], C.green[3], isSel and 0.22 or 0.10)
-      g.rectangle("fill", cx, cy, cw, ch)
-      g.setColor(C.green)
-      g.setLineWidth(isSel and 1.5 or 1)
-      g.rectangle("line", cx, cy, cw, ch)
+      if col.kind == "circle" then
+        local rCirc = math.min(cw, ch) * 0.5
+        g.setColor(C.green[1], C.green[2], C.green[3], isSel and 0.24 or 0.10)
+        g.circle("fill", cx + cw * 0.5, cy + ch * 0.5, rCirc)
+        g.setColor(C.green)
+        g.setLineWidth(isSel and 1.8 or 1)
+        g.circle("line", cx + cw * 0.5, cy + ch * 0.5, rCirc)
+      else
+        g.setColor(C.green[1], C.green[2], C.green[3], isSel and 0.24 or 0.10)
+        g.rectangle("fill", cx, cy, cw, ch)
+        g.setColor(C.green)
+        g.setLineWidth(isSel and 1.8 or 1)
+        g.rectangle("line", cx, cy, cw, ch)
+      end
       if isSel and self.editLayer == "collider" then
-        g.rectangle("fill", cx + cw - 4, cy + ch - 4, 8, 8)
+        for _, h in ipairs(getHandles(cx, cy, cw, ch)) do
+          g.setColor(0.06, 0.10, 0.08, 1)
+          g.rectangle("fill", h.x - 4, h.y - 4, 8, 8)
+          g.setColor(C.green)
+          g.rectangle("fill", h.x - 3, h.y - 3, 6, 6)
+        end
       end
     end
 
@@ -311,10 +404,14 @@ function SpriteEditor:draw(vpW, vpH, onLog)
       g.circle("line", px, py, 3.5)
     end
 
-    -- Tirador de esquina para redimensionar recorte
+    -- 8 tiradores para redimensionar recorte desde cualquier esquina o borde
     if isSel and self.editLayer == "rect" then
-      g.setColor(C.amber)
-      g.rectangle("fill", sx + sw - 4, sy + sh - 4, 8, 8)
+      for _, h in ipairs(getHandles(sx, sy, sw, sh)) do
+        g.setColor(0.10, 0.08, 0.06, 1)
+        g.rectangle("fill", h.x - 4, h.y - 4, 8, 8)
+        g.setColor(C.amber)
+        g.rectangle("fill", h.x - 3, h.y - 3, 6, 6)
+      end
     end
 
     if isSel and sw > 24 then
@@ -331,24 +428,24 @@ function SpriteEditor:draw(vpW, vpH, onLog)
   g.setColor(C.border)
   g.line(0, TOOLBAR_H, self.vpW, TOOLBAR_H)
 
-  local x = 8
-  self:_btn(g, "se_sil", x, 4, 58, 22, "Silueta", self.sliceMode == "silhouette", function() self.sliceMode = "silhouette"; self:autoSlice() end, C.accent); x = x + 62
-  self:_btn(g, "se_grd", x, 4, 72, 22, "Cuadrícula", self.sliceMode == "grid", function() self.sliceMode = "grid"; self:autoSlice() end, C.accent); x = x + 78
-
-  -- Botón Auto-Slice + Fit
-  self:_btn(g, "se_run", x, 4, 72, 22, "Auto-Slice", false, function() self:autoSlice() end); x = x + 76
-  self:_btn(g, "se_fit", x, 4, 42, 22, "Fit", false, function() self:fitSelectedToContent() end); x = x + 48
+  local x = 6
+  self:_btn(g, "se_sil",  x, 4, 52, 22, "Silueta",    self.sliceMode == "silhouette", function() self.sliceMode = "silhouette"; self:autoSlice() end, C.accent); x = x + 55
+  self:_btn(g, "se_grd",  x, 4, 66, 22, "Cuadrícula", self.sliceMode == "grid",       function() self.sliceMode = "grid"; self:autoSlice() end, C.accent); x = x + 69
+  self:_btn(g, "se_run",  x, 4, 62, 22, "Auto",       false, function() self:autoSlice() end); x = x + 65
+  self:_btn(g, "se_add",  x, 4, 52, 22, "+ Caja",     false, function() self:addManualBox() end, C.blue); x = x + 55
+  self:_btn(g, "se_fit",  x, 4, 34, 22, "Fit",        false, function() self:fitSelectedToContent() end); x = x + 38
 
   -- Selector de capa de edición: Recorte | Pivote | Collider
-  self:_btn(g, "se_lrec", x, 4, 58, 22, "Recorte",  self.editLayer == "rect",     function() self.editLayer = "rect" end, C.accent); x = x + 62
-  self:_btn(g, "se_lpiv", x, 4, 52, 22, "Pivote",   self.editLayer == "pivot",    function() self.editLayer = "pivot" end, C.cyan); x = x + 56
-  self:_btn(g, "se_lcol", x, 4, 62, 22, "Collider", self.editLayer == "collider", function() self.editLayer = "collider" end, C.green); x = x + 68
+  self:_btn(g, "se_lrec", x, 4, 54, 22, "Recorte",  self.editLayer == "rect",     function() self.editLayer = "rect" end, C.accent); x = x + 57
+  self:_btn(g, "se_lpiv", x, 4, 48, 22, "Pivote",   self.editLayer == "pivot",    function() self.editLayer = "pivot" end, C.cyan); x = x + 51
+  self:_btn(g, "se_lcol", x, 4, 58, 22, "Collider", self.editLayer == "collider", function() self.editLayer = "collider" end, C.green); x = x + 62
 
-  -- Zoom + Exportar a la derecha
-  self:_btn(g, "se_zm",  self.vpW - 186, 4, 24, 22, "-", false, function() self.zoom = math.max(0.15, self.zoom * 0.8) end)
-  self:_btn(g, "se_zp",  self.vpW - 158, 4, 24, 22, "+", false, function() self.zoom = math.min(6.0, self.zoom * 1.25) end)
-  self:_btn(g, "se_z1",  self.vpW - 130, 4, 38, 22, "FitV", false, function() self:fitView() end)
-  self:_btn(g, "se_exp", self.vpW - 88,  4, 82, 22, "Exportar", false, function() self:exportAtlas(onLog) end, C.green)
+  -- Zoom + Enfocar Sprite + Exportar a la derecha
+  self:_btn(g, "se_zm",   self.vpW - 226, 4, 22, 22, "-",    false, function() self.zoom = math.max(0.15, self.zoom * 0.8) end)
+  self:_btn(g, "se_zp",   self.vpW - 201, 4, 22, 22, "+",    false, function() self.zoom = math.min(6.0, self.zoom * 1.25) end)
+  self:_btn(g, "se_foc",  self.vpW - 176, 4, 50, 22, "ZoomS", false, function() self:focusSelected() end, C.cyan)
+  self:_btn(g, "se_z1",   self.vpW - 123, 4, 38, 22, "FitV", false, function() self:fitView() end)
+  self:_btn(g, "se_exp",  self.vpW - 82,  4, 76, 22, "Exportar", false, function() self:exportAtlas(onLog) end, C.green)
 
   -- Pie de estado dentro del visor
   g.setColor(0.08, 0.09, 0.11, 0.85)
@@ -375,7 +472,7 @@ function SpriteEditor:mousepressed(x, y, button)
   local ix, iy = self:_screenToImg(x, y)
   local sel = self:getSelected()
 
-  -- 1. Si estamos editando Pivote o Collider dentro del sprite seleccionado
+  -- 1. Si estamos editando Pivote, Collider (8 tiradores + mover + dibujar nuevo) o Recorte (8 tiradores)
   if sel and self.editLayer == "pivot" and ix >= sel.x and ix <= sel.x + sel.w and iy >= sel.y and iy <= sel.y + sel.h then
     sel.pivot.x = math.floor(ix - sel.x + 0.5)
     sel.pivot.y = math.floor(iy - sel.y + 0.5)
@@ -384,18 +481,28 @@ function SpriteEditor:mousepressed(x, y, button)
   elseif sel and self.editLayer == "collider" then
     local cx, cy = self:_imgToScreen(sel.x + sel.collider.x, sel.y + sel.collider.y)
     local cw, ch = sel.collider.w * self.zoom, sel.collider.h * self.zoom
-    if math.abs(x - (cx + cw)) <= 9 and math.abs(y - (cy + ch)) <= 9 then
-      self.drag = { kind = "resize_col", sprite = sel, sx = ix, sy = iy, ow = sel.collider.w, oh = sel.collider.h }
+    local hId = hitHandle(getHandles(cx, cy, cw, ch), x, y, 10)
+    if hId then
+      self.drag = { kind = "resize_col_h", handle = hId, sprite = sel, sx = ix, sy = iy, ox = sel.collider.x, oy = sel.collider.y, ow = sel.collider.w, oh = sel.collider.h }
       return true
     elseif ix >= sel.x + sel.collider.x and ix <= sel.x + sel.collider.x + sel.collider.w
        and iy >= sel.y + sel.collider.y and iy <= sel.y + sel.collider.y + sel.collider.h then
       self.drag = { kind = "move_col", sprite = sel, sx = ix, sy = iy, ox = sel.collider.x, oy = sel.collider.y }
       return true
+    elseif ix >= sel.x and ix <= sel.x + sel.w and iy >= sel.y and iy <= sel.y + sel.h then
+      -- Dibujar un nuevo collider arrastrando dentro del sprite seleccionado
+      local lx = math.max(0, math.min(sel.w - 4, math.floor(ix - sel.x + 0.5)))
+      local ly = math.max(0, math.min(sel.h - 4, math.floor(iy - sel.y + 0.5)))
+      sel.collider.x, sel.collider.y, sel.collider.w, sel.collider.h = lx, ly, 4, 4
+      self.drag = { kind = "draw_col", sprite = sel, ax = lx, ay = ly }
+      return true
     end
   elseif sel and self.editLayer == "rect" then
-    local sx, sy = self:_imgToScreen(sel.x + sel.w, sel.y + sel.h)
-    if math.abs(x - sx) <= 9 and math.abs(y - sy) <= 9 then
-      self.drag = { kind = "resize_rect", sprite = sel, sx = ix, sy = iy, ow = sel.w, oh = sel.h }
+    local sx, sy = self:_imgToScreen(sel.x, sel.y)
+    local sw, sh = sel.w * self.zoom, sel.h * self.zoom
+    local hId = hitHandle(getHandles(sx, sy, sw, sh), x, y, 10)
+    if hId then
+      self.drag = { kind = "resize_rect_h", handle = hId, sprite = sel, sx = ix, sy = iy, ox = sel.x, oy = sel.y, ow = sel.w, oh = sel.h }
       return true
     end
   end
@@ -426,18 +533,47 @@ function SpriteEditor:mousemoved(x, y)
   if d.kind == "move_rect" then
     s.x = math.max(0, math.min(self.imgW - s.w, math.floor(d.ox + (ix - d.sx) + 0.5)))
     s.y = math.max(0, math.min(self.imgH - s.h, math.floor(d.oy + (iy - d.sy) + 0.5)))
-  elseif d.kind == "resize_rect" then
-    s.w = math.max(4, math.min(self.imgW - s.x, math.floor(d.ow + (ix - d.sx) + 0.5)))
-    s.h = math.max(4, math.min(self.imgH - s.y, math.floor(d.oh + (iy - d.sy) + 0.5)))
+  elseif d.kind == "resize_rect_h" then
+    s.x, s.y, s.w, s.h = applyHandleResize(d.handle, d.ox, d.oy, d.ow, d.oh, ix - d.sx, iy - d.sy, self.imgW, self.imgH)
   elseif d.kind == "pivot" then
     s.pivot.x = math.max(0, math.min(s.w, math.floor(ix - s.x + 0.5)))
     s.pivot.y = math.max(0, math.min(s.h, math.floor(iy - s.y + 0.5)))
   elseif d.kind == "move_col" then
     s.collider.x = math.max(0, math.min(s.w - s.collider.w, math.floor(d.ox + (ix - d.sx) + 0.5)))
     s.collider.y = math.max(0, math.min(s.h - s.collider.h, math.floor(d.oy + (iy - d.sy) + 0.5)))
-  elseif d.kind == "resize_col" then
-    s.collider.w = math.max(4, math.min(s.w - s.collider.x, math.floor(d.ow + (ix - d.sx) + 0.5)))
-    s.collider.h = math.max(4, math.min(s.h - s.collider.y, math.floor(d.oh + (iy - d.sy) + 0.5)))
+  elseif d.kind == "resize_col_h" then
+    s.collider.x, s.collider.y, s.collider.w, s.collider.h = applyHandleResize(d.handle, d.ox, d.oy, d.ow, d.oh, ix - d.sx, iy - d.sy, s.w, s.h)
+  elseif d.kind == "draw_col" then
+    local bx = math.max(0, math.min(s.w, math.floor(ix - s.x + 0.5)))
+    local by = math.max(0, math.min(s.h, math.floor(iy - s.y + 0.5)))
+    local x1, x2 = math.min(d.ax, bx), math.max(d.ax, bx)
+    local y1, y2 = math.min(d.ay, by), math.max(d.ay, by)
+    s.collider.x, s.collider.y = x1, y1
+    s.collider.w = math.max(4, math.min(s.w - x1, x2 - x1))
+    s.collider.h = math.max(4, math.min(s.h - y1, y2 - y1))
+  end
+  return true
+end
+
+function SpriteEditor:keypressed(key)
+  local s = self:getSelected()
+  if not s then return false end
+  if key == "delete" or key == "backspace" then
+    return self:deleteSelected()
+  end
+  local step = (evol and evol.keyboard and evol.keyboard.isDown and evol.keyboard.isDown("lshift", "rshift")) and 5 or 1
+  local dx = (key == "right" and step) or (key == "left" and -step) or 0
+  local dy = (key == "down" and step) or (key == "up" and -step) or 0
+  if dx == 0 and dy == 0 then return false end
+  if self.editLayer == "collider" then
+    s.collider.x = math.max(0, math.min(s.w - s.collider.w, s.collider.x + dx))
+    s.collider.y = math.max(0, math.min(s.h - s.collider.h, s.collider.y + dy))
+  elseif self.editLayer == "pivot" then
+    s.pivot.x = math.max(0, math.min(s.w, s.pivot.x + dx))
+    s.pivot.y = math.max(0, math.min(s.h, s.pivot.y + dy))
+  else
+    s.x = math.max(0, math.min(self.imgW - s.w, s.x + dx))
+    s.y = math.max(0, math.min(self.imgH - s.h, s.y + dy))
   end
   return true
 end

@@ -4197,10 +4197,18 @@ test("EVOL Studio Verificación Completa: todos los paneles, pestañas, Sprite E
   clickBtn("ctab_game"); eq(st.centerTab, "game"); redraw()
   clickBtn("ctab_shader"); eq(st.centerTab, "shader"); st:update(0.016); redraw()
 
-  -- 4. Sprite Editor: Slicer, Pivote, Collider, Zoom, Crear Clip -> Animator, Exportar Atlas
+  -- 4. Sprite Editor: Slicer, Pivote, Collider (Box/Círculo, Auto-Alfa, ajustes manuales X/Y/W/H, flechas), Zoom, Crear Clip -> Animator, Exportar Atlas
   clickBtn("ctab_sprite"); eq(st.centerTab, "sprite"); redraw()
   local se = st:_ensureSpriteEditor()
   expect(#se.sprites >= 1, "Sprite Editor carga y recorta spritesheet")
+  local sp0 = se:getSelected()
+  local oldCx = sp0.collider.x
+  clickBtn("sp_kcir"); eq(sp0.collider.kind, "circle", "cambia collider a Círculo")
+  clickBtn("sp_kbox"); eq(sp0.collider.kind, "box", "cambia collider a Box")
+  clickBtn("sc_x_p4"); expect(sp0.collider.x ~= oldCx, "botón +4 ajusta CX manualmente")
+  clickBtn("sp_ca")
+  clickBtn("sp_ce"); eq(se.editLayer, "collider", "Editar Collider enfoca el sprite y activa capa collider")
+  st:keypressed("right")
   clickBtn("sp_pc"); clickBtn("sp_pf"); clickBtn("sp_cf"); clickBtn("sp_cb")
   clickBtn("sp_gp"); clickBtn("sp_gm")
   expect(st:wheelmoved(0, 1) == true, "rueda hace zoom en Sprite Editor")

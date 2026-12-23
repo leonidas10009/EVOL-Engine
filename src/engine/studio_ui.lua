@@ -1053,15 +1053,27 @@ function StudioUI:draw(stats)
     iy = iy + 32
 
     if sp then
-      sectionHeader("sec_sp_rect", "Recorte (Rect)", false, function() end)
-      g.setColor(C.muted); g.print(string.format("X: %d   Y: %d", sp.x, sp.y), rx + 12, iy)
-      iy = iy + 18
-      g.print(string.format("W: %d px   H: %d px", sp.w, sp.h), rx + 12, iy)
-      iy = iy + 24
+      local function nudgeRow(idPrefix, label, val, onDec, onInc, col)
+        g.setFont(self.fontSmall)
+        g.setColor(col or C.muted); g.print(string.format("%s: %d", label, val), rx + 12, iy + 3)
+        g.setFont(self.fontBody)
+        drawChip(self, g, idPrefix .. "_m4", rx + RIGHT_W - 116, iy, 26, 18, "-4", false, function() onDec(4) end)
+        drawChip(self, g, idPrefix .. "_m1", rx + RIGHT_W - 88,  iy, 24, 18, "-",  false, function() onDec(1) end)
+        drawChip(self, g, idPrefix .. "_p1", rx + RIGHT_W - 62,  iy, 24, 18, "+",  false, function() onInc(1) end)
+        drawChip(self, g, idPrefix .. "_p4", rx + RIGHT_W - 36,  iy, 26, 18, "+4", false, function() onInc(4) end)
+        iy = iy + 21
+      end
+
+      sectionHeader("sec_sp_rect", "Recorte · X/Y/W/H", false, function() end)
+      nudgeRow("sr_x", "X", sp.x, function(d) sp.x = math.max(0, sp.x - d) end, function(d) sp.x = math.min(se.imgW - sp.w, sp.x + d) end)
+      nudgeRow("sr_y", "Y", sp.y, function(d) sp.y = math.max(0, sp.y - d) end, function(d) sp.y = math.min(se.imgH - sp.h, sp.y + d) end)
+      nudgeRow("sr_w", "W", sp.w, function(d) sp.w = math.max(4, sp.w - d) end, function(d) sp.w = math.min(se.imgW - sp.x, sp.w + d) end)
+      nudgeRow("sr_h", "H", sp.h, function(d) sp.h = math.max(4, sp.h - d) end, function(d) sp.h = math.min(se.imgH - sp.y, sp.h + d) end)
+      iy = iy + 4
 
       sectionHeader("sec_sp_piv", "Pivote (Cian)", false, function() end)
-      g.setColor(C.cyan); g.print(string.format("Pivote: (%d, %d)", sp.pivot.x, sp.pivot.y), rx + 12, iy + 2)
-      iy = iy + 22
+      nudgeRow("sp_px", "PX", sp.pivot.x, function(d) sp.pivot.x = math.max(0, sp.pivot.x - d) end, function(d) sp.pivot.x = math.min(sp.w, sp.pivot.x + d) end, C.cyan)
+      nudgeRow("sp_py", "PY", sp.pivot.y, function(d) sp.pivot.y = math.max(0, sp.pivot.y - d) end, function(d) sp.pivot.y = math.min(sp.h, sp.pivot.y + d) end, C.cyan)
       drawChip(self, g, "sp_pc", rx + 10,  iy, 76, 20, "Centro", false, function()
         sp.pivot.x, sp.pivot.y = math.floor(sp.w * 0.5), math.floor(sp.h * 0.5)
       end, C.cyan)
@@ -1071,44 +1083,40 @@ function StudioUI:draw(stats)
       drawChip(self, g, "sp_pt", rx + 174, iy, 82, 20, "Editar", se.editLayer == "pivot", function()
         se.editLayer = "pivot"
       end, C.cyan)
-      iy = iy + 28
+      iy = iy + 26
 
       sectionHeader("sec_sp_col", "Collider 2D (Verde)", false, function() end)
-      g.setColor(C.green)
-      g.print(string.format("Box: %d,%d · %dx%d", sp.collider.x, sp.collider.y, sp.collider.w, sp.collider.h), rx + 12, iy + 2)
-      iy = iy + 22
-      drawChip(self, g, "sp_cf", rx + 10,  iy, 82, 20, "Completo", false, function()
+      drawChip(self, g, "sp_kbox", rx + 10,  iy, 76, 19, "Box",     (sp.collider.kind or "box") == "box",    function() sp.collider.kind = "box" end, C.green)
+      drawChip(self, g, "sp_kcir", rx + 92,  iy, 76, 19, "Círculo", sp.collider.kind == "circle",            function() sp.collider.kind = "circle" end, C.green)
+      drawChip(self, g, "sp_ce",   rx + 174, iy, 82, 19, "Editar",  se.editLayer == "collider",              function() se.editLayer = "collider"; se:focusSelected() end, C.green)
+      iy = iy + 23
+      nudgeRow("sc_x", "CX", sp.collider.x, function(d) sp.collider.x = math.max(0, sp.collider.x - d) end, function(d) sp.collider.x = math.min(sp.w - sp.collider.w, sp.collider.x + d) end, C.green)
+      nudgeRow("sc_y", "CY", sp.collider.y, function(d) sp.collider.y = math.max(0, sp.collider.y - d) end, function(d) sp.collider.y = math.min(sp.h - sp.collider.h, sp.collider.y + d) end, C.green)
+      nudgeRow("sc_w", "CW", sp.collider.w, function(d) sp.collider.w = math.max(4, sp.collider.w - d) end, function(d) sp.collider.w = math.min(sp.w - sp.collider.x, sp.collider.w + d) end, C.green)
+      nudgeRow("sc_h", "CH", sp.collider.h, function(d) sp.collider.h = math.max(4, sp.collider.h - d) end, function(d) sp.collider.h = math.min(sp.h - sp.collider.y, sp.collider.h + d) end, C.green)
+      drawChip(self, g, "sp_cf", rx + 10,  iy, 76, 20, "Completo", false, function()
         sp.collider.x, sp.collider.y, sp.collider.w, sp.collider.h = 0, 0, sp.w, sp.h
       end, C.green)
-      drawChip(self, g, "sp_cb", rx + 98,  iy, 74, 20, "Base", false, function()
+      drawChip(self, g, "sp_cb", rx + 92,  iy, 76, 20, "Base", false, function()
         sp.collider.x, sp.collider.y = math.floor(sp.w * 0.15), math.floor(sp.h * 0.55)
         sp.collider.w, sp.collider.h = math.max(4, math.floor(sp.w * 0.7)), math.max(4, math.floor(sp.h * 0.42))
       end, C.green)
-      drawChip(self, g, "sp_ce", rx + 178, iy, 78, 20, "Editar", se.editLayer == "collider", function()
-        se.editLayer = "collider"
+      drawChip(self, g, "sp_ca", rx + 174, iy, 82, 20, "Auto-Alfa", false, function()
+        se:fitColliderToAlpha()
       end, C.green)
-      iy = iy + 28
+      iy = iy + 26
     end
 
-    sectionHeader("sec_sp_sl", "Slicer (Sprites Estudio)", false, function() end)
-    g.setColor(C.muted); g.print("Fusión (mergeGap): " .. se.mergeGap .. " px", rx + 12, iy + 3)
-    drawChip(self, g, "sp_gm", rx + RIGHT_W - 72, iy, 28, 20, "-", false, function() se.mergeGap = math.max(0, se.mergeGap - 2); se:autoSlice() end)
-    drawChip(self, g, "sp_gp", rx + RIGHT_W - 40, iy, 28, 20, "+", false, function() se.mergeGap = math.min(64, se.mergeGap + 2); se:autoSlice() end)
+    sectionHeader("sec_sp_sl", "Slicer & Exportación", false, function() end)
+    g.setColor(C.muted); g.print("Fusión (gap): " .. se.mergeGap .. " px", rx + 12, iy + 2)
+    drawChip(self, g, "sp_gm", rx + RIGHT_W - 72, iy, 28, 19, "-", false, function() se.mergeGap = math.max(0, se.mergeGap - 2); se:autoSlice() end)
+    drawChip(self, g, "sp_gp", rx + RIGHT_W - 40, iy, 28, 19, "+", false, function() se.mergeGap = math.min(64, se.mergeGap + 2); se:autoSlice() end)
+    iy = iy + 23
+    drawChip(self, g, "sp_del",  rx + 10,  iy, 118, 22, "Eliminar Caja", false, function() se:deleteSelected() end, C.red)
+    drawChip(self, g, "sp_sav",  rx + 134, iy, 122, 22, "Exportar Atlas", false, function() se:exportAtlas(function(l, m) self:log(l, m) end) end, C.green)
     iy = iy + 26
-    g.setColor(C.muted); g.print(string.format("Cuadrícula: %dx%d", se.gridCols, se.gridRows), rx + 12, iy + 3)
-    drawChip(self, g, "sp_cm", rx + RIGHT_W - 72, iy, 28, 20, "-", false, function() se.gridCols = math.max(1, se.gridCols - 1); se.gridRows = se.gridCols; if se.sliceMode == "grid" then se:autoSlice() end end)
-    drawChip(self, g, "sp_cp", rx + RIGHT_W - 40, iy, 28, 20, "+", false, function() se.gridCols = math.min(16, se.gridCols + 1); se.gridRows = se.gridCols; if se.sliceMode == "grid" then se:autoSlice() end end)
-    iy = iy + 28
-    drawChip(self, g, "sp_del", rx + 10,  iy, 118, 24, "Eliminar Caja", false, function() se:deleteSelected() end, C.red)
-    drawChip(self, g, "sp_sav", rx + 134, iy, 122, 24, "Exportar Atlas", false, function() se:exportAtlas(function(l, m) self:log(l, m) end) end, C.green)
-    iy = iy + 30
-    drawChip(self, g, "sp_clip", rx + 10, iy, RIGHT_W - 20, 24, "Crear Clip -> Animator", false, function()
-      self:createAnimatorClipFromSpriteEditor()
-    end, C.blue)
-    iy = iy + 30
-    drawChip(self, g, "sp_place", rx + 10, iy, RIGHT_W - 20, 24, "Colocar en # Scene", false, function()
-      self:startPlacingAsset(se.imagePath)
-    end, C.amber)
+    drawChip(self, g, "sp_clip",  rx + 10,  iy, 118, 22, "Clip -> Anim", false, function() self:createAnimatorClipFromSpriteEditor() end, C.blue)
+    drawChip(self, g, "sp_place", rx + 134, iy, 122, 22, "Colocar Scene", false, function() self:startPlacingAsset(se.imagePath) end, C.amber)
   else
   -- Cabecera de objeto seleccionado
   local selObj, selTitle, selX, selY, selRot, selSc = self:_getSelectedTarget()
@@ -1738,6 +1746,8 @@ function StudioUI:keypressed(key)
   if key == "f10" then
     self:toggle()
     return true
+  elseif self.open and self.centerTab == "sprite" and self.spriteEditor and self.spriteEditor.keypressed then
+    if self.spriteEditor:keypressed(key) then return true end
   elseif self.open and self.centerTab == "scene" and self.playState == "edit" then
     if key == "w" then self.activeTool = "move"; return true
     elseif key == "e" then self.activeTool = "rotate"; return true

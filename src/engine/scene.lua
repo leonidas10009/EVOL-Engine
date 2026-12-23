@@ -197,6 +197,20 @@ function Scene:remove(e)
   return true
 end
 
+--- Mueve una entidad (estática o dinámica) y actualiza su posición en la rejilla espacial.
+function Scene:move(e, nx, ny)
+  if not e then return false end
+  if e.dynamic or not e._inGrid then
+    e.x, e.y = nx, ny
+    return true
+  end
+  self:remove(e)
+  e.x, e.y = nx, ny
+  self:insertIntoGrid(e)
+  self.staticCount = self.staticCount + 1
+  return true
+end
+
 function Scene:getEntityCount()
   return self.staticCount + #self.dynamics
 end

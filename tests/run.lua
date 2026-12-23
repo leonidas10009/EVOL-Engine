@@ -4133,10 +4133,19 @@ test("EVOL Studio Verificación Completa: todos los paneles, pestañas, Sprite E
       lights = { { name = "Farol", x = 500, y = 600, radius = 250, intensity = 1.1 } },
       enemies = { { kind = "slime", x = 620, y = 610 } },
       camera = {
-        zoom = 1,
-        toWorld = function(_, sx, sy) return sx + 100, sy + 200 end,
-        toScreen = function(_, wx, wy) return wx - 100, wy - 200 end,
+        x = 500, y = 600, zoom = 1, minZoom = 0.25, maxZoom = 3.5,
+        toWorld = function(self, sx, sy) return sx + self.x - 400, sy + self.y - 400 end,
+        toScreen = function(self, wx, wy) return wx - self.x + 400, wy - self.y + 400 end,
+        getVisibleBounds = function(self) return { x = self.x - 640, y = self.y - 360, w = 1280, h = 720 } end,
+        moveTo = function(self, nx, ny) self.x, self.y = nx, ny end,
+        setZoom = function(self, z) self.zoom = z end,
       },
+      scene = (function()
+        local Scene = require("src.engine.scene")
+        local sc = Scene.new({ width = 2000, height = 2000 })
+        sc:add({ x = 660, y = 520, layer = 1, solid = true, collisionRadius = 24, material = { width = 48, height = 48 } })
+        return sc
+      end)(),
       loadLevel = function(self, id) self.levelId = id end,
     },
   }
@@ -4181,6 +4190,26 @@ test("EVOL Studio Verificación Completa: todos los paneles, pestañas, Sprite E
   st:mousereleased(440, 410, 1)
   eq(st.selectedKind, "light", "clic sobre icono de luz selecciona la Luz 2D")
   expect(mockApp.world.lights[1].x ~= oldLightX, "arrastrar en # Scene mueve la luz seleccionada")
+
+  -- Seleccionar y mover un sprite estático de w.scene (mundo 660, 520 -> pantalla 560, 320)
+  st:mousepressed(560, 320, 1)
+  eq(st.selectedKind, "entity", "clic en sprite de w.scene selecciona la entidad")
+  local ent = st.selectedEntity
+  local oldEntX = ent.x
+  st:mousemoved(590, 330)
+  st:mousereleased(590, 330, 1)
+  expect(ent.x ~= oldEntX, "arrastrar mueve el sprite estático en w.scene")
+
+  -- Pan libre de cámara con Botón Derecho (RMB) + Zoom con rueda + Frame Selected (F)
+  local oldCamX = mockApp.world.camera.x
+  st:mousepressed(500, 300, 2)
+  st:mousemoved(450, 280)
+  st:mousereleased(450, 280, 2)
+  expect(mockApp.world.camera.x ~= oldCamX, "RMB arrastrando hace pan libre de cámara")
+  st:wheelmoved(0, 1)
+  expect(mockApp.world.camera.zoom > 1, "rueda hace zoom en # Scene")
+  expect(st:keypressed("f") == true, "tecla F centra cámara en selección")
+  mockApp.world.camera:moveTo(500, 600); mockApp.world.camera:setZoom(1)
 
   -- 2. Hierarchy: Niveles, Luces, Enemigos, Jugador
   clickBtn("hlvl_forest"); eq(mockApp.world.levelId, "forest")

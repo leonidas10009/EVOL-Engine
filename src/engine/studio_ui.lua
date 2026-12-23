@@ -259,7 +259,11 @@ function StudioUI:_setSelectedPos(wx, wy)
   if self.selectedKind == "prop" and self.placedProps[self.selectedIdx] then
     self.placedProps[self.selectedIdx].x, self.placedProps[self.selectedIdx].y = wx, wy
   elseif self.selectedKind == "entity" and self.selectedEntity then
-    self.selectedEntity.x, self.selectedEntity.y = wx, wy
+    if w and w.scene and w.scene.move then
+      w.scene:move(self.selectedEntity, wx, wy)
+    else
+      self.selectedEntity.x, self.selectedEntity.y = wx, wy
+    end
   elseif self.selectedKind == "light" and w and w.lights and w.lights[self.selectedIdx] then
     w.lights[self.selectedIdx].x, w.lights[self.selectedIdx].y = wx, wy
   elseif self.selectedKind == "enemy" and w and w.enemies and w.enemies[self.selectedIdx] then
@@ -270,20 +274,41 @@ function StudioUI:_setSelectedPos(wx, wy)
   end
 end
 
-function StudioUI:_pickSceneObject(sx, sy)
+function StudioUI:frameSelected()
+  local w = self.app and self.app.world
+  if not (w and w.camera and w.camera.moveTo) then return false end
+  local _, name, sxW, syW = self:_getSelectedTarget()
+  if sxW and syW then
+    w.camera:moveTo(sxW, syW)
+    self:log("INFO", "Cámara centrada en " .. tostring(name))
+    return true
+  end
+  return false
+end
+
+function StudioUI:_getCameraBounds(cam)
+  if cam.getVisibleBounds then return cam:getVisibleBounds(64) end
+  if cam.getBounds then return cam:getBounds() end
+  return nil
+end
+
+function StudioUI:_pickSceneObject(sx, sy, cycleOverlap)
   local w = self.app and self.app.world
   if not (w and w.camera and w.camera.toScreen) then return false end
   local cam = w.camera
   local zoom = cam.zoom or 1
+  local candidates = {}
 
   -- 1. Props colocados
   for i = #self.placedProps, 1, -1 do
     local p = self.placedProps[i]
     local px, py = cam:toScreen(p.x, p.y)
-    local r = math.max(24, (p.image and math.max(p.image:getWidth(), p.image:getHeight()) * (p.scale or 1) * 0.45 * zoom) or 28)
-    if (sx - px) ^ 2 + (sy - py) ^ 2 <= r * r then
-      self.selectedKind, self.selectedIdx, self.selectedEntity = "prop", i, nil
-      return true
+    local pw = (p.image and p.image:getWidth() * (p.scale or 1) * zoom) or 48
+    local ph = (p.image and p.image:getHeight() * (p.scale or 1) * zoom) or 48
+    local x0 = px - (p.pivotX or 0) * (p.scale or 1) * zoom
+    local y0 = py - (p.pivotY or 0) * (p.scale or 1) * zoom
+    if sx >= x0 and sx <= x0 + pw and sy >= y0 and sy <= y0 + ph then
+      candidates[#candidates + 1] = { kind = "prop", idx = i, entity = nil, sortKey = 100000 + i }
     end
   end
 
@@ -291,9 +316,8 @@ function StudioUI:_pickSceneObject(sx, sy)
   if self.showLightsGizmo and w.lights then
     for i, l in ipairs(w.lights) do
       local lx, ly = cam:toScreen(l.x or 0, l.y or 0)
-      if (sx - lx) ^ 2 + (sy - ly) ^ 2 <= 16 * 16 then
-        self.selectedKind, self.selectedIdx, self.selectedEntity = "light", i, nil
-        return true
+      if (sx - lx) ^ 2 + (sy - ly) ^ 2 <= 14 * 14 then
+        candidates[#candidates + 1] = { kind = "light", idx = i, entity = nil, sortKey = 90000 + i }
       end
     end
   end
@@ -303,9 +327,8 @@ function StudioUI:_pickSceneObject(sx, sy)
     for i, en in ipairs(w.enemies) do
       if not en.dead then
         local ex, ey = cam:toScreen(en.x or 0, en.y or 0)
-        if (sx - ex) ^ 2 + (sy - ey) ^ 2 <= 24 * 24 then
-          self.selectedKind, self.selectedIdx, self.selectedEntity = "enemy", i, nil
-          return true
+        if (sx - ex) ^ 2 + (sy - ey) ^ 2 <= 26 * 26 then
+          candidates[#candidates + 1] = { kind = "enemy", idx = i, entity = nil, sortKey = 80000 + (en.y or 0) }
         end
       end
     end
@@ -313,34 +336,49 @@ function StudioUI:_pickSceneObject(sx, sy)
 
   -- 4. Jugador
   if w.feetX and w.feetY then
-    local px, py = cam:toScreen(w.feetX, w.feetY - 16)
-    if (sx - px) ^ 2 + (sy - py) ^ 2 <= 26 * 26 then
-      self.selectedKind, self.selectedIdx, self.selectedEntity = "player", 1, nil
-      return true
+    local px, py = cam:toScreen(w.feetX, w.feetY - 18)
+    if (sx - px) ^ 2 + (sy - py) ^ 2 <= 24 * 24 then
+      candidates[#candidates + 1] = { kind = "player", idx = 1, entity = nil, sortKey = 70000 + w.feetY }
     end
   end
 
-  -- 5. Cualquier sprite/entidad visible de la escena (w.scene)
-  if w.scene and w.scene.collectVisible and cam.getBounds then
-    local vis = w.scene:collectVisible(cam:getBounds(), self._visScratch)
-    local best, bestD2 = nil, 42 * 42
+  -- 5. TODOS los sprites/entidades visibles de la escena (w.scene:collectVisible) por bounding box real
+  local bounds = self:_getCameraBounds(cam)
+  if w.scene and w.scene.collectVisible and bounds then
+    local vis = w.scene:collectVisible(bounds, self._visScratch)
     for i = 1, #vis do
       local e = vis[i]
-      if (e.layer or 1) >= 1 then
+      if e ~= w.player and (e.layer or 1) >= 1 then
         local ex, ey = cam:toScreen(e.x or 0, e.y or 0)
-        local d2 = (sx - ex) ^ 2 + (sy - ey) ^ 2
-        local hitR = math.max(22, math.min(56, (e.boundRadius or 28) * 0.65 * zoom))
-        if d2 <= hitR * hitR and d2 < bestD2 then
-          best, bestD2 = e, d2
+        local sc = (e.scale or 1) * zoom
+        local mw = ((e.material and e.material.width) or (e.boundRadius or 24) * 2) * sc
+        local mh = ((e.material and e.material.height) or (e.boundRadius or 24) * 2) * sc
+        local halfW, halfH = math.max(14, mw * 0.5), math.max(14, mh * 0.5)
+        if sx >= ex - halfW and sx <= ex + halfW and sy >= ey - halfH and sy <= ey + halfH then
+          candidates[#candidates + 1] = {
+            kind = "entity", idx = e.id or i, entity = e,
+            sortKey = (e.layer or 1) * 10000 + (e.y or 0),
+          }
         end
       end
     end
-    if best then
-      self.selectedKind, self.selectedIdx, self.selectedEntity = "entity", best.id or 1, best
-      return true
+  end
+
+  if #candidates == 0 then return false end
+  table.sort(candidates, function(a, b) return a.sortKey > b.sortKey end)
+
+  local pick = candidates[1]
+  if cycleOverlap and #candidates > 1 then
+    for i, c in ipairs(candidates) do
+      if c.kind == self.selectedKind and c.idx == self.selectedIdx and c.entity == self.selectedEntity then
+        pick = candidates[(i % #candidates) + 1]
+        break
+      end
     end
   end
-  return false
+
+  self.selectedKind, self.selectedIdx, self.selectedEntity = pick.kind, pick.idx, pick.entity
+  return true
 end
 
 function StudioUI:placePropAtScreen(sx, sy)
@@ -636,8 +674,9 @@ function StudioUI:draw(stats)
     -- Capa Colliders 2D (sprites sólidos + jugador + enemigos)
     if self.showCollidersGizmo then
       g.setLineWidth(1.2)
-      if w.scene and w.scene.collectVisible and cam.getBounds then
-        local vis = w.scene:collectVisible(cam:getBounds(), self._visScratch)
+      local bounds = self:_getCameraBounds(cam)
+      if w.scene and w.scene.collectVisible and bounds then
+        local vis = w.scene:collectVisible(bounds, self._visScratch)
         for i = 1, #vis do
           local e = vis[i]
           if e.solid and (e.collisionRadius or 0) > 0 then
@@ -645,7 +684,7 @@ function StudioUI:draw(stats)
             local r = e.collisionRadius * zoom
             g.setColor(C.green[1], C.green[2], C.green[3], 0.14)
             g.circle("fill", cx, cy, r)
-            g.setColor(C.green[1], C.green[2], C.green[3], 0.75)
+            g.setColor(C.green[1], C.green[2], C.green[3], 0.78)
             g.circle("line", cx, cy, r)
           end
         end
@@ -683,10 +722,17 @@ function StudioUI:draw(stats)
       end
     end
 
-    -- Gizmo de Transformación (Mover / Rotar / Escalar) sobre el objeto seleccionado
-    local _, selName, sxW, syW, selRot, selSc = self:_getSelectedTarget()
+    -- Gizmo de Transformación (Mover / Rotar / Escalar) + marco de selección sobre el objeto seleccionado
+    local selObjRef, selName, sxW, syW, selRot, selSc = self:_getSelectedTarget()
     if sxW and syW then
       local gx, gy = cam:toScreen(sxW, syW)
+      if self.selectedKind == "entity" and selObjRef and selObjRef.material then
+        local bw = (selObjRef.material.width or 32) * (selObjRef.scale or 1) * zoom
+        local bh = (selObjRef.material.height or 32) * (selObjRef.scale or 1) * zoom
+        g.setColor(C.cyan[1], C.cyan[2], C.cyan[3], 0.85)
+        g.setLineWidth(1.5)
+        g.rectangle("line", gx - bw * 0.5, gy - bh * 0.5, bw, bh)
+      end
       g.setLineWidth(2)
       if self.activeTool == "rotate" then
         g.setColor(C.blue)
@@ -789,14 +835,15 @@ function StudioUI:draw(stats)
   local terrOn = w and w.terrainPainter and w.terrainPainter.active
   drawChip(self, g, "vp_f8",   vx + 322, vpY + 3, 64, 18, "Terreno",   terrOn, function() if w and w.terrainPainter then w.terrainPainter:keypressed("f8") end end)
 
-  -- Barra vertical flotante de herramientas dentro de Scene View (Mover W, Rotar E, Escalar R, Terreno F8, Shader)
+  -- Barra vertical flotante de herramientas dentro de Scene View (Mano Q, Mover W, Rotar E, Escalar R, Terreno F8, Shader)
   if self.centerTab == "scene" then
     local tx, ty = vpX + 10, vpY + TAB_H + 10
     g.setColor(0.10, 0.11, 0.14, 0.92)
-    g.rectangle("fill", tx, ty, 30, 142, 4, 4)
+    g.rectangle("fill", tx, ty, 30, 169, 4, 4)
     g.setColor(C.border)
-    g.rectangle("line", tx, ty, 30, 142, 4, 4)
+    g.rectangle("line", tx, ty, 30, 169, 4, 4)
     local tools = {
+      { id = "hand",    label = "Q",  fn = function() self.activeTool = "hand" end },
       { id = "move",    label = "W",  fn = function() self.activeTool = "move" end },
       { id = "rotate",  label = "E",  fn = function() self.activeTool = "rotate" end },
       { id = "scale",   label = "R",  fn = function() self.activeTool = "scale" end },
@@ -1151,7 +1198,21 @@ function StudioUI:draw(stats)
     g.setColor(C.amber); g.print(string.format("Escala: %.2f", selSc or 1), rx + 12, iy + 3)
     drawChip(self, g, "tr_sm", rx + RIGHT_W - 76, iy, 28, 20, "-", false, function() selObj.scale = math.max(0.2, (selObj.scale or 1) - 0.15) end)
     drawChip(self, g, "tr_sp", rx + RIGHT_W - 44, iy, 32, 20, "+", false, function() selObj.scale = math.min(3.5, (selObj.scale or 1) + 0.15) end)
-    iy = iy + 26
+    iy = iy + 24
+    if self.selectedKind == "entity" then
+      g.setColor(C.muted); g.print(string.format("Capa: %d · Col: %.0f", selObj.layer or 1, selObj.collisionRadius or 0), rx + 12, iy + 3)
+      drawChip(self, g, "en_sol", rx + RIGHT_W - 108, iy, 46, 20, selObj.solid and "Sólido" or "Libre", selObj.solid == true, function() selObj.solid = not selObj.solid end, C.green)
+      drawChip(self, g, "en_cm",  rx + RIGHT_W - 58,  iy, 22, 20, "-", false, function() selObj.collisionRadius = math.max(0, (selObj.collisionRadius or 16) - 4) end)
+      drawChip(self, g, "en_cp",  rx + RIGHT_W - 34,  iy, 22, 20, "+", false, function() selObj.collisionRadius = math.min(180, (selObj.collisionRadius or 16) + 4) end)
+      iy = iy + 24
+      drawChip(self, g, "en_foc", rx + 10,  iy, 118, 20, "Enfocar (F)", false, function() self:frameSelected() end, C.blue)
+      drawChip(self, g, "en_del", rx + 134, iy, 122, 20, "Eliminar Sprite", false, function()
+        if w and w.scene and w.scene.remove then w.scene:remove(selObj) end
+        self.selectedKind, self.selectedIdx, self.selectedEntity = "player", 1, nil
+        self:log("INFO", "Escena: sprite eliminado")
+      end, C.red)
+      iy = iy + 26
+    end
   end
 
   -- Propiedades específicas de la Luz seleccionada
@@ -1602,7 +1663,10 @@ function StudioUI:mousepressed(x, y, button)
     local d = self.sceneDrag
     local w = self.app and self.app.world
     local cam = w and w.camera
-    if d.tool == "rotate" and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
+    if d.tool == "pan" and cam and cam.moveTo then
+      local zoom = cam.zoom or 1
+      cam:moveTo(d.origCamX - (x - d.startMouseX) / zoom, d.origCamY - (y - d.startMouseY) / zoom)
+    elseif d.tool == "rotate" and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
       local cx, cy = d.origX, d.origY
       if cam and cam.toScreen then cx, cy = cam:toScreen(d.origX, d.origY) end
       d.obj.rotation = math.atan2(y - cy, x - cx)
@@ -1622,30 +1686,42 @@ function StudioUI:mousepressed(x, y, button)
     if x > LEFT_W and x < W - RIGHT_W and y > TOP_H + TAB_H and y < H - BOT_H - STAT_H then
       return self.spriteEditor:mousepressed(x - LEFT_W, y - (TOP_H + TAB_H), button)
     end
-  elseif self.open and self.centerTab == "scene" and button == 1 then
+  elseif self.open and self.centerTab == "scene" then
     local W, H = (evol and evol.graphics) and evol.graphics.getDimensions() or 1280, 720
     if x > LEFT_W and x < W - RIGHT_W and y > TOP_H + TAB_H and y < H - BOT_H - STAT_H then
-      if self.placeAsset then
-        self:placePropAtScreen(x, y)
+      local w = self.app and self.app.world
+      local cam = w and w.camera
+      -- Navegación libre de cámara estilo Unity 6: Botón Derecho (RMB), Central (MMB) o herramienta Mano (Q)
+      if (button == 2 or button == 3 or (button == 1 and self.activeTool == "hand")) and cam then
+        self.sceneDrag = {
+          tool = "pan",
+          startMouseX = x, startMouseY = y,
+          origCamX = cam.x or 0, origCamY = cam.y or 0,
+        }
         return true
       end
-      if self.activeTool ~= "terrain" and not self.activeProfileLab then
-        local w = self.app and self.app.world
-        local cam = w and w.camera
-        if self:_pickSceneObject(x, y) or self.selectedKind then
-          local obj, _, ox, oy, orot, osc = self:_getSelectedTarget()
-          local wx, wy = x, y
-          if cam and cam.toWorld then wx, wy = cam:toWorld(x, y) end
-          self.sceneDrag = {
-            tool = self.activeTool,
-            obj = obj,
-            startMouseX = x, startMouseY = y,
-            startWorldX = wx, startWorldY = wy,
-            origX = ox, origY = oy,
-            origRot = orot or 0,
-            origScale = osc or 1,
-          }
+      if button == 1 then
+        if self.placeAsset then
+          self:placePropAtScreen(x, y)
           return true
+        end
+        if self.activeTool ~= "terrain" and not self.activeProfileLab then
+          local altDown = evol and evol.keyboard and evol.keyboard.isDown and evol.keyboard.isDown("lalt", "ralt")
+          if self:_pickSceneObject(x, y, altDown) then
+            local obj, _, ox, oy, orot, osc = self:_getSelectedTarget()
+            local wx, wy = x, y
+            if cam and cam.toWorld then wx, wy = cam:toWorld(x, y) end
+            self.sceneDrag = {
+              tool = self.activeTool,
+              obj = obj,
+              startMouseX = x, startMouseY = y,
+              startWorldX = wx, startWorldY = wy,
+              origX = ox, origY = oy,
+              origRot = orot or 0,
+              origScale = osc or 1,
+            }
+            return true
+          end
         end
       end
     end
@@ -1676,7 +1752,10 @@ function StudioUI:mousemoved(x, y)
     local d = self.sceneDrag
     local w = self.app and self.app.world
     local cam = w and w.camera
-    if d.tool == "rotate" and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
+    if d.tool == "pan" and cam and cam.moveTo then
+      local zoom = cam.zoom or 1
+      cam:moveTo(d.origCamX - (x - d.startMouseX) / zoom, d.origCamY - (y - d.startMouseY) / zoom)
+    elseif d.tool == "rotate" and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
       local cx, cy = d.origX, d.origY
       if cam and cam.toScreen then cx, cy = cam:toScreen(d.origX, d.origY) end
       d.obj.rotation = math.atan2(y - cy, x - cx)
@@ -1706,7 +1785,10 @@ function StudioUI:mousereleased(x, y, button)
     local d = self.sceneDrag
     local w = self.app and self.app.world
     local cam = w and w.camera
-    if d.tool == "rotate" and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
+    if d.tool == "pan" and cam and cam.moveTo then
+      local zoom = cam.zoom or 1
+      cam:moveTo(d.origCamX - (x - d.startMouseX) / zoom, d.origCamY - (y - d.startMouseY) / zoom)
+    elseif d.tool == "rotate" and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
       local cx, cy = d.origX, d.origY
       if cam and cam.toScreen then cx, cy = cam:toScreen(d.origX, d.origY) end
       d.obj.rotation = math.atan2(y - cy, x - cx)
@@ -1730,6 +1812,15 @@ end
 function StudioUI:wheelmoved(dx, dy)
   if self.open and self.centerTab == "sprite" and self.spriteEditor then
     return self.spriteEditor:wheelmoved(dy)
+  elseif self.open and self.centerTab == "scene" and not self.activeProfileLab then
+    local w = self.app and self.app.world
+    local cam = w and w.camera
+    if cam and cam.setZoom then
+      cam.minZoom = math.min(cam.minZoom or 0.5, 0.25)
+      cam.maxZoom = math.max(cam.maxZoom or 2.0, 3.5)
+      cam:setZoom((cam.zoom or 1) * (1.14 ^ dy), self.mouseX, self.mouseY)
+      return true
+    end
   end
   return false
 end
@@ -1749,9 +1840,11 @@ function StudioUI:keypressed(key)
   elseif self.open and self.centerTab == "sprite" and self.spriteEditor and self.spriteEditor.keypressed then
     if self.spriteEditor:keypressed(key) then return true end
   elseif self.open and self.centerTab == "scene" and self.playState == "edit" then
-    if key == "w" then self.activeTool = "move"; return true
+    if key == "q" then self.activeTool = "hand"; return true
+    elseif key == "w" then self.activeTool = "move"; return true
     elseif key == "e" then self.activeTool = "rotate"; return true
     elseif key == "r" then self.activeTool = "scale"; return true
+    elseif key == "f" then return self:frameSelected()
     end
   end
   return false

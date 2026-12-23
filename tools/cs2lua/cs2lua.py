@@ -625,6 +625,7 @@ INSTANCE_METHODS = {
     "Translate", "Rotate", "LookAt2D", "SetParent",
     "SetActive", "AddComponent", "GetComponent", "TryGetComponent", "GetComponents",
     "CompareTag", "HasTag", "AddTag", "RemoveTag",
+    "SetFloat", "SetInt", "SetBool", "SetTrigger", "ResetTrigger", "GetFloat", "GetInt", "GetBool",
     "Normalize", "Set", "Clone", "Scale",
     "StartCoroutine", "StopCoroutine", "StopAllCoroutines",
     "Invoke", "CancelInvoke", "SetEnabled",

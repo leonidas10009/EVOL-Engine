@@ -274,6 +274,24 @@ namespace EvolEngine
         public static RaycastHit2D[] RaycastAll(Vector2 origin, Vector2 direction, float distance = 1000f, object opts = null) => new RaycastHit2D[0];
     }
 
+    /// <summary>Controlador de animaciones 2D (parámetros, triggers y BlendTree 2D).</summary>
+    public class Animator
+    {
+        public string state;
+        public float speed = 1f;
+        public bool finished;
+
+        public void SetFloat(string name, float value) { }
+        public void SetInt(string name, int value) { }
+        public void SetBool(string name, bool value) { }
+        public void SetTrigger(string name) { }
+        public void ResetTrigger(string name) { }
+        public float GetFloat(string name) => 0f;
+        public int GetInt(string name) => 0;
+        public bool GetBool(string name) => false;
+        public float getNormalizedTime() => 0f;
+    }
+
     /// <summary>Registro de consola y líneas de depuración.</summary>
     public static class Debug
     {

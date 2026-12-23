@@ -3877,6 +3877,63 @@ test("P2.3 NetSync: Host/Client loopback, delta snapshots, interpolación y RPC"
   eq(rpcLog, "nova", "RPC entregado correctamente al cliente")
 end)
 
+test("Animator Controller: SetFloat/SetTrigger, condiciones declarativas, exitTime y BlendTree 2D", function()
+  local Animator = require("src.engine.animator")
+  local dummy = { duration = 0.2 }
+  local anim = Animator.new({
+    initial = "idle",
+    clips = {
+      idle       = { loop = true,  { duration = 0.2, id = "idle1" } },
+      walk_up    = { loop = true,  { duration = 0.2, id = "up1" }, { duration = 0.2, id = "up2" } },
+      walk_down  = { loop = true,  { duration = 0.2, id = "dn1" }, { duration = 0.2, id = "dn2" } },
+      walk_left  = { loop = true,  { duration = 0.2, id = "lt1" }, { duration = 0.2, id = "lt2" } },
+      walk_right = { loop = true,  { duration = 0.2, id = "rt1" }, { duration = 0.2, id = "rt2" } },
+      attack     = { loop = false, { duration = 0.15, id = "atk1" }, { duration = 0.15, id = "atk2" } },
+    },
+    blendTrees = {
+      locomotion = {
+        paramX = "moveX", paramY = "moveY",
+        children = {
+          { clip = "walk_up",    x = 0,  y = -1 },
+          { clip = "walk_down",  x = 0,  y = 1 },
+          { clip = "walk_left",  x = -1, y = 0 },
+          { clip = "walk_right", x = 1,  y = 0 },
+        },
+      },
+    },
+    transitions = {
+      { from = "idle", to = "locomotion", conditions = { { param = "speed", op = ">", value = 0.1 } } },
+      { from = "locomotion", to = "idle", conditions = { { param = "speed", op = "<=", value = 0.1 } } },
+      { from = "*", to = "attack", conditions = { { param = "attack", op = "trigger" } } },
+      { from = "attack", to = "idle", onFinish = true, when = function() return true end },
+    },
+  })
+
+  -- Parámetro float activa transición declarativa a BlendTree 2D
+  anim:SetFloat("speed", 1.0)
+  anim:SetFloat("moveX", 1.0)
+  anim:SetFloat("moveY", 0.0)
+  anim:update(0.05)
+  eq(anim.state, "locomotion", "transición declarativa a locomotion")
+  eq(anim.activeClip, "walk_right", "BlendTree 2D selecciona walk_right para (1, 0)")
+
+  -- Cambiar dirección sin perder estado locomotion
+  anim:SetFloat("moveX", 0.0)
+  anim:SetFloat("moveY", -1.0)
+  anim:update(0.05)
+  eq(anim.activeClip, "walk_up", "BlendTree 2D cambia a walk_up para (0, -1)")
+
+  -- Trigger desde Any State ("*") se dispara y se auto-consume
+  anim:SetTrigger("attack")
+  anim:update(0.05)
+  eq(anim.state, "attack", "SetTrigger dispara ataque desde Any State")
+  eq(anim.triggers.attack, nil, "trigger consumido automáticamente")
+
+  -- Al completar el clip de ataque vuelve a idle (onFinish)
+  anim:update(0.30)
+  eq(anim.state, "idle", "onFinish devuelve a idle al terminar attack")
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}

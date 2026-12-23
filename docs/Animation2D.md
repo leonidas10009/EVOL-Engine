@@ -76,3 +76,42 @@ local clips = Atlas.load("assets/player.png", "assets/player.csv")
 local player = Animator.new({ clips = clips, initial = "walk" })
 ```
 
+---
+
+## Animator Controller: Parámetros, Triggers y Blend Trees 2D
+
+`evol.Animator` (`src/engine/animator.lua`) soporta parámetros persistentes (`SetFloat`, `SetInt`, `SetBool`, `SetTrigger` auto-consumible), condiciones declarativas (`conditions`), `exitTime` (`0..1`), multiplicador de velocidad (`speed`) y **Blend Trees 2D direccionales** para locomoción cenital sin `if/else` manuales:
+
+```lua
+local evol = require("src.engine.evol")
+local anim = evol.Animator.new({
+  initial = "idle",
+  clips = clips,
+  blendTrees = {
+    locomotion = {
+      paramX = "moveX", paramY = "moveY",
+      children = {
+        { clip = "walk_up",    x = 0,  y = -1 },
+        { clip = "walk_down",  x = 0,  y = 1 },
+        { clip = "walk_left",  x = -1, y = 0 },
+        { clip = "walk_right", x = 1,  y = 0 },
+      },
+    },
+  },
+  transitions = {
+    { from = "idle", to = "locomotion", conditions = { { param = "speed", op = ">", value = 0.1 } } },
+    { from = "locomotion", to = "idle", conditions = { { param = "speed", op = "<=", value = 0.1 } } },
+    { from = "*", to = "attack", conditions = { { param = "attack", op = "trigger" } } },
+    { from = "attack", to = "idle", onFinish = true, when = function() return true end },
+  },
+})
+
+-- En update(dt):
+anim:SetFloat("speed", speed)
+anim:SetFloat("moveX", dir.x)
+anim:SetFloat("moveY", dir.y)
+if attackPressed then anim:SetTrigger("attack") end
+anim:update(dt)
+```
+
+

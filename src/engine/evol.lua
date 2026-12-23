@@ -79,6 +79,7 @@ local P0_MODULES = {
   Dialogue        = "src.engine.dialogue",
   SceneEditor     = "src.engine.scene_editor_ui",
   Skeleton2D      = "src.engine.skeleton2d",
+  Animator        = "src.engine.animator",
   NetSync         = "src.engine.net_sync",
   JSON            = "src.util.json",
 }

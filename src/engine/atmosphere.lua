@@ -40,18 +40,25 @@ local function curlNoise(x, y)
 end
 
 Atmosphere.BIOMES = {
+  temple_night = {
+    ambient = { 0.036, 0.044, 0.082 },
+    fogDensity = 0.0, fogColor = { 0.04, 0.05, 0.10 },
+    cloudDensity = 0.0, rayStrength = 0.08, rayColor = { 0.58, 0.72, 1.0 },
+    wetness = 0.0, windX = 8, windY = 2,
+    motes = "fireflies", moteColor = { 1.0, 0.88, 0.42 },
+  },
   camp = {
-    ambient = { 0.11, 0.12, 0.17 },
-    fogDensity = 0.06, fogColor = { 0.09, 0.11, 0.17 },
-    cloudDensity = 0.14, rayStrength = 0.34, rayColor = { 1.0, 0.84, 0.56 },
-    wetness = 0.06, windX = 18, windY = 5,
+    ambient = { 0.040, 0.048, 0.088 },
+    fogDensity = 0.0, fogColor = { 0.05, 0.06, 0.11 },
+    cloudDensity = 0.0, rayStrength = 0.08, rayColor = { 1.0, 0.84, 0.56 },
+    wetness = 0.0, windX = 10, windY = 3,
     motes = "fireflies", moteColor = { 1.0, 0.90, 0.44 },
   },
   sanctuary = {
-    ambient = { 0.09, 0.13, 0.21 },
-    fogDensity = 0.16, fogColor = { 0.07, 0.14, 0.22 },
-    cloudDensity = 0.10, rayStrength = 0.52, rayColor = { 0.48, 0.86, 1.0 },
-    wetness = 0.10, windX = 14, windY = 4,
+    ambient = { 0.036, 0.046, 0.086 },
+    fogDensity = 0.0, fogColor = { 0.05, 0.08, 0.14 },
+    cloudDensity = 0.0, rayStrength = 0.12, rayColor = { 0.48, 0.86, 1.0 },
+    wetness = 0.0, windX = 10, windY = 3,
     motes = "dust", moteColor = { 0.44, 0.88, 1.0 },
   },
   spores = {

@@ -28,19 +28,19 @@ local Level1 = {
 }
 
 Level1.ZONES = {
-  { id = "camp", name = "ALDEA DEL ALBA", subtitle = "Refugio de Lumen · Mientras quede una llama", weather = nil,
+  { id = "camp", atmosphereId = "temple_night", name = "ATRIO DEL TEMPLO NOCTURNO", subtitle = "Zona Segura con Farolas · Noche Despejada", weather = nil,
     x1 = 960, y1 = 1472, x2 = 2112, y2 = 2048 },
-  { id = "sanctuary", name = "SANTUARIO DEL CUSTODIO", subtitle = "Sello de las Llamas Ancestrales", weather = nil,
+  { id = "sanctuary", atmosphereId = "temple_night", name = "SANTUARIO DEL CUSTODIO", subtitle = "Portales de Bioma · Sello de las Llamas", weather = nil,
     x1 = 960, y1 = 704, x2 = 2112, y2 = 1472 },
-  { id = "wolves", name = "SENDA DE ACECHADORES", subtitle = "Lluvia · Sombras de la Noche", weather = "lluvia",
+  { id = "wolves", atmosphereId = "temple_night", name = "SENDA DE ACECHADORES", subtitle = "Noche Profunda · Sombras del Templo", weather = nil,
     x1 = 0, y1 = 0, x2 = 960, y2 = 960 },
-  { id = "spores", name = "BOSQUE DEL SILENCIO", subtitle = "Niebla del Vacío · Llama de las Raíces", weather = nil,
+  { id = "spores", atmosphereId = "temple_night", name = "ALA OESTE DEL TEMPLO", subtitle = "Noche Profunda · Llama de las Raíces", weather = nil,
     x1 = 0, y1 = 960, x2 = 960, y2 = 2048 },
-  { id = "watch", name = "MINAS DEL ECO", subtitle = "Nieve · Llama de los Recuerdos", weather = "nieve",
+  { id = "watch", atmosphereId = "temple_night", name = "PATIO NORTE DEL VIGÍA", subtitle = "Noche Profunda · Llama de los Recuerdos", weather = nil,
     x1 = 960, y1 = 0, x2 = 2112, y2 = 704 },
-  { id = "cloister", name = "ABADÍA DE CENIZA", subtitle = "Corrupción · Llama de la Voluntad", weather = nil,
+  { id = "cloister", atmosphereId = "temple_night", name = "CLAUSTRO DE CENIZA", subtitle = "Noche Profunda · Llama de la Voluntad", weather = nil,
     x1 = 2112, y1 = 0, x2 = 3072, y2 = 2048 },
-  { id = "boss_arena", name = "CÁMARA DEL GUARDIÁN", subtitle = "Sello de Valtherion · Sala del Jefe", weather = nil,
+  { id = "boss_arena", atmosphereId = "boss_arena", name = "CÁMARA DEL GUARDIÁN", subtitle = "Sello de Valtherion · Sala del Jefe", weather = nil,
     x1 = 960, y1 = 2112, x2 = 2112, y2 = 2944 },
 }
 
@@ -580,12 +580,64 @@ function Level1.build(scene, env)
       patrol = { {Level1.BOSS_X - 110, Level1.BOSS_Y - 70}, {Level1.BOSS_X + 110, Level1.BOSS_Y - 70} } },
   }
 
+  -- 10c. Zonas Seguras Nocturnas iluminadas con Farolas + 3 Portales físicos a los Biomas (Niveles 2, 3 y 4)
+  local safeZones = {}
+  local lampLeftMat = Assets.biomeProp("swamp", "lamp_left", 1.8)
+  local lampRightMat = Assets.biomeProp("swamp", "lamp_right", 1.8)
+  local function addLampSafeZone(cx, cy, halfSpan, radius)
+    addProp(scene, lampLeftMat, cx - halfSpan, cy, {
+      scale = 0.50, solid = true, radius = 12, height = 56,
+      emission = { 1.0, 0.80, 0.36, 0.96 },
+    })
+    addProp(scene, lampRightMat, cx + halfSpan, cy, {
+      scale = 0.50, solid = true, radius = 12, height = 56,
+      emission = { 1.0, 0.80, 0.36, 0.96 },
+    })
+    for _, lx in ipairs({ cx - halfSpan, cx + halfSpan }) do
+      lights[#lights + 1] = {
+        name = "Farola Segura", kind = "brazier", x = lx, y = cy - 16,
+        radius = 285, color = { 1.0, 0.78, 0.34 }, intensity = 1.08,
+        height = 0.48, specular = 0.56, specPower = 20, flicker = 0.03, fSpeed = 5.5, phase = lx * 0.01,
+      }
+    end
+    safeCampfires[#safeCampfires + 1] = { x = cx, y = cy, radius = radius or 185 }
+    safeZones[#safeZones + 1] = { x = cx, y = cy, radius = radius or 185 }
+  end
+
+  addLampSafeZone(Level1.START_X, 1695, 118, 195)
+  addLampSafeZone(Level1.CENTER_X, 1195, 130, 185)
+  addLampSafeZone(Level1.CENTER_X, 985, 135, 165)
+
+  local zonePortals = {}
+  local biomePortalSpecs = {
+    { x = 1280, y = 1695, targetLevel = "forest", label = "Nivel 2 · Bosque del Silencio (Niebla)", color = { 0.32, 0.96, 0.72 } },
+    { x = 1310, y = 1088, targetLevel = "snow",   label = "Nivel 3 · Cumbres del Eco (Nieve)",      color = { 0.62, 0.88, 1.0 } },
+    { x = 1742, y = 1695, targetLevel = "swamp",  label = "Nivel 4 · Pantano de la Lluvia (Aguas)", color = { 0.36, 0.82, 1.0 } },
+  }
+  for _, zp in ipairs(biomePortalSpecs) do
+    local pEnt = addProp(scene, dwall("portal_runic"), zp.x, zp.y, {
+      scale = 0.36, layer = 3, solid = true, radius = 20, offsetY = 6, height = 58,
+      emission = { zp.color[1], zp.color[2], zp.color[3], 0.85 },
+    })
+    lights[#lights + 1] = {
+      name = "Portal " .. zp.targetLevel, kind = "crystal", x = zp.x, y = zp.y,
+      radius = 220, color = zp.color, intensity = 0.92,
+      height = 0.46, specular = 0.72, specPower = 26, flicker = 0.05, fSpeed = 4.6, phase = zp.x * 0.01,
+    }
+    zonePortals[#zonePortals + 1] = {
+      x = zp.x, y = zp.y, targetLevel = zp.targetLevel, label = zp.label,
+      prompt = "[F] Viajar a: " .. zp.label, color = zp.color, entity = pEnt,
+    }
+  end
+
   return {
     fires = fires, lights = lights, shrines = shrines, safeCampfires = safeCampfires,
+    safeZones = safeZones, zonePortals = zonePortals,
     breakables = breakables, chests = chests, interactables = interactables,
     puzzleBraziers = puzzleBraziers,
     portal = portal, returnPortal = returnPortal, occluders = occluders, enemySpawns = enemySpawns,
     terrainSplat = terrainSplat, windNodes = windNodes,
+    atmosphereId = "temple_night",
   }
 end
 

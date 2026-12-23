@@ -86,6 +86,8 @@ function World:loadLevel(levelId)
   self.interactables = built.interactables
   self.portal = built.portal
   self.returnPortal = built.returnPortal
+  self.zonePortals = built.zonePortals or {}
+  self.safeZones = built.safeZones or {}
   self.puzzleBraziers = built.puzzleBraziers or {}
   self.hazardTick = 0
   self.staticLightCount = #self.lights
@@ -99,7 +101,7 @@ function World:loadLevel(levelId)
   self.projectiles, self.waves, self.beams, self.particles, self.popups, self.tempLights, self.pickups = {}, {}, {}, {}, {}, {}, {}
   if self.effek then self.effek:clear() end
 
-  local startBiome = built.atmosphereId or "camp"
+  local startBiome = built.atmosphereId or (self.levelId == "temple" and "temple_night" or "camp")
   self.atmosphere = Atmosphere.new({ biome = startBiome, worldW = self.W, worldH = self.H, moteCount = 64 })
   for _, node in ipairs(built.windNodes or {}) do
     self.atmosphere:registerWindNode(node, 0.032)
@@ -159,7 +161,7 @@ function World:loadLevel(levelId)
         local d = tz.data
         self.currentZone = d
         self.desiredWeather = d.weather
-        if self.atmosphere then self.atmosphere:setBiome(d.id) end
+        if self.atmosphere then self.atmosphere:setBiome(d.atmosphereId or d.id) end
         self.zoneBanner = { name = d.name, subtitle = d.subtitle, timer = 2.8, maxTimer = 2.8 }
       end,
       onExit = function(tz)
@@ -245,6 +247,9 @@ function World:findNearestInteraction()
       and "[F] Cruzar Portal -> Cámara del Gólem Rúnico"
       or string.format("[F] Portal Sellado (Activa %d/%d Cristales)", self.shrinesActivated, #self.shrines)
     consider(self.portal, "portal", self.portal.x, self.portal.y, label)
+  end
+  for _, zp in ipairs(self.zonePortals or {}) do
+    consider(zp, "zone_portal", zp.x, zp.y, zp.prompt or ("[F] Viajar a: " .. zp.label))
   end
   if self.returnPortal then
     local canReturn = self.victory or (self.boss and self.boss.dead)
@@ -348,6 +353,11 @@ function World:interact()
       }
       if self.audio then self.audio:playSfx("select") end
     end
+    return true
+  elseif target.kind == "zone_portal" then
+    local zp = target.item
+    if self.audio then self.audio:playSfx("goal") end
+    self:loadLevel(zp.targetLevel)
     return true
   elseif target.kind == "return_portal" then
     if self.victory or (self.boss and self.boss.dead) then
@@ -461,10 +471,16 @@ function World:update(dt, input)
   self.time = self.time + dt
   self.frame.time = self.time
 
-  -- Animación de todas las hogueras (campfire + bonfires)
+  -- Animación de todas las hogueras (campfire + bonfires) con base inferior fija (0 px de salto vertical)
   for _, f in ipairs(self.fires) do
+    if not f.baseBottomY then
+      local refH = (f.entity.material and f.entity.material.height) or (f.frames[1] and f.frames[1].height) or 0
+      f.baseBottomY = f.entity.y + (refH * (f.entity.scale or 1)) * 0.5
+    end
     local idx = 1 + math.floor((self.time + f.phase) * f.speed) % #f.frames
-    f.entity.material = f.frames[idx]
+    local mat = f.frames[idx]
+    f.entity.material = mat
+    f.entity.y = f.baseBottomY - (mat.height * (f.entity.scale or 1)) * 0.5
   end
 
   -- Movimiento del jugador (normal, dash y knockback)
@@ -658,8 +674,8 @@ function World:update(dt, input)
   self.camera:follow(self.feetX, self.feetY, dt)
   self.camera:update(dt)
   if self.atmosphere then
-    if self.currentZone and self.currentZone.id then
-      self.atmosphere:setBiome(self.currentZone.id)
+    if self.currentZone and (self.currentZone.atmosphereId or self.currentZone.id) then
+      self.atmosphere:setBiome(self.currentZone.atmosphereId or self.currentZone.id)
     end
     self.atmosphere:update(dt, self.feetX, self.feetY, self.terrainSplat, self.frame)
   end

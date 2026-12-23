@@ -299,6 +299,26 @@ local function buildBiomeLevel(scene, env, cfg)
   local mainZone = { id = cfg.atmosphereId, name = cfg.name, subtitle = cfg.subtitle, weather = cfg.weather }
   local bossZone = { id = "boss_arena", name = cfg.bossTitle, subtitle = "Sala del Jefe · Derrota al Guardián", weather = nil }
 
+  -- Portal físico de retorno al Templo Nocturno (Nivel 1) junto al punto de inicio del bioma
+  local backX, backY = START_X - 185, START_Y
+  local backEnt = addProp(scene, dwall("portal_runic"), backX, backY, {
+    scale = 0.36, layer = 3, solid = true, radius = 20, offsetY = 6, height = 58,
+    emission = { 1.0, 0.82, 0.36, 0.85 },
+  })
+  lights[#lights + 1] = {
+    name = "Portal Retorno Templo", kind = "crystal", x = backX, y = backY,
+    radius = 220, color = { 1.0, 0.82, 0.36 }, intensity = 0.90,
+    height = 0.46, specular = 0.70, specPower = 24, flicker = 0.04, fSpeed = 4.5, phase = 0.8,
+  }
+  local zonePortals = {
+    {
+      x = backX, y = backY, targetLevel = "temple",
+      label = "Nivel 1 · Templo Nocturno",
+      prompt = "[F] Volver al Templo Nocturno (Nivel 1)",
+      color = { 1.0, 0.82, 0.36 }, entity = backEnt,
+    },
+  }
+
   return {
     id = cfg.id, name = cfg.name, subtitle = cfg.subtitle,
     mechanic = cfg.mechanic, objectiveLabel = cfg.objectiveLabel,
@@ -309,6 +329,7 @@ local function buildBiomeLevel(scene, env, cfg)
     bossBounds = { x = 560, y = 1810, w = 1120, h = 760 },
     zoneAt = function(_, y) return y >= MAIN_H and bossZone or mainZone end,
     fires = fires, lights = lights, shrines = shrines, safeCampfires = safeCampfires,
+    safeZones = {}, zonePortals = zonePortals,
     breakables = breakables, chests = chests, interactables = interactables,
     puzzleBraziers = puzzleBraziers, puddles = puddles,
     portal = portal, returnPortal = returnPortal, occluders = occluders,

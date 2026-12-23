@@ -61,30 +61,48 @@ local function drawPortalVortex(world, cam)
   g.pop()
 end
 
--- Conductos de luz persistentes en el suelo: conectan cada Llama Ancestral activada con el Portal
+-- Auras suaves en el suelo para Llamas activadas, Portales de Bioma y Zonas Seguras con farolas
+-- (sin líneas rectas rígidas atravesando muros)
 local function drawLightConduits(world, cam)
-  if not world.portal or not world.shrines then return end
   local g = love.graphics
   local z = cam.zoom
-  local px, py = cam:toScreen(world.portal.x, world.portal.y + 18)
   g.push("all")
   g.setBlendMode("add")
-  for _, s in ipairs(world.shrines) do
+  -- 1. Halo cálido en Zonas Seguras iluminadas por farolas
+  for _, sz in ipairs(world.safeZones or {}) do
+    local sx, sy = cam:toScreen(sz.x, sz.y)
+    local pulse = 0.82 + 0.18 * math.sin(world.time * 2.4 + sz.x * 0.01)
+    g.setColor(1.0, 0.80, 0.36, 0.08 * pulse)
+    g.ellipse("fill", sx, sy, sz.radius * 0.72 * z, sz.radius * 0.56 * z)
+    g.setLineWidth(math.max(1, 1.5 * z))
+    g.setColor(1.0, 0.84, 0.42, 0.22 * pulse)
+    g.ellipse("line", sx, sy, sz.radius * 0.68 * z, sz.radius * 0.52 * z)
+  end
+  -- 2. Aura sutil alrededor de cada Llama/Cristal activado
+  for _, s in ipairs(world.shrines or {}) do
     if s.active then
       local sx, sy = cam:toScreen(s.x, s.y)
-      local pulse = 0.55 + 0.45 * math.sin(world.time * 3.5 + s.x * 0.01)
-      g.setLineWidth(math.max(2, 5 * z))
+      local pulse = 0.65 + 0.35 * math.sin(world.time * 3.2 + s.x * 0.01)
       g.setColor(s.color[1], s.color[2], s.color[3], 0.16 * pulse)
-      g.line(sx, sy, px, py)
-      g.setLineWidth(math.max(1, 2 * z))
-      g.setColor(s.color[1], s.color[2], s.color[3], 0.50 * pulse)
-      g.line(sx, sy, px, py)
-      -- Chispa viajera a lo largo del conducto hacia el Portal
-      local t = (world.time * 0.35 + s.y * 0.001) % 1
-      local cx, cy = sx + (px - sx) * t, sy + (py - sy) * t
-      g.setColor(1.0, 0.96, 0.80, 0.85)
-      g.circle("fill", cx, cy, 4.2 * z)
+      g.ellipse("fill", sx, sy, 48 * z, 36 * z)
+      g.setLineWidth(math.max(1, 1.8 * z))
+      g.setColor(s.color[1], s.color[2], s.color[3], 0.45 * pulse)
+      g.ellipse("line", sx, sy, 36 * z, 26 * z)
     end
+  end
+  -- 3. Anillos rúnicos de los Portales de Bioma (viaje entre zonas)
+  for _, zp in ipairs(world.zonePortals or {}) do
+    local sx, sy = cam:toScreen(zp.x, zp.y + 8)
+    local c = zp.color or { 0.32, 0.90, 1.0 }
+    local pulse = 0.72 + 0.28 * math.sin(world.time * 3.6 + zp.x * 0.02)
+    g.setColor(c[1], c[2], c[3], 0.18 * pulse)
+    g.ellipse("fill", sx, sy, 44 * z, 32 * z)
+    g.setLineWidth(math.max(1.5, 2.2 * z))
+    g.setColor(c[1], c[2], c[3], 0.75 * pulse)
+    g.ellipse("line", sx, sy, 36 * z, 26 * z)
+    g.setLineWidth(math.max(1, 1.4 * z))
+    g.setColor(1.0, 0.96, 0.82, 0.55 * pulse)
+    g.ellipse("line", sx, sy, 22 * z, 16 * z)
   end
   g.pop()
 end

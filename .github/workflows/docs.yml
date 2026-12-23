@@ -1,4 +1,4 @@
-name: Deploy EVOL Engine Docs (GitHub Pages)
+name: Publicar Documentación EVOL Engine (GitHub Pages)
 
 on:
   push:
@@ -19,38 +19,42 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  construir:
+    name: Construir documentación
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Setup Python
+      - name: Configurar Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install MkDocs Material
+      - name: Instalar MkDocs Material
         run: pip install mkdocs-material
 
-      - name: Build static site
+      - name: Generar sitio web estático
         run: mkdocs build
 
-      - name: Setup Pages
+      - name: Activar y configurar GitHub Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
-      - name: Upload Pages artifact
+      - name: Subir paquete de documentación
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
-  deploy:
+  publicar:
+    name: Publicar en GitHub Pages
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.despliegue.outputs.page_url }}
     runs-on: ubuntu-latest
-    needs: build
+    needs: construir
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
+      - name: Desplegar en GitHub Pages
+        id: despliegue
         uses: actions/deploy-pages@v4

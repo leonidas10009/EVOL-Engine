@@ -87,6 +87,7 @@ local P0_MODULES = {
   SpriteEditor      = "src.engine.sprite_editor",
   Canvas            = "src.engine.ui_canvas",
   ViewProfiles      = "src.engine.view_profiles",
+  ProjectTemplates  = "src.engine.project_templates",
   StudioUI          = "src.engine.studio_ui",
   JSON              = "src.util.json",
 }

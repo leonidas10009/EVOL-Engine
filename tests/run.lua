@@ -4281,6 +4281,52 @@ test("evol.Canvas: CanvasScaler, RectTransform, EventSystem, navegación teclado
   rt:release()
 end)
 
+test("ProjectTemplates & 7 Perfiles de Vista: generación de proyectos, carga SceneManager, PlayerController y vista en vivo", function()
+  local ProjectTemplates = require("src.engine.project_templates")
+  local ViewProfiles = require("src.engine.view_profiles")
+  local SceneManager = require("src.engine.scene_manager")
+  local StudioUI = require("src.engine.studio_ui")
+
+  local ok, created = ProjectTemplates.generateAll("projects")
+  expect(ok == true and #created == 7, "genera los 7 proyectos plantilla en projects/")
+
+  local sm = SceneManager.new()
+  local st = StudioUI.new({ quality = "alta", view = 0, fpsSmooth = 60, msSmooth = 16, renderer = {}, world = { levelId = "temple", lights = {}, enemies = {} } }, { open = true })
+  local canvas = love.graphics.newCanvas(1280, 720)
+
+  for _, item in ipairs(created) do
+    -- 1. Carga real del evol.project.json
+    local okProj = sm:loadBuildSettings(item.path .. "/evol.project.json")
+    expect(okProj == true and #sm.buildScenes == 2, "evol.project.json válido para " .. item.id)
+
+    -- 2. Carga real de scenes/main.evol.json
+    local f = assert(io.open(item.path .. "/scenes/main.evol.json", "rb"))
+    local rawScene = f:read("*a"); f:close()
+    local world, meta = SceneManager.deserializeWorld(rawScene)
+    expect(world ~= nil and meta.viewProfile == item.id and #world.objects >= 3, "main.evol.json válido para " .. item.id)
+
+    -- 3. Ejecución real de scripts/PlayerController.lua
+    local chunk = assert(loadfile(item.path .. "/scripts/PlayerController.lua"))
+    local ctrl = chunk()
+    eq(ctrl.profileId, item.id)
+    local u, v = ctrl.projectToScreen(10, 5, 2, 100, 100, 1)
+    expect(type(u) == "number" and type(v) == "number", "projectToScreen válido en " .. item.id)
+    local state = ctrl.step({ x = 0, y = 0, z = 0, vz = 0, t = 0 }, 1, 0, true, 1 / 60)
+    expect(state.x > 0, "step mueve el jugador en " .. item.id)
+
+    -- 4. Vista en vivo dentro de EVOL Studio
+    st:openProfilePreview(item.id)
+    st:update(1 / 60)
+    love.graphics.setCanvas(canvas)
+    st:draw({ drawCalls = 12 })
+    love.graphics.setCanvas()
+  end
+
+  st:closeProfilePreview()
+  canvas:release()
+  eq(#ViewProfiles.order, 7)
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}

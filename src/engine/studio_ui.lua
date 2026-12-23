@@ -14,6 +14,8 @@ local ShaderGraphEditor = require("src.engine.shader_graph_editor")
 local SpriteEditor = require("src.engine.sprite_editor")
 local SceneManager = require("src.engine.scene_manager")
 local ViewProfiles = require("src.engine.view_profiles")
+local ProjectTemplates = require("src.engine.project_templates")
+local ViewLab = require("src.demo.view_lab")
 local Canvas = require("src.engine.ui_canvas")
 local SaveSystem = require("src.engine.save_system")
 
@@ -61,6 +63,7 @@ function StudioUI.new(app, opts)
     open = opts.open == true,
     showProfilesModal = opts.showProfiles == true,
     selectedProfileId = "topdown",
+    activeProfileLab = nil,
     menuCanvas = nil,
     showMenuPreview = false,
     paused = false,
@@ -141,6 +144,30 @@ function StudioUI:update(dt)
   for _, clip in ipairs(self.animatorClips) do
     clip.time = (clip.time or 0) + (dt or 0)
   end
+  if self.activeProfileLab and not self.paused then
+    self.activeProfileLab:update(dt or (1 / 60))
+  end
+end
+
+function StudioUI:openProfilePreview(profileId)
+  if self.activeProfileLab and self.activeProfileLab.release then
+    self.activeProfileLab:release()
+  end
+  self.selectedProfileId = profileId or self.selectedProfileId or "topdown"
+  self.activeProfileLab = ViewLab.new({ profile = self.selectedProfileId, hud = false, audio = false })
+  self.centerTab = "scene"
+  self.showProfilesModal = false
+  local prof = ViewProfiles.profiles[self.selectedProfileId]
+  self:log("INFO", "Vista en vivo activa: " .. (prof and prof.name or self.selectedProfileId))
+  return self.activeProfileLab
+end
+
+function StudioUI:closeProfilePreview()
+  if self.activeProfileLab and self.activeProfileLab.release then
+    self.activeProfileLab:release()
+  end
+  self.activeProfileLab = nil
+  self:log("INFO", "Vista restaurada a escena principal")
 end
 
 function StudioUI:createAnimatorClipFromSpriteEditor()
@@ -386,6 +413,24 @@ function StudioUI:draw(stats)
     se:draw(vpW, vpH - TAB_H, function(lvl, msg) self:log(lvl, msg) end)
     g.pop()
     g.setScissor()
+  elseif self.centerTab == "scene" and self.activeProfileLab then
+    -- Renderizar en vivo la proyección del perfil de vista elegido dentro del viewport # Scene
+    local lab = self.activeProfileLab
+    g.push("all")
+    g.setCanvas(lab.scene)
+    g.origin()
+    g.clear(0.05, 0.074, 0.115, 1)
+    pcall(lab.drawScene, lab, g)
+    g.setCanvas()
+    g.pop()
+    g.setScissor(vpX, vpY + TAB_H, vpW, vpH - TAB_H)
+    g.setColor(0.04, 0.05, 0.08, 1)
+    g.rectangle("fill", vpX, vpY + TAB_H, vpW, vpH - TAB_H)
+    local lw, lh = lab.scene:getDimensions()
+    local sc = math.min((vpW - 12) / math.max(1, lw), (vpH - TAB_H - 12) / math.max(1, lh))
+    g.setColor(1, 1, 1, 1)
+    g.draw(lab.scene, vpX + math.floor((vpW - lw * sc) * 0.5), vpY + TAB_H + math.floor((vpH - TAB_H - lh * sc) * 0.5), 0, sc, sc)
+    g.setScissor()
   elseif self.showGrid and self.centerTab == "scene" then
     g.setScissor(vpX, vpY + TAB_H, vpW, vpH - TAB_H)
     g.setColor(1, 1, 1, 0.06)
@@ -474,6 +519,9 @@ function StudioUI:draw(stats)
 
   -- Controles contextuales del viewport (derecha de las pestañas)
   local vx = vpX + vpW - 280
+  if self.activeProfileLab then
+    drawChip(self, g, "vp_back_main", vx - 102, vpY + 3, 98, 18, "Volver Escena", false, function() self:closeProfilePreview() end, C.amber)
+  end
   drawChip(self, g, "vp_grid", vx,       vpY + 3, 44, 18, "Grid",     self.showGrid,     function() self.showGrid = not self.showGrid end)
   drawChip(self, g, "vp_trig", vx + 48,  vpY + 3, 62, 18, "Triggers", self.showTriggers, function() self.showTriggers = not self.showTriggers end)
   drawChip(self, g, "vp_f2",   vx + 114, vpY + 3, 62, 18, "G-Buffer", app and (app.view or 0) > 0, function() if app then app:keypressed("f2") end end)
@@ -908,6 +956,7 @@ function StudioUI:draw(stats)
 
   if self.bottomLeftTab == "project" then
     local folders = {
+      "projects",
       "assets/ruins/dungeon_props",
       "assets/biomes/forest/props",
       "assets/branding",
@@ -1233,11 +1282,16 @@ function StudioUI:draw(stats)
       end, C.accent)
     end
 
-    drawChip(self, g, "pm_apply", mx + 16,  my + mh - 46, 280, 32, "Aplicar Perfil '" .. selProf.name .. "'", false, function()
-      self:log("INFO", "Perfiles: perfil activo '" .. selProf.name .. "' (" .. selProf.id .. ")")
-      self.showProfilesModal = false
+    drawChip(self, g, "pm_apply",  mx + 16,  my + mh - 46, 290, 32, "Abrir Vista '" .. selProf.name .. "' en Vivo", false, function()
+      self:openProfilePreview(selProf.id)
     end, C.green)
-    drawChip(self, g, "pm_menu",  mx + 308, my + mh - 46, 260, 32, "Probar Menú UI (evol.Canvas)", self.showMenuPreview, function()
+    drawChip(self, g, "pm_create", mx + 318, my + mh - 46, 280, 32, "Crear Proyecto '" .. selProf.id .. "'", false, function()
+      local ok, res = ProjectTemplates.generateProject(selProf.id, "projects")
+      self.projectFilesCache = nil
+      self:log(ok and "INFO" or "ERROR", ok and ("Proyecto creado en " .. tostring(res)) or ("Error: " .. tostring(res)))
+      if ok then self:openProfilePreview(selProf.id) end
+    end, C.amber)
+    drawChip(self, g, "pm_menu",   mx + 610, my + mh - 46, 260, 32, "Probar Menú UI (evol.Canvas)", self.showMenuPreview, function()
       self.showProfilesModal = false
       self.showMenuPreview = not self.showMenuPreview
       if self.showMenuPreview and not self.menuCanvas then

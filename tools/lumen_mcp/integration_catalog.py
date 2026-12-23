@@ -266,4 +266,12 @@ CATALOG = {
         "parameters": ["role", "transport", "tickRate", "registerEntity", "registerRPC", "sendRPC"],
         "limitations": "Multijugador Host/Client sobre ENet (o loopback en memoria) con delta snapshots, interpolación y RPCs.",
     },
+    "shader_graph": {
+        "module": "src.engine.shader_graph",
+        "compatible_views": ["topdown", "side", "isometric"],
+        "validation_filters": ["ShaderGraph:", "VFX graph:"],
+        "review_tools": [],
+        "parameters": ["compilar", "compilarShader", "serializar", "deserializar", "ejemplo", "ejemploDisolver", "ejemploPortal"],
+        "limitations": "Grafo visual DAG de 30+ nodos 2D -> GLSL con Blackboard (uniforms), editor con cables Bézier y vista previa en vivo.",
+    },
 }

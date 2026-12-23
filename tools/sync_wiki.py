@@ -29,6 +29,7 @@ SECTIONS = [
         ("Iluminación Diferida 2D", "Lighting"),
         ("Iluminación Avanzada y Sombras", "AdvancedLighting"),
         ("Posproceso HDR y AgX", "PostProcessing"),
+        ("EVOL Shader Graph (Nodos 2D)", "Shader_Graph"),
         ("Sistema VFX y Partículas", "VFX"),
     ]),
     ("Sistemas 2D y Física", [

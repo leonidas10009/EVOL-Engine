@@ -62,6 +62,7 @@ nav:
       - Iluminación Diferida 2D: Lighting.md
       - Iluminación Avanzada y Sombras: AdvancedLighting.md
       - Posproceso HDR y AgX: PostProcessing.md
+      - EVOL Shader Graph (Nodos 2D): Shader_Graph.md
       - Sistema VFX y Partículas: VFX.md
   - Sistemas 2D y Física:
       - Sistemas Comerciales P0 (Escenas, Guardado, A*, Audio, Input): Sistemas_Comerciales_P0.md

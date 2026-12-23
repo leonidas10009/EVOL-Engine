@@ -3934,6 +3934,47 @@ test("Animator Controller: SetFloat/SetTrigger, condiciones declarativas, exitTi
   eq(anim.state, "idle", "onFinish devuelve a idle al terminar attack")
 end)
 
+test("ShaderGraph: 30 nodos 2D, Blackboard uniforms, presets, JSON y Editor visual", function()
+  local SG = require("src.engine.shader_graph")
+  local SGE = require("src.engine.shader_graph_editor")
+
+  -- Contar nodos disponibles (>= 30)
+  local nTipos = 0
+  for _ in pairs(SG.tipos) do nTipos = nTipos + 1 end
+  expect(nTipos >= 30, "biblioteca tiene al menos 30 tipos de nodos (" .. nTipos .. ")")
+
+  -- Preset Portal (polar_uv + voronoi + brillo_hdr) compila a Shader OpenGL real
+  local shPortal, errP = SG.compilarShader(SG.ejemploPortal())
+  expect(shPortal ~= nil and errP == nil, "preset Portal compila en OpenGL: " .. tostring(errP))
+  shPortal:release()
+
+  -- Preset Dissolve con Blackboard uniform `u_disolver`
+  local shDis, errD, glslD = SG.compilarShader(SG.ejemploDisolver())
+  expect(shDis ~= nil and errD == nil, "preset Disolver compila en OpenGL: " .. tostring(errD))
+  expect(glslD:find("extern float u_disolver;", 1, true) ~= nil, "Blackboard declara uniform extern float u_disolver")
+  shDis:send("u_disolver", 0.35)
+  shDis:release()
+
+  -- Serialización y deserialización JSON de grafos
+  local jsonStr = SG.serializar(SG.ejemploPortal())
+  local restored = SG.deserializar(jsonStr)
+  local shRestored, errR = SG.compilarShader(restored)
+  expect(shRestored ~= nil and errR == nil, "grafo deserializado desde JSON compila sin errores")
+  shRestored:release()
+
+  -- Editor visual con cables Bézier y vista previa en vivo
+  local ed = SGE.new({ active = true, nodes = SG.ejemploPortal() })
+  expect(ed.shader ~= nil and ed.errorMsg == nil, "Editor compila shader en vivo")
+  ed:update(0.1)
+  local canvas = love.graphics.newCanvas(960, 540)
+  love.graphics.setCanvas(canvas)
+  ed:draw()
+  love.graphics.setCanvas()
+  if ed.shader then ed.shader:release() end
+  if ed.previewTex then ed.previewTex:release() end
+  canvas:release()
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}

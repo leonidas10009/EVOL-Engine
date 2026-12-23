@@ -81,6 +81,8 @@ local P0_MODULES = {
   Skeleton2D      = "src.engine.skeleton2d",
   Animator        = "src.engine.animator",
   NetSync         = "src.engine.net_sync",
+  ShaderGraph     = "src.engine.shader_graph",
+  ShaderGraphEditor = "src.engine.shader_graph_editor",
   JSON            = "src.util.json",
 }
 

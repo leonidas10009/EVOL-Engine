@@ -11,6 +11,7 @@
 local evol = require("src.engine.evol")
 local Profiler = require("src.engine.profiler")
 local ShaderGraphEditor = require("src.engine.shader_graph_editor")
+local SpriteEditor = require("src.engine.sprite_editor")
 local SaveSystem = require("src.engine.save_system")
 
 local StudioUI = {}
@@ -33,6 +34,7 @@ local C = {
   green     = { 0.24, 0.78, 0.44, 1.00 },
   red       = { 0.90, 0.30, 0.26, 1.00 },
   blue      = { 0.32, 0.68, 1.00, 1.00 },
+  cyan      = { 0.22, 0.92, 0.96, 1.00 },
   text      = { 0.88, 0.90, 0.94, 1.00 },
   muted     = { 0.56, 0.60, 0.68, 1.00 },
 }
@@ -58,18 +60,21 @@ function StudioUI.new(app, opts)
     stepOnce = false,
     showTriggers = false,
     showGrid = false,
-    centerTab = "scene",       -- "scene" | "game" | "shader"
+    centerTab = opts.centerTab or "scene", -- "scene" | "game" | "shader" | "sprite"
     rightTab = "inspector",    -- "inspector" | "assistant"
     bottomLeftTab = "project", -- "project" | "console"
     bottomRightTab = "animator", -- "animator" | "profiler"
-    projectFolder = "src/engine",
+    projectFolder = "assets/biomes/forest/props",
     projectFilesCache = nil,
+    thumbCache = {},
+    selectedAsset = nil,
     activeTool = "move",       -- "pan" | "move" | "terrain" | "triggers"
     selectedKind = "player",   -- "player" | "light" | "enemy" | "portal"
     selectedIdx = 1,
     folded = { levels = false, lights = false, enemies = true, audio = false, render = false },
     profiler = Profiler.new({ visible = true }),
     shaderEditor = ShaderGraphEditor.new({ active = false }),
+    spriteEditor = nil,
     saveSystem = SaveSystem.new({ dir = "evol_quicksaves", schemaVersion = 1 }),
     logs = {
       { level = "INFO", msg = "EVOL Studio IDE inicializado (Backend LÖVE 11.5 + LuaJIT)" },
@@ -224,6 +229,28 @@ local function drawChip(self, g, id, x, y, w, h, label, active, onClick, accentC
   g.printf(label, x + 2, y + math.floor((h - 12) * 0.5), w - 4, "center")
 end
 
+function StudioUI:_ensureSpriteEditor()
+  if not self.spriteEditor then
+    self.spriteEditor = SpriteEditor.new()
+  end
+  return self.spriteEditor
+end
+
+function StudioUI:_getThumb(path)
+  if self.thumbCache[path] ~= nil then
+    return self.thumbCache[path] or nil
+  end
+  if evol and evol.graphics and evol.filesystem and evol.filesystem.getInfo(path) then
+    local ok, img = pcall(evol.graphics.newImage, path)
+    if ok and img then
+      self.thumbCache[path] = img
+      return img
+    end
+  end
+  self.thumbCache[path] = false
+  return nil
+end
+
 function StudioUI:_listProjectFiles(folder)
   if self.projectFilesCache and self.projectFilesCache.folder == folder then
     return self.projectFilesCache.items
@@ -270,12 +297,20 @@ function StudioUI:draw(stats)
   local midH = H - TOP_H - BOT_H - STAT_H
   local vpX, vpY, vpW, vpH = LEFT_W, TOP_H, W - LEFT_W - RIGHT_W, midH
 
-  -- Si estamos en pestaña Shader Graph, renderizar el editor visual recortado en el viewport central
+  -- Si estamos en pestaña Shader Graph o Sprite Editor, renderizarlos recortados en el viewport central
   if self.centerTab == "shader" and self.shaderEditor then
     g.setScissor(vpX, vpY + TAB_H, vpW, vpH - TAB_H)
     g.push()
     g.translate(vpX, vpY + TAB_H)
     self.shaderEditor:draw()
+    g.pop()
+    g.setScissor()
+  elseif self.centerTab == "sprite" then
+    local se = self:_ensureSpriteEditor()
+    g.setScissor(vpX, vpY + TAB_H, vpW, vpH - TAB_H)
+    g.push()
+    g.translate(vpX, vpY + TAB_H)
+    se:draw(vpW, vpH - TAB_H, function(lvl, msg) self:log(lvl, msg) end)
     g.pop()
     g.setScissor()
   elseif self.showGrid and self.centerTab == "scene" then
@@ -323,12 +358,13 @@ function StudioUI:draw(stats)
   drawChip(self, g, "top_load", W - 168, 5, 64, 24, "Cargar", false, function() self:quickLoad() end)
   drawChip(self, g, "top_close", W - 98, 5, 90, 24, "Salir [F10]", false, function() self:toggle() end)
 
-  -- === 2. CABECERA DEL VIEWPORT CENTRAL (# Scene | Game | Shader Graph) + BARRA DE HERRAMIENTAS ===
+  -- === 2. CABECERA DEL VIEWPORT CENTRAL (# Scene | Game | Shader Graph | Sprite Editor) ===
   g.setColor(C.bar)
   g.rectangle("fill", vpX, vpY, vpW, TAB_H)
-  drawTab(self, g, "ctab_scene",  vpX,       vpY, 82, "# Scene",      self.centerTab == "scene",  function() self.centerTab = "scene" end)
-  drawTab(self, g, "ctab_game",   vpX + 82,  vpY, 76, "Game",         self.centerTab == "game",   function() self.centerTab = "game" end)
-  drawTab(self, g, "ctab_shader", vpX + 158, vpY, 108, "Shader Graph", self.centerTab == "shader", function() self.centerTab = "shader" end)
+  drawTab(self, g, "ctab_scene",  vpX,       vpY, 76,  "# Scene",       self.centerTab == "scene",  function() self.centerTab = "scene" end)
+  drawTab(self, g, "ctab_game",   vpX + 76,  vpY, 64,  "Game",          self.centerTab == "game",   function() self.centerTab = "game" end)
+  drawTab(self, g, "ctab_shader", vpX + 140, vpY, 98,  "Shader Graph",  self.centerTab == "shader", function() self.centerTab = "shader" end)
+  drawTab(self, g, "ctab_sprite", vpX + 238, vpY, 98,  "Sprite Editor", self.centerTab == "sprite", function() self.centerTab = "sprite"; self:_ensureSpriteEditor() end)
 
   -- Controles contextuales del viewport (derecha de las pestañas)
   local vx = vpX + vpW - 280
@@ -518,6 +554,69 @@ function StudioUI:draw(stats)
       iy = iy + 18
     end
     g.setFont(self.fontBody)
+  elseif self.centerTab == "sprite" then
+    -- Inspector contextual del Sprite Editor (Recorte, Pivote, Collider 2D y Slicer)
+    local se = self:_ensureSpriteEditor()
+    local sp = se:getSelected()
+    g.setColor(C.inputBg)
+    g.rectangle("fill", rx + 10, iy, RIGHT_W - 20, 24, 3, 3)
+    g.setColor(C.cyan)
+    g.rectangle("fill", rx + 10, iy, 4, 24, 2, 2)
+    g.setFont(self.fontBold)
+    g.setColor(C.text)
+    g.print(sp and sp.name or "Sin sprite seleccionado", rx + 20, iy + 5)
+    g.setFont(self.fontBody)
+    iy = iy + 32
+
+    if sp then
+      sectionHeader("sec_sp_rect", "Recorte (Rect)", false, function() end)
+      g.setColor(C.muted); g.print(string.format("X: %d   Y: %d", sp.x, sp.y), rx + 12, iy)
+      iy = iy + 18
+      g.print(string.format("W: %d px   H: %d px", sp.w, sp.h), rx + 12, iy)
+      iy = iy + 24
+
+      sectionHeader("sec_sp_piv", "Pivote (Cian)", false, function() end)
+      g.setColor(C.cyan); g.print(string.format("Pivote: (%d, %d)", sp.pivot.x, sp.pivot.y), rx + 12, iy + 2)
+      iy = iy + 22
+      drawChip(self, g, "sp_pc", rx + 10,  iy, 76, 20, "Centro", false, function()
+        sp.pivot.x, sp.pivot.y = math.floor(sp.w * 0.5), math.floor(sp.h * 0.5)
+      end, C.cyan)
+      drawChip(self, g, "sp_pf", rx + 92,  iy, 76, 20, "Pies", false, function()
+        sp.pivot.x, sp.pivot.y = math.floor(sp.w * 0.5), math.floor(sp.h * 0.92)
+      end, C.cyan)
+      drawChip(self, g, "sp_pt", rx + 174, iy, 82, 20, "Editar", se.editLayer == "pivot", function()
+        se.editLayer = "pivot"
+      end, C.cyan)
+      iy = iy + 28
+
+      sectionHeader("sec_sp_col", "Collider 2D (Verde)", false, function() end)
+      g.setColor(C.green)
+      g.print(string.format("Box: %d,%d · %dx%d", sp.collider.x, sp.collider.y, sp.collider.w, sp.collider.h), rx + 12, iy + 2)
+      iy = iy + 22
+      drawChip(self, g, "sp_cf", rx + 10,  iy, 82, 20, "Completo", false, function()
+        sp.collider.x, sp.collider.y, sp.collider.w, sp.collider.h = 0, 0, sp.w, sp.h
+      end, C.green)
+      drawChip(self, g, "sp_cb", rx + 98,  iy, 74, 20, "Base", false, function()
+        sp.collider.x, sp.collider.y = math.floor(sp.w * 0.15), math.floor(sp.h * 0.55)
+        sp.collider.w, sp.collider.h = math.max(4, math.floor(sp.w * 0.7)), math.max(4, math.floor(sp.h * 0.42))
+      end, C.green)
+      drawChip(self, g, "sp_ce", rx + 178, iy, 78, 20, "Editar", se.editLayer == "collider", function()
+        se.editLayer = "collider"
+      end, C.green)
+      iy = iy + 28
+    end
+
+    sectionHeader("sec_sp_sl", "Slicer (Sprites Estudio)", false, function() end)
+    g.setColor(C.muted); g.print("Fusión (mergeGap): " .. se.mergeGap .. " px", rx + 12, iy + 3)
+    drawChip(self, g, "sp_gm", rx + RIGHT_W - 72, iy, 28, 20, "-", false, function() se.mergeGap = math.max(0, se.mergeGap - 2); se:autoSlice() end)
+    drawChip(self, g, "sp_gp", rx + RIGHT_W - 40, iy, 28, 20, "+", false, function() se.mergeGap = math.min(64, se.mergeGap + 2); se:autoSlice() end)
+    iy = iy + 26
+    g.setColor(C.muted); g.print(string.format("Cuadrícula: %dx%d", se.gridCols, se.gridRows), rx + 12, iy + 3)
+    drawChip(self, g, "sp_cm", rx + RIGHT_W - 72, iy, 28, 20, "-", false, function() se.gridCols = math.max(1, se.gridCols - 1); se.gridRows = se.gridCols; if se.sliceMode == "grid" then se:autoSlice() end end)
+    drawChip(self, g, "sp_cp", rx + RIGHT_W - 40, iy, 28, 20, "+", false, function() se.gridCols = math.min(16, se.gridCols + 1); se.gridRows = se.gridCols; if se.sliceMode == "grid" then se:autoSlice() end end)
+    iy = iy + 28
+    drawChip(self, g, "sp_del", rx + 10,  iy, 118, 24, "Eliminar Caja", false, function() se:deleteSelected() end, C.red)
+    drawChip(self, g, "sp_sav", rx + 134, iy, 122, 24, "Exportar Atlas", false, function() se:exportAtlas(function(l, m) self:log(l, m) end) end, C.green)
   else
   -- Cabecera de objeto seleccionado
   local selTitle, selX, selY, selObj = "Lumen (Player)", (w and w.feetX) or 0, (w and w.feetY) or 0, nil
@@ -612,17 +711,26 @@ function StudioUI:draw(stats)
   drawTab(self, g, "btab_cons", 90, by, 90, "Console", self.bottomLeftTab == "console", function() self.bottomLeftTab = "console" end)
 
   if self.bottomLeftTab == "project" then
-    local folders = { "src/engine", "src/engine/unity_api", "shaders", "scripts_cs", "assets/branding", "docs" }
-    local fy = by + TAB_H + 6
+    local folders = {
+      "assets/ruins/dungeon_props",
+      "assets/biomes/forest/props",
+      "assets/branding",
+      "src/engine",
+      "shaders",
+      "scripts_cs",
+      "docs",
+    }
+    local fy = by + TAB_H + 4
     for _, fld in ipairs(folders) do
       local isSel = (self.projectFolder == fld)
-      self:_addBtn("pf_" .. fld, 4, fy, 132, 20, function() self.projectFolder = fld end)
-      if isSel then g.setColor(C.rowSel); g.rectangle("fill", 4, fy, 132, 20) end
-      g.setColor(C.amber); g.rectangle("fill", 10, fy + 5, 10, 8, 1, 1)
-      g.setColor(C.text);  g.print(fld:gsub("^src/", ""), 26, fy + 3)
-      fy = fy + 22
+      self:_addBtn("pf_" .. fld, 4, fy, 134, 19, function() self.projectFolder = fld end)
+      if isSel then g.setColor(C.rowSel); g.rectangle("fill", 4, fy, 134, 19) end
+      g.setColor(C.amber); g.rectangle("fill", 9, fy + 5, 9, 7, 1, 1)
+      g.setFont(self.fontSmall)
+      g.setColor(C.text);  g.print(fld:gsub("^assets/", ""):gsub("^src/", ""), 23, fy + 3)
+      fy = fy + 20
     end
-    -- Breadcrumb y tarjetas de assets con icono por extensión (estilo Project Browser Unity 6)
+    -- Breadcrumb y tarjetas de assets con miniaturas PNG reales (clic para abrir en Sprite Editor)
     g.setColor(C.divider); g.line(140, by + TAB_H, 140, by + BOT_H)
     g.setColor(C.bar); g.rectangle("fill", 141, by + TAB_H, leftDockW - 141, 20)
     g.setFont(self.fontSmall)
@@ -635,28 +743,49 @@ function StudioUI:draw(stats)
     local cols = math.max(2, math.floor((leftDockW - 154) / (cardW + 6)))
     for i = 1, math.min(#files, cols * 2) do
       local fname = files[i]
+      local fullPath = self.projectFolder .. "/" .. fname
       local colIdx = (i - 1) % cols
       local rowIdx = math.floor((i - 1) / cols)
       local cxCard = areaX + colIdx * (cardW + 6)
       local cyCard = areaY + rowIdx * (cardH + 6)
       if cyCard + cardH <= by + BOT_H - 4 then
-        g.setColor(C.panel)
+        local ext = (fname:match("%.([^%.]+)$") or "dir"):lower()
+        local isAssetSel = (self.selectedAsset == fullPath)
+        self:_addBtn("asset_" .. i, cxCard, cyCard, cardW, cardH, function()
+          self.selectedAsset = fullPath
+          if ext == "png" then
+            self.centerTab = "sprite"
+            local se = self:_ensureSpriteEditor()
+            se:loadImage(fullPath, true)
+            self:log("INFO", "SpriteEditor: abierto " .. fullPath)
+          else
+            self:log("INFO", "Project: seleccionado " .. fullPath)
+          end
+        end)
+        g.setColor(isAssetSel and C.rowSel or C.panel)
         g.rectangle("fill", cxCard, cyCard, cardW, cardH, 4, 4)
-        g.setColor(C.border)
+        g.setColor(isAssetSel and C.accent or C.border)
         g.setLineWidth(1)
         g.rectangle("line", cxCard, cyCard, cardW, cardH, 4, 4)
-        local ext = fname:match("%.([^%.]+)$") or "dir"
-        local badgeCol = ext == "lua" and C.blue
-          or (ext == "glsl" and { 0.72, 0.44, 0.96, 1.0 })
-          or (ext == "cs" and C.green)
-          or ((ext == "png" or ext == "svg") and C.amber)
-          or C.muted
-        -- Icono estilizado de tarjeta de asset
-        g.setColor(badgeCol[1], badgeCol[2], badgeCol[3], 0.22)
-        g.rectangle("fill", cxCard + 26, cyCard + 8, 36, 32, 4, 4)
-        g.setColor(badgeCol)
-        g.rectangle("line", cxCard + 26, cyCard + 8, 36, 32, 4, 4)
-        g.printf(ext:upper():sub(1, 4), cxCard + 26, cyCard + 18, 36, "center")
+
+        local thumb = (ext == "png") and self:_getThumb(fullPath) or nil
+        if thumb then
+          local tw, th = thumb:getDimensions()
+          local sc = math.min(62 / math.max(1, tw), 36 / math.max(1, th))
+          g.setColor(1, 1, 1, 1)
+          g.draw(thumb, cxCard + math.floor((cardW - tw * sc) * 0.5), cyCard + 6 + math.floor((36 - th * sc) * 0.5), 0, sc, sc)
+        else
+          local badgeCol = ext == "lua" and C.blue
+            or (ext == "glsl" and { 0.72, 0.44, 0.96, 1.0 })
+            or (ext == "cs" and C.green)
+            or ((ext == "png" or ext == "svg") and C.amber)
+            or C.muted
+          g.setColor(badgeCol[1], badgeCol[2], badgeCol[3], 0.22)
+          g.rectangle("fill", cxCard + 26, cyCard + 8, 36, 32, 4, 4)
+          g.setColor(badgeCol)
+          g.rectangle("line", cxCard + 26, cyCard + 8, 36, 32, 4, 4)
+          g.printf(ext:upper():sub(1, 4), cxCard + 26, cyCard + 18, 36, "center")
+        end
         g.setColor(C.text)
         g.printf(fname:sub(1, 13), cxCard + 2, cyCard + 46, cardW - 4, "center")
       end
@@ -785,6 +914,11 @@ function StudioUI:mousepressed(x, y, button)
   end
   if self.open and self.centerTab == "shader" and self.shaderEditor then
     return self.shaderEditor:mousepressed(x - LEFT_W, y - (TOP_H + TAB_H), button)
+  elseif self.open and self.centerTab == "sprite" and self.spriteEditor then
+    local W, H = (evol and evol.graphics) and evol.graphics.getDimensions() or 1280, 720
+    if x > LEFT_W and x < W - RIGHT_W and y > TOP_H + TAB_H and y < H - BOT_H - STAT_H then
+      return self.spriteEditor:mousepressed(x - LEFT_W, y - (TOP_H + TAB_H), button)
+    end
   end
   if self.open then
     local W, H = (evol and evol.graphics) and evol.graphics.getDimensions() or 1280, 720
@@ -805,6 +939,8 @@ function StudioUI:mousemoved(x, y)
   end
   if self.open and self.centerTab == "shader" and self.shaderEditor then
     return self.shaderEditor:mousemoved(x - LEFT_W, y - (TOP_H + TAB_H))
+  elseif self.open and self.centerTab == "sprite" and self.spriteEditor then
+    return self.spriteEditor:mousemoved(x - LEFT_W, y - (TOP_H + TAB_H))
   end
   return false
 end
@@ -812,6 +948,15 @@ end
 function StudioUI:mousereleased(x, y, button)
   if self.open and self.centerTab == "shader" and self.shaderEditor then
     return self.shaderEditor:mousereleased(x - LEFT_W, y - (TOP_H + TAB_H), button)
+  elseif self.open and self.centerTab == "sprite" and self.spriteEditor then
+    return self.spriteEditor:mousereleased(x - LEFT_W, y - (TOP_H + TAB_H), button)
+  end
+  return false
+end
+
+function StudioUI:wheelmoved(dx, dy)
+  if self.open and self.centerTab == "sprite" and self.spriteEditor then
+    return self.spriteEditor:wheelmoved(dy)
   end
   return false
 end

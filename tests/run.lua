@@ -4057,6 +4057,63 @@ test("EVOL Studio UI: barra superior, Outliner, Inspector, Play/Pausa, SaveSyste
   canvas:release()
 end)
 
+test("SpriteAtlas & SpriteEditor: silueta, mergeGap, cuadrícula, pivotes, colliders y formato Sprites Estudio v1", function()
+  local SpriteAtlas = require("src.engine.sprite_atlas")
+  local SpriteEditor = require("src.engine.sprite_editor")
+
+  -- 1. Fusión transitiva de cajas cercanas (portado de Sprites Estudio)
+  local merged = SpriteAtlas.mergeNearbyRects({
+    { x = 0, y = 0, w = 10, h = 10 },
+    { x = 13, y = 0, w = 10, h = 10 },
+    { x = 26, y = 0, w = 10, h = 10 },
+    { x = 80, y = 0, w = 12, h = 12 },
+  }, 4)
+  eq(#merged, 2, "mergeNearbyRects une transitivamente 3 cajas cercanas y deja aparte la lejana")
+  eq(merged[1].w, 36)
+
+  -- 2. Imagen sintética con 2 sprites separados para sliceBySilhouette + fitRectToContent
+  local synthetic = {
+    width = 64, height = 32,
+    getAlpha = function(x, y)
+      if x >= 4 and x <= 19 and y >= 4 and y <= 23 then return 1 end
+      if x >= 36 and x <= 55 and y >= 6 and y <= 25 then return 1 end
+      return 0
+    end,
+  }
+  local sil = SpriteAtlas.sliceBySilhouette(synthetic, { mergeGap = 2, minSize = 4, sampleStep = 1, prefix = "hero" })
+  eq(#sil, 2, "sliceBySilhouette detecta exactamente 2 siluetas")
+  eq(sil[1].x, 4); eq(sil[1].w, 16); eq(sil[1].h, 20)
+  eq(sil[2].x, 36); eq(sil[2].w, 20); eq(sil[2].h, 20)
+
+  local grid = SpriteAtlas.sliceByGrid(synthetic, { cols = 2, rows = 1, skipEmpty = true, trimToContent = true, prefix = "tile" })
+  eq(#grid, 2, "sliceByGrid con trimToContent detecta 2 celdas con contenido")
+
+  -- 3. Manifiesto sprites-estudio-atlas v1 + Collider 2D en mundo
+  local atlas = SpriteAtlas.fromManifest({
+    format = "sprites-estudio-atlas",
+    version = 1,
+    image = "sheet.png",
+    width = 64, height = 32,
+    sprites = sil,
+  })
+  local manifest = atlas:toManifest()
+  eq(manifest.format, "sprites-estudio-atlas")
+  eq(manifest.version, 1)
+  eq(#manifest.sprites, 2)
+  local worldCol = atlas:getColliderWorld("hero_001", 100, 200, 2, 2)
+  expect(worldCol ~= nil and worldCol.w > 0 and worldCol.h > 0, "getColliderWorld calcula AABB escalado respecto al pivote")
+
+  -- 4. SpriteEditor carga spritesheet real y dibuja sin errores
+  local se = SpriteEditor.new({ imagePath = "assets/ruins/dungeon_props/sheet.png" })
+  expect(#se.sprites >= 1, "SpriteEditor detecta sprites en sheet.png real")
+  local canvas = love.graphics.newCanvas(800, 480)
+  love.graphics.setCanvas(canvas)
+  se:draw(800, 480)
+  love.graphics.setCanvas()
+  expect(#se.buttons >= 8, "SpriteEditor renderiza barra de herramientas interactiva")
+  canvas:release()
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}

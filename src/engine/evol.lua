@@ -81,10 +81,12 @@ local P0_MODULES = {
   Skeleton2D      = "src.engine.skeleton2d",
   Animator        = "src.engine.animator",
   NetSync         = "src.engine.net_sync",
-  ShaderGraph     = "src.engine.shader_graph",
+  ShaderGraph       = "src.engine.shader_graph",
   ShaderGraphEditor = "src.engine.shader_graph_editor",
-  StudioUI        = "src.engine.studio_ui",
-  JSON            = "src.util.json",
+  SpriteAtlas       = "src.engine.sprite_atlas",
+  SpriteEditor      = "src.engine.sprite_editor",
+  StudioUI          = "src.engine.studio_ui",
+  JSON              = "src.util.json",
 }
 
 local unityApiCache = nil

@@ -110,7 +110,7 @@ function App.new(opts)
   if opts.screenshot then
     self.shot = { path = opts.screenshot, frames = opts.frames or 6, requested = false }
   end
-  self.studio = StudioUI.new(self, { open = opts.studio == true })
+  self.studio = StudioUI.new(self, { open = opts.studio == true, centerTab = opts.studioTab })
   return self
 end
 
@@ -443,6 +443,7 @@ end
 
 function App:wheelmoved(dx, dy)
   if not self.interactive or dy == 0 then return end
+  if self.studio and self.studio.wheelmoved and self.studio:wheelmoved(dx, dy) then return end
   if self.world.wheelmoved and self.world:wheelmoved(dx, dy) then return end
   local mx, my = love.mouse.getPosition()
   self.world:zoomAt(1.12 ^ dy, mx, my)

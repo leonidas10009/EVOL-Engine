@@ -147,6 +147,9 @@ function CLI.parse(argv)
         opts.ruins = true
       elseif key == "studio" then
         opts.studio = true
+      elseif key == "sprite-editor" then
+        opts.studio = true
+        opts.studioTab = "sprite"
       elseif key == "ruins-level" then
         opts.ruins = true
         opts.ruinsLevel = val

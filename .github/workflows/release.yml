@@ -1,0 +1,76 @@
+name: Publicar Release de EVOL Engine (Windows x64)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Etiqueta de versión (ej. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release-win64:
+    name: Empaquetar y publicar EVOL Engine Windows x64
+    runs-on: windows-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Descargar runtime LÖVE 11.5 Win64 si no está en el repo
+        shell: pwsh
+        run: |
+          $loveExe = "tools/love-11.5/love-11.5-win64/love.exe"
+          if (-not (Test-Path $loveExe)) {
+            New-Item -ItemType Directory -Force -Path "tools/love-11.5" | Out-Null
+            Invoke-WebRequest -Uri "https://github.com/love2d/love/releases/download/11.5/love-11.5-win64.zip" -OutFile "tools/love-11.5/love.zip"
+            Expand-Archive -Path "tools/love-11.5/love.zip" -DestinationPath "tools/love-11.5" -Force
+          }
+
+      - name: Construir ejecutable standalone (.exe) y comprimir Release ZIP
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.event.inputs.tag }}" -ne "") { "${{ github.event.inputs.tag }}" } else { "${{ github.ref_name }}" }
+          python tools/build_release.py --name EVOL_Engine --out dist
+          $zipName = "EVOL-Engine-$tag-win64.zip"
+          Compress-Archive -Path "dist/EVOL_Engine/*" -DestinationPath $zipName -Force
+          "ZIP_NAME=$zipName" >> $env:GITHUB_ENV
+          "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+
+      - name: Publicar GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: "EVOL Engine ${{ env.RELEASE_TAG }} — Primera Release"
+          generate_release_notes: true
+          body: |
+            ## EVOL Engine ${{ env.RELEASE_TAG }}
+
+            Primera versión pública de **EVOL Engine** (motor 2D PBR + Radiance GI + EVOL Studio IDE).
+
+            ### Destacado en esta versión
+            - **EVOL Studio IDE (5 paneles)**: Hierarchy, `# Scene | Game | Shader Graph | Sprite Editor`, `Inspector | Escenas | Asistente MCP`, `Project` (con miniaturas PNG) | `Console`, y `Animator` | `Profiler`.
+            - **Motor Gráfico PBR 2D**: G-Buffer diferido, Normal Maps, JFA/SDF, Radiance Cascades GI, agua con espuma/caústicas/sumersión, niebla volumétrica y clima por zonas (`TriggerZone`).
+            - **EVOL Sprite Editor & Atlas**: corte por silueta (`mergeGap`), cuadrícula, pivotes, colliders 2D y formato compatible `sprites-estudio-atlas` v1.
+            - **Sistema UI `evol.Canvas`**: `CanvasScaler`, `RectTransform` (Anchors/Pivot), `EventSystem` (ratón/teclado/mando) y widgets completos (`Button`, `Toggle`, `Slider`, `Dropdown`, `InputField`, `ScrollView`).
+            - **7 Perfiles de Visualización 2D y Proyectos Plantilla**: `Top`, `Side-Scroller`, `Top-Down`, `Aérea`, `Isométrica`, `Dimétrica 45°` y `Oblicua` en `projects/`.
+            - **Sistemas Comerciales P0/P1/P2**: `SceneManager` (orden de inicio `evol.project.json`), `SaveSystem`, `NavGrid A*`, `Audio` por buses, `InputMap`, `I18n`, `Dialogue`, `Skeleton2D`, `NetSync` y Scripting C# → Lua (`evol.*`).
+
+            ### Cómo ejecutar
+            Descarga **`${{ env.ZIP_NAME }}`**, descomprime y abre **`EVOL_Engine.exe`** (pulsa **`F10`** para abrir/ocultar EVOL Studio).
+
+            ### Documentación online
+            - Portal MkDocs: https://leonidas10009.github.io/EVOL-Engine/
+            - Wiki: https://github.com/leonidas10009/EVOL-Engine/wiki
+          files: |
+            ${{ env.ZIP_NAME }}

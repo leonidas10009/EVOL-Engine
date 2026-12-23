@@ -34,6 +34,7 @@ local function drawWetPuddles(world, cam)
   if world.water then
     local wet = world.atmosphere and world.atmosphere.wetness or 0
     world.water:draw(cam, world.lights, wet)
+    world.water:drawSurfaceEffects(cam, world.feetX, world.feetY)
   end
 end
 

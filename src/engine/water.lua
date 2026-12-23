@@ -15,13 +15,71 @@ function Water.new(opts)
   return setmetatable({
     shader = evol.graphics.newShader("shaders/water_surface.glsl"),
     bodies = {},
+    bridges = {},      -- Puentes/pasarelas transitables que anulan colisión de agua profunda y proyectan sombra
     ripples = {},
+    splashes = {},     -- Pequeñas salpicaduras blancas al caminar/caer en agua (estilo Romestead)
     splashFrames = opts.splashFrames,
     rippleFrames = opts.rippleFrames,
+    deepThreshold = opts.deepThreshold or 0.76,
     time = 0,
     lastStepX = nil,
     lastStepY = nil,
+    submersionDepth = 0,
   }, Water)
+end
+
+-- Registra un puente/pasarela transitable sobre el agua: anula colisión de agua profunda y proyecta sombra suave.
+-- spec = { x, y, w, h, castShadow = true }
+function Water:addBridge(spec)
+  local br = {
+    x = spec.x or 0,
+    y = spec.y or 0,
+    w = spec.w or 120,
+    h = spec.h or 64,
+    castShadow = spec.castShadow ~= false,
+  }
+  self.bridges[#self.bridges + 1] = br
+  return br
+end
+
+function Water:isOnBridge(wx, wy)
+  for _, br in ipairs(self.bridges) do
+    if wx >= br.x - br.w * 0.5 and wx <= br.x + br.w * 0.5
+      and wy >= br.y - br.h * 0.5 and wy <= br.y + br.h * 0.5 then
+      return true
+    end
+  end
+  return false
+end
+
+-- Devuelve la profundidad de agua en (wx, wy) en [0..1] (0 si está en tierra firme o sobre un puente)
+function Water:sampleDepth(wx, wy, terrainSplat)
+  if self:isOnBridge(wx, wy) then return 0 end
+  local depth = 0
+  if terrainSplat and terrainSplat.sampleLayerAt then
+    local _, ftype, w = terrainSplat:sampleLayerAt(wx, wy)
+    if ftype == "water" and w > 0.25 then
+      depth = max(depth, w)
+    end
+  end
+  for _, b in ipairs(self.bodies) do
+    local img = b.frames and b.frames[1] or b.sprite
+    if img then
+      local rw = img:getWidth() * b.scale * 0.45
+      local rh = img:getHeight() * b.scale * 0.45
+      local dx, dy = (wx - b.x) / max(1, rw), (wy - b.y) / max(1, rh)
+      local d2 = dx * dx + dy * dy
+      if d2 <= 1.0 then
+        depth = max(depth, (1.0 - d2) * 0.65)
+      end
+    end
+  end
+  return depth
+end
+
+-- Devuelve true si el agua en (wx, wy) es demasiado profunda para cruzarla a pie (salvo sobre puente)
+function Water:isDeepBlocked(wx, wy, terrainSplat)
+  return self:sampleDepth(wx, wy, terrainSplat) >= self.deepThreshold
 end
 
 -- Añade un cuerpo de agua (charco, estanque, río) con sprite estático o animado
@@ -44,13 +102,25 @@ function Water:addBody(spec)
   return body
 end
 
--- Dispara una onda interactiva en (wx, wy)
-function Water:spawnRipple(wx, wy)
+-- Dispara una onda interactiva y micro-salpicaduras en (wx, wy)
+function Water:spawnRipple(wx, wy, withSplash)
   self.ripples[#self.ripples + 1] = { x = wx, y = wy, age = 0, duration = 0.85 }
-  if #self.ripples > 12 then table.remove(self.ripples, 1) end
+  if #self.ripples > 16 then table.remove(self.ripples, 1) end
+  if withSplash ~= false then
+    for i = 1, 4 do
+      local ang = (i / 4) * math.pi * 2 + (self.time * 3.7)
+      local spd = 22 + (i % 3) * 14
+      self.splashes[#self.splashes + 1] = {
+        x = wx, y = wy,
+        vx = math.cos(ang) * spd, vy = math.sin(ang) * spd * 0.65 - 18,
+        age = 0, duration = 0.36, size = 2.2 + (i % 2) * 1.1,
+      }
+    end
+    if #self.splashes > 36 then table.remove(self.splashes, 1) end
+  end
 end
 
-function Water:update(dt, actorX, actorY)
+function Water:update(dt, actorX, actorY, terrainSplat)
   dt = min(dt or 0, 0.05)
   self.time = self.time + dt
 
@@ -61,29 +131,81 @@ function Water:update(dt, actorX, actorY)
     if r.age >= 1 then table.remove(self.ripples, i) end
   end
 
-  -- Detectar pisadas del actor dentro de cualquier cuerpo de agua
+  -- Avanzar micro-salpicaduras blancas
+  for i = #self.splashes, 1, -1 do
+    local sp = self.splashes[i]
+    sp.age = sp.age + dt / sp.duration
+    sp.x = sp.x + sp.vx * dt
+    sp.y = sp.y + sp.vy * dt
+    sp.vy = sp.vy + 95 * dt
+    if sp.age >= 1 then table.remove(self.splashes, i) end
+  end
+
+  -- Detectar pisadas y profundidad del actor en charcos o agua pintada del Splatmap
   if actorX and actorY then
+    local depth = self:sampleDepth(actorX, actorY, terrainSplat)
+    self.submersionDepth = depth
     local moved = 0
     if self.lastStepX then
       local dx, dy = actorX - self.lastStepX, actorY - self.lastStepY
       moved = sqrt(dx * dx + dy * dy)
     end
-    if not self.lastStepX or moved >= 22 then
-      for _, b in ipairs(self.bodies) do
-        local img = b.frames and b.frames[1] or b.sprite
-        if img then
-          local rw = img:getWidth() * b.scale * 0.45
-          local rh = img:getHeight() * b.scale * 0.45
-          local dx, dy = (actorX - b.x) / max(1, rw), (actorY - b.y) / max(1, rh)
-          if (dx * dx + dy * dy) <= 1.0 then
-            self:spawnRipple(actorX, actorY)
-            self.lastStepX, self.lastStepY = actorX, actorY
-            break
-          end
-        end
-      end
+    if depth > 0.18 and (not self.lastStepX or moved >= 20) then
+      self:spawnRipple(actorX, actorY, true)
+      self.lastStepX, self.lastStepY = actorX, actorY
+    end
+  else
+    self.submersionDepth = 0
+  end
+end
+
+-- Dibuja sombras proyectadas de puentes sobre el agua, anillos de ondas concéntricas y salpicaduras
+function Water:drawSurfaceEffects(camera, actorX, actorY)
+  if not camera then return end
+  local g = evol.graphics
+  local z = camera.zoom or 1
+  g.push("all")
+
+  -- 1. Sombras proyectadas por los puentes sobre la superficie del agua
+  g.setBlendMode("alpha")
+  for _, br in ipairs(self.bridges) do
+    if br.castShadow then
+      local sx, sy = camera:toScreen(br.x, br.y + 10)
+      g.setColor(0.03, 0.06, 0.11, 0.36)
+      g.rectangle("fill", sx - br.w * 0.5 * z, sy - br.h * 0.44 * z, br.w * z, br.h * 0.92 * z, 8 * z, 8 * z)
     end
   end
+
+  -- 2. Anillos concéntricos de ondas al caminar en el agua
+  g.setBlendMode("add")
+  for _, r in ipairs(self.ripples) do
+    local sx, sy = camera:toScreen(r.x, r.y)
+    local rad = (6 + r.age * 34) * z
+    local alpha = (1 - r.age) * 0.62
+    g.setLineWidth(max(1, 1.8 * z))
+    g.setColor(0.76, 0.92, 1.0, alpha)
+    g.ellipse("line", sx, sy, rad, rad * 0.62)
+  end
+
+  -- 3. Aro de sumersión continuo alrededor de los pies cuando el actor vadea el agua
+  if actorX and actorY and self.submersionDepth > 0.22 then
+    local sx, sy = camera:toScreen(actorX, actorY - 2)
+    local p = 0.75 + 0.25 * sin(self.time * 5.0)
+    g.setColor(0.36, 0.72, 0.92, 0.24 * p)
+    g.ellipse("fill", sx, sy, 20 * z, 11 * z)
+    g.setLineWidth(max(1, 1.6 * z))
+    g.setColor(0.84, 0.95, 1.0, 0.68 * p)
+    g.ellipse("line", sx, sy, 18 * z, 10 * z)
+  end
+
+  -- 4. Micro-salpicaduras blancas
+  for _, sp in ipairs(self.splashes) do
+    local sx, sy = camera:toScreen(sp.x, sp.y)
+    g.setColor(0.90, 0.97, 1.0, (1 - sp.age) * 0.85)
+    g.circle("fill", sx, sy, sp.size * z)
+  end
+
+  g.pop()
 end
 
 function Water:draw(camera, lights, wetness)

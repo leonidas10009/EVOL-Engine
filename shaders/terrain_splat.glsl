@@ -175,7 +175,37 @@ vec4 effect(vec4 color, Image splatmap, vec2 uv, vec2 sc) {
     finalRgb *= (1.0 + macro * u_macroStrength);
   }
 
-  // 5. Humedad orgánica por lluvia: oscurece poros/grietas y aporta brillo húmedo sutil (sin cuadrícula)
+  // 5. Agua estilizada (estilo Romestead): espuma animada en orillas, gradiente de profundidad,
+  // reflejo difuso de nubes y destellos superficiales sobre cualquier capa marcada como "water" (ltype == 1)
+  float waterW = 0.0;
+  if (u_layerType0 >= 0.5 && u_layerType0 < 1.5) waterW += b0;
+  if (u_layerType1 >= 0.5 && u_layerType1 < 1.5) waterW += b1;
+  if (u_layerType2 >= 0.5 && u_layerType2 < 1.5) waterW += b2;
+  if (u_layerType3 >= 0.5 && u_layerType3 < 1.5) waterW += b3;
+  if (u_layerType4 >= 0.5 && u_layerType4 < 1.5) waterW += b4;
+  if (u_layerType5 >= 0.5 && u_layerType5 < 1.5) waterW += b5;
+
+  if (waterW > 0.04) {
+    float depthFactor = smoothstep(0.28, 0.88, waterW);
+    // Gradiente de profundidad: orilla turquesa clara -> centro azul profundo
+    vec3 depthTint = mix(vec3(1.06, 1.10, 1.12), vec3(0.58, 0.72, 0.88), depthFactor);
+    finalRgb = mix(finalRgb, finalRgb * depthTint, smoothstep(0.08, 0.45, waterW));
+
+    // Espuma animada orgánica abrazando la línea de orilla (Shoreline Foam)
+    float foamNoise = fbm(tuv * 4.2 + vec2(u_time * 0.42, -u_time * 0.28));
+    float shoreBand = smoothstep(0.14, 0.40, waterW) * smoothstep(0.76, 0.44, waterW);
+    float foamMask = smoothstep(0.36, 0.72, foamNoise + shoreBand * 0.55) * shoreBand;
+    finalRgb = mix(finalRgb, vec3(0.86, 0.94, 0.98), foamMask * 0.72);
+
+    // Reflejo difuso de nubes/cielo + destellos blancos dispersos (glints) en agua abierta
+    float cloudSheen = fbm(tuv * 0.75 + vec2(u_time * 0.06, u_time * 0.04));
+    finalRgb += vec3(0.08, 0.13, 0.17) * smoothstep(0.45, 0.82, cloudSheen) * depthFactor;
+    float glintNoise = vnoise(tuv * 7.5 + vec2(u_time * 0.85, -u_time * 0.52));
+    float glint = smoothstep(0.88, 0.97, glintNoise) * depthFactor;
+    finalRgb += vec3(0.72, 0.88, 0.98) * glint * 0.55;
+  }
+
+  // 6. Humedad orgánica por lluvia: oscurece poros/grietas y aporta brillo húmedo sutil (sin cuadrícula)
   if (u_wetness > 0.005) {
     float puddleNoise = smoothstep(0.42, 0.78, fbm(uv * 13.0));
     float wetMask = clamp(u_wetness * (0.35 + 0.65 * puddleNoise + 0.30 * stoneCrevice), 0.0, 1.0);

@@ -123,10 +123,14 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
   }
   waterCol += reflectLight;
 
-  // Brillo Fresnel sutil en orilla + ondas de pisada
-  float foamWave = smoothstep(0.45, 0.85, wave + shore * 0.35);
-  waterCol += vec3(0.42, 0.56, 0.68) * shore * foamWave * 0.24;
-  waterCol += vec3(0.55, 0.76, 0.92) * rippleWave * 0.48;
+  // Espuma animada en orilla (Shoreline Foam) + reflejo difuso de nubes + destellos (glints) + ondas de pisada
+  float foamWave = smoothstep(0.38, 0.78, wave + shore * 0.45);
+  waterCol = mix(waterCol, vec3(0.85, 0.94, 0.98), shore * foamWave * 0.52);
+  float cloudSheen = vnoise(wPos * 0.012 + vec2(u_time * 0.07, u_time * 0.05));
+  waterCol += vec3(0.09, 0.14, 0.18) * smoothstep(0.48, 0.85, cloudSheen) * depth;
+  float glint = smoothstep(0.86, 0.96, vnoise(wPos * 0.095 + vec2(u_time * 0.80, -u_time * 0.45))) * depth;
+  waterCol += vec3(0.75, 0.90, 1.0) * glint * 0.50;
+  waterCol += vec3(0.55, 0.76, 0.92) * rippleWave * 0.52;
 
   return vec4(waterCol, base.a) * color;
 }

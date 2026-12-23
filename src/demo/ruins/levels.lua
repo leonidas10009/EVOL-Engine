@@ -300,7 +300,7 @@ local function buildBiomeLevel(scene, env, cfg)
   local bossZone = { id = "boss_arena", name = cfg.bossTitle, subtitle = "Sala del Jefe · Derrota al Guardián", weather = nil }
 
   -- Portal físico de retorno al Templo Nocturno (Nivel 1) junto al punto de inicio del bioma
-  local backX, backY = START_X - 185, START_Y
+  local backX, backY = START_X - 255, START_Y - 12
   local backEnt = addProp(scene, dwall("portal_runic"), backX, backY, {
     scale = 0.36, layer = 3, solid = true, radius = 20, offsetY = 6, height = 58,
     emission = { 1.0, 0.82, 0.36, 0.85 },
@@ -329,7 +329,7 @@ local function buildBiomeLevel(scene, env, cfg)
     bossBounds = { x = 560, y = 1810, w = 1120, h = 760 },
     zoneAt = function(_, y) return y >= MAIN_H and bossZone or mainZone end,
     fires = fires, lights = lights, shrines = shrines, safeCampfires = safeCampfires,
-    safeZones = {}, zonePortals = zonePortals,
+    safeZones = {}, zonePortals = zonePortals, bridges = cfg.bridges or {},
     breakables = breakables, chests = chests, interactables = interactables,
     puzzleBraziers = puzzleBraziers, puddles = puddles,
     portal = portal, returnPortal = returnPortal, occluders = occluders,
@@ -504,6 +504,11 @@ function Levels.build(levelId, scene, env)
         { x = 1410, y = 1270, scale = 0.46, animated = true },
         { x = 520, y = 680, scale = 0.62, animated = true },
         { x = 1680, y = 1120, scale = 0.58, animated = true },
+      },
+      bridges = {
+        { x = 580, y = 760, w = 185, h = 115, castShadow = true },
+        { x = 1620, y = 1040, w = 185, h = 115, castShadow = true },
+        { x = 1120, y = 470, w = 160, h = 115, castShadow = true },
       },
       shrines = {
         { x = 340, y = 440, name = "Tótem de la Ciénaga (NO)", propName = "totem", scale = 0.56 },

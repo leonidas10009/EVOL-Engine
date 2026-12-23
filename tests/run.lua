@@ -3160,7 +3160,22 @@ test("Water: shader dedicado, caústicas, reflejos y ondas interactivas", functi
   local canvas = love.graphics.newCanvas(320, 180)
   love.graphics.setCanvas(canvas)
   water:draw(cam, { { x = 210, y = 190, radius = 180, intensity = 1, color = { 1, 0.65, 0.25 } } }, 0.6)
+  water:drawSurfaceEffects(cam, 200, 200)
   love.graphics.setCanvas()
+
+  -- Puentes transitables, profundidad y bloqueo de agua profunda
+  local mockSplat = {
+    sampleLayerAt = function(_, wx, wy)
+      if wx > 400 then return 4, "water", 0.90 end
+      return 1, "static", 1.0
+    end
+  }
+  expect(water:isDeepBlocked(500, 200, mockSplat) == true, "agua profunda bloquea el paso sin puente")
+  water:addBridge({ x = 500, y = 200, w = 120, h = 80 })
+  expect(water:isOnBridge(500, 200) == true, "actor detectado sobre puente")
+  expect(water:isDeepBlocked(500, 200, mockSplat) == false, "puente permite cruzar agua profunda")
+  expect(#water.splashes > 0, "caminar en agua genera micro-salpicaduras")
+
   canvas:release(); water:release(); sprite:release(); d:release()
 end)
 

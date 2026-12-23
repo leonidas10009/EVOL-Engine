@@ -125,6 +125,9 @@ function World:loadLevel(levelId)
         scale = pd.scale or 0.52, tint = { 0.54, 0.72, 0.88 }, alpha = 0.82, caustics = 0.44,
       })
     end
+    for _, br in ipairs(built.bridges or {}) do
+      self.water:addBridge(br)
+    end
   end
   self.floor = nil
 
@@ -503,10 +506,10 @@ function World:update(dt, input)
   elseif self.moving then
     self.facing = Combat.facingFromVector(mx, my, self.facing)
     local speed = self.buffTimer > 0 and 255 or 190
-    -- Mecánica única Nivel 4 (Pantano): el agua pantanosa ralentiza el paso (usa puentes o Dash)
-    if self.mechanic == "swamp_waters" and self.terrainSplat and self.terrainSplat.sampleLayerAt then
-      local _, ftype, fw = self.terrainSplat:sampleLayerAt(self.feetX, self.feetY)
-      if ftype == "water" and fw > 0.45 then speed = speed * 0.72 end
+    -- Mecánica única Nivel 4 (Pantano): el agua pantanosa ralentiza el paso (los puentes permiten cruzar a velocidad normal)
+    if self.mechanic == "swamp_waters" and self.water then
+      local depth = self.water:sampleDepth(self.feetX, self.feetY, self.terrainSplat)
+      if depth > 0.35 then speed = speed * 0.72 end
     end
     vx, vy = mx * speed, my * speed
   end
@@ -515,8 +518,10 @@ function World:update(dt, input)
 
   local nx = self.feetX + vx * dt
   local ny = self.feetY + vy * dt
-  if tryMove(self.scene, nx, self.feetY, 14) then self.feetX = nx end
-  if tryMove(self.scene, self.feetX, ny, 14) then self.feetY = ny end
+  local allowWaterX = (self.dashTimer > 0) or not (self.water and self.water:isDeepBlocked(nx, self.feetY, self.terrainSplat))
+  local allowWaterY = (self.dashTimer > 0) or not (self.water and self.water:isDeepBlocked(self.feetX, ny, self.terrainSplat))
+  if allowWaterX and tryMove(self.scene, nx, self.feetY, 14) then self.feetX = nx end
+  if allowWaterY and tryMove(self.scene, self.feetX, ny, 14) then self.feetY = ny end
   self.feetX = math.max(82, math.min(self.W - 82, self.feetX))
   self.feetY = math.max(82, math.min(self.H - 82, self.feetY))
 
@@ -537,6 +542,8 @@ function World:update(dt, input)
     self.player.color = { 1.8, 0.7, 0.7, 1 }
   elseif self.invulnTimer > 0 and math.floor(self.time * 22) % 2 == 0 then
     self.player.color = { 1, 1, 1, 0.55 }
+  elseif self.water and (self.water.submersionDepth or 0) > 0.25 then
+    self.player.color = { 0.78, 0.90, 1.0, 0.96 }
   else
     self.player.color = nil
   end
@@ -679,7 +686,7 @@ function World:update(dt, input)
     end
     self.atmosphere:update(dt, self.feetX, self.feetY, self.terrainSplat, self.frame)
   end
-  if self.water then self.water:update(dt, self.feetX, self.feetY) end
+  if self.water then self.water:update(dt, self.feetX, self.feetY, self.terrainSplat) end
   if self.terrainPainter then self.terrainPainter:update(dt, self.camera) end
   if self.sdfJfa and self.frame.occluders then
     self.sdfJfa:compute(self.camera, self.frame.occluders)

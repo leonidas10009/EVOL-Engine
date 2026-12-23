@@ -65,6 +65,7 @@ nav:
       - Sistema VFX y Partículas: VFX.md
   - Sistemas 2D y Física:
       - Física 2D (Box2D y Colliders): Physics.md
+      - Triggers y Volúmenes de Zona: Triggers_y_Volumenes.md
       - Animación 2D por Estados: Animation2D.md
       - Sistemas de Plataformas: PlatformerSystems.md
       - Módulos 2D Reutilizables: Reusable2D.md

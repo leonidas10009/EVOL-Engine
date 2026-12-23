@@ -444,27 +444,35 @@ function World:keypressed(key)
   elseif key == "f8" and self.terrainPainter then
     return self.terrainPainter:keypressed(key)
   end
+  -- En --ruins las teclas numéricas 1..7 son exclusivas de habilidades (nunca activan climas de depuración)
   if key == "f" then
     return self:interact()
   elseif key == "1" or key == "j" or key == "space" then
     local mx, my = love.mouse.getPosition()
     local dx, dy = Combat.smartAim(self, mx, my, true)
-    return Combat.castOrb(self, dx, dy)
+    Combat.castOrb(self, dx, dy)
+    return true
   elseif key == "2" or key == "k" then
-    return Combat.castNova(self)
+    Combat.castNova(self)
+    return true
   elseif key == "3" or key == "e" then
     local mx, my = love.mouse.getPosition()
     local dx, dy = Combat.smartAim(self, mx, my, true)
-    return Combat.castBeam(self, dx, dy)
+    Combat.castBeam(self, dx, dy)
+    return true
   elseif key == "4" or key == "lshift" or key == "rshift" then
     local mx, my = 0, 0
     if love.keyboard.isDown("a", "left") then mx = mx - 1 end
     if love.keyboard.isDown("d", "right") then mx = mx + 1 end
     if love.keyboard.isDown("w", "up") then my = my - 1 end
     if love.keyboard.isDown("s", "down") then my = my + 1 end
-    return Combat.triggerDash(self, mx, my)
+    Combat.triggerDash(self, mx, my)
+    return true
   elseif key == "5" then
-    return Combat.castShield(self)
+    Combat.castShield(self)
+    return true
+  elseif key == "6" or key == "7" then
+    return true
   end
   return false
 end

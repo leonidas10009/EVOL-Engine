@@ -33,6 +33,7 @@ SECTIONS = [
     ]),
     ("Sistemas 2D y Física", [
         ("Física 2D (Box2D y Colliders)", "Physics"),
+        ("Triggers y Volúmenes de Zona", "Triggers_y_Volumenes"),
         ("Animación 2D por Estados", "Animation2D"),
         ("Sistemas de Plataformas", "PlatformerSystems"),
         ("Módulos 2D Reutilizables", "Reusable2D"),

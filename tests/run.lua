@@ -3202,6 +3202,59 @@ test("TriggerZone: onEnter, onStay, onExit, histéresis y prioridad", function()
   tz:update(120, 50, 0.016)
   eq(tz:getActiveByTag("biome"), nil, "salir completamente desactiva el trigger")
   expect(log[#log] == "exit:forest", "onExit disparado al abandonar la zona")
+
+  -- Multi-actor, filtrado por etiquetas (LayerMask), volumen Unbound + BlendRadius y Cooldown
+  local tz2 = TriggerZone.new()
+  local enters = 0
+  tz2:add({ id = "global_night", tag = "vol", unbound = true, priority = 0 })
+  tz2:add({
+    id = "player_only", tag = "vol", shape = "circle", x = 200, y = 200, radius = 40,
+    priority = 5, blendRadius = 40, cooldown = 1.0, acceptTags = { "player" },
+    onEnter = function() enters = enters + 1 end,
+  })
+  local playerA = { id = "p1", tag = "player" }
+  local enemyB  = { id = "e1", tag = "enemy" }
+  tz2:update(200, 200, 0.016, enemyB)
+  eq(enters, 0, "acceptTags bloquea actores que no coinciden")
+  tz2:update(200, 200, 0.016, playerA)
+  eq(enters, 1, "acceptTags permite entrar al jugador")
+  -- Cooldown impide reactivación inmediata al salir y volver a entrar
+  tz2:update(500, 500, 0.016, playerA)
+  tz2:update(200, 200, 0.016, playerA)
+  eq(enters, 1, "cooldown evita reactivación inmediata")
+  -- VolumeStack (Unbound + BlendRadius suave a mitad de borde: distancia 20 de blendRadius 40 -> peso 0.5)
+  local stack = tz2:evaluateVolumeStack(260, 200, "vol")
+  eq(#stack, 2, "stack incluye volumen global unbound y volumen local en transición")
+  eq(stack[1].zone.id, "global_night")
+  eq(stack[2].zone.id, "player_only")
+  near(stack[2].weight, 0.5, 0.02, "blendRadius calcula peso smoothstep continuo en el borde")
+
+  -- EventBus, acciones declarativas con delay y EventGate (AND de 2 placas -> abre puerta)
+  local tz3 = TriggerZone.new()
+  local evLog = {}
+  tz3:on("reja_cerrada", function() evLog[#evLog + 1] = "reja_cerrada" end)
+  tz3:on("oleada", function(p) evLog[#evLog + 1] = "oleada:" .. p.count end)
+  tz3:on("puerta_abierta", function() evLog[#evLog + 1] = "puerta_abierta" end)
+
+  tz3:add({
+    id = "emboscada", shape = "circle", x = 100, y = 100, radius = 30, once = true,
+    onEnterActions = {
+      { event = "reja_cerrada", delay = 0 },
+      { event = "oleada", delay = 0.25, payload = { count = 3 } },
+    },
+  })
+  tz3:add({ id = "placa1", shape = "circle", x = 300, y = 100, radius = 20, once = true, emitOnEnter = "p1_ok" })
+  tz3:add({ id = "placa2", shape = "circle", x = 400, y = 100, radius = 20, once = true, emitOnEnter = "p2_ok" })
+  tz3:addGate({ id = "doble_placa", listen = { "p1_ok", "p2_ok" }, mode = "all", emit = "puerta_abierta" })
+
+  tz3:update(100, 100, 0.05)
+  eq(table.concat(evLog, ","), "reja_cerrada", "acción inmediata disparada al entrar")
+  tz3:update(100, 100, 0.30)
+  eq(table.concat(evLog, ","), "reja_cerrada,oleada:3", "acción con delay disparada tras 0.25s")
+  tz3:update(300, 100, 0.05)
+  expect(not table.concat(evLog, ","):find("puerta_abierta", 1, true), "compuerta AND espera la segunda placa")
+  tz3:update(400, 100, 0.05)
+  expect(table.concat(evLog, ","):find("puerta_abierta", 1, true) ~= nil, "compuerta AND abre la puerta al activar ambas placas")
 end)
 
 test("UnityAPI.Mathf: Lerp, LerpAngle, MoveTowards, SmoothDamp, PingPong y Repeat", function()

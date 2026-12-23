@@ -362,7 +362,7 @@ function App:keypressed(key)
   end
   if key == "escape" then
     if self.lightInspector then self.lightInspector = false else love.event.quit(0) end
-  elseif CLI.TOPDOWN_WEATHER[tonumber(key) or 0] and not self.lightInspector then
+  elseif not self.opts.ruins and CLI.TOPDOWN_WEATHER[tonumber(key) or 0] and not self.lightInspector then
     local name = CLI.TOPDOWN_WEATHER[tonumber(key)]
     if self.environment and self.environment.weights[name] ~= nil then return end
     if self.weather[name] and self.weather[name].targetAlpha ~= 0 then

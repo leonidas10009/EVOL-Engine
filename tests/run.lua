@@ -3975,6 +3975,54 @@ test("ShaderGraph: 30 nodos 2D, Blackboard uniforms, presets, JSON y Editor visu
   canvas:release()
 end)
 
+test("VFX avanzado: Shape, Color/Size Gradients, Noise, Collision/Bounce y Sub-Emitters", function()
+  local VFX = require("src.engine.vfx")
+  local fx = VFX.new({
+    sparks = {
+      layer = "emission",
+      particles = {
+        count = 4, life = { 0.3, 0.3 }, size = { 6, 8 },
+        shape = { kind = "ring", radius = 12, radialSpeed = { 30, 50 } },
+        colorOverLifetime = {
+          { 0.0, { 1, 1, 1, 1 } },
+          { 0.5, { 1, 0.6, 0.1, 0.9 } },
+          { 1.0, { 0.2, 0.1, 0.1, 0 } },
+        },
+        sizeOverLifetime = { { 0, 0.4 }, { 0.3, 1.2 }, { 1.0, 0.0 } },
+      },
+    },
+    rocket = {
+      layer = "foreground",
+      particles = {
+        count = 1, life = { 0.5, 0.5 }, vx = { 0, 0 }, vy = { 200, 200 },
+        gravity = 300, size = { 10, 10 },
+        shape = { kind = "cone", angle = math.pi * 0.5, arc = 0.01, speed = { 200, 200 } },
+        noise = { strength = 25, frequency = 2.0 },
+        angularVelocity = { 2, 2 },
+        collision = { floorY = 120, bounce = 0.6, dampen = 0.1 },
+        subEmitters = { onCollision = "sparks", onDeath = "sparks" },
+      },
+    },
+  }, { seed = 7, maxParticles = 64 })
+
+  fx:play("rocket", 100, 100)
+  eq(fx:count("foreground"), 1)
+  -- Tras 0.15s debe chocar contra floorY=120, rebotar (vy < 0) y disparar sub-emisor "sparks" en emission
+  fx:update(0.15)
+  local p = fx.particles[1]
+  expect(p and p.bounces >= 1 and p.vy < 0, "partícula rebota contra floorY con bounce")
+  expect(fx:count("emission") >= 4, "onCollision dispara sub-emisor sparks")
+
+  -- Dibuja con gradientes y curvas multipunto sin errores
+  local canvas = love.graphics.newCanvas(256, 256)
+  love.graphics.setCanvas(canvas)
+  fx:draw("foreground")
+  fx:draw("emission")
+  love.graphics.setCanvas()
+  canvas:release()
+  fx:release()
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}

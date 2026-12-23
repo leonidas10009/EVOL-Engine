@@ -63,8 +63,8 @@ function VFX.new(definitions, options)
       def.particles = {
         count = integer(p.count or 1, 1, 256, "burst count"),
         life = range(p.life, 0.01, 30, "lifetime"),
-        vx = range(p.vx, -10000, 10000, "horizontal speed"),
-        vy = range(p.vy, -10000, 10000, "vertical speed"),
+        vx = p.vx and range(p.vx, -10000, 10000, "horizontal speed") or { 0, 0 },
+        vy = p.vy and range(p.vy, -10000, 10000, "vertical speed") or { 0, 0 },
         gravity = number(p.gravity or 0, -10000, 10000, "gravity"),
         spread = number(p.spread or 0, 0, 1000, "spread"),
         size = range(p.size, 0.1, 512, "size"),
@@ -73,6 +73,15 @@ function VFX.new(definitions, options)
         endColor = p.endColor and color(p.endColor),
         drag = number(p.drag or 0, 0, 20, "drag"),
         stretch = number(p.stretch or 0, 0, 0.1, "stretch"),
+        -- Módulos avanzados estilo Shuriken 2D (100% opcionales y retrocompatibles):
+        shape = p.shape,                        -- { kind="cone"|"ring"|"circle"|"box"|"line", ... }
+        colorOverLifetime = p.colorOverLifetime,-- { {t, {r,g,b,a}}, ... }
+        sizeOverLifetime = p.sizeOverLifetime,  -- { {t, scale}, ... }
+        noise = p.noise,                        -- { strength, frequency }
+        collision = p.collision,                -- { floorY, bounce, dampen, killOnBounce, check }
+        subEmitters = p.subEmitters,            -- { onDeath = "effect", onCollision = "effect" }
+        angularVelocity = p.angularVelocity and range(p.angularVelocity, -100, 100, "angular velocity") or nil,
+        sim = (p.noise ~= nil or p.collision ~= nil or p.angularVelocity ~= nil),
       }
       if p.graph then
         local source = assert(ShaderGraph.compilar(p.graph))
@@ -123,7 +132,68 @@ local function sample(rng, limits)
   return limits[1] + (limits[2] - limits[1]) * rng:random()
 end
 
-function VFX:_particle(def, x, y, age, strength, direction)
+local function sampleGradientColor(stops, t)
+  if t <= stops[1][1] then return stops[1][2] end
+  local last = stops[#stops]
+  if t >= last[1] then return last[2] end
+  for i = 1, #stops - 1 do
+    local s0, s1 = stops[i], stops[i + 1]
+    if t >= s0[1] and t <= s1[1] then
+      local f = (t - s0[1]) / math.max(1e-5, s1[1] - s0[1])
+      local c0, c1 = s0[2], s1[2]
+      return {
+        c0[1] + (c1[1] - c0[1]) * f,
+        c0[2] + (c1[2] - c0[2]) * f,
+        c0[3] + (c1[3] - c0[3]) * f,
+        (c0[4] or 1) + ((c1[4] or 1) - (c0[4] or 1)) * f,
+      }
+    end
+  end
+  return last[2]
+end
+
+local function sampleCurve(stops, t)
+  if t <= stops[1][1] then return stops[1][2] end
+  local last = stops[#stops]
+  if t >= last[1] then return last[2] end
+  for i = 1, #stops - 1 do
+    local s0, s1 = stops[i], stops[i + 1]
+    if t >= s0[1] and t <= s1[1] then
+      local f = (t - s0[1]) / math.max(1e-5, s1[1] - s0[1])
+      return s0[2] + (s1[2] - s0[2]) * f
+    end
+  end
+  return last[2]
+end
+
+local function sampleShape(rng, shape, x, y, vx, vy, strength, direction)
+  if not shape then return x, y, vx, vy end
+  local kind = shape.kind
+  if kind == "cone" then
+    local baseAng = (shape.angle or (-math.pi * 0.5))
+    local arc = shape.arc or 0.6
+    local ang = baseAng + (rng:random() - 0.5) * arc
+    local r = (shape.radius or 0) * rng:random()
+    local spd = shape.speed and sample(rng, shape.speed) * strength or math.sqrt(vx * vx + vy * vy)
+    return x + math.cos(ang) * r, y + math.sin(ang) * r, math.cos(ang) * spd * direction, math.sin(ang) * spd
+  elseif kind == "ring" or kind == "circle" then
+    local ang = rng:random() * math.pi * 2
+    local rad = (kind == "ring") and (shape.radius or 32) or (math.sqrt(rng:random()) * (shape.radius or 32))
+    local rSpd = shape.radialSpeed and (sample(rng, shape.radialSpeed) * strength) or 0
+    return x + math.cos(ang) * rad, y + math.sin(ang) * rad, vx + math.cos(ang) * rSpd, vy + math.sin(ang) * rSpd
+  elseif kind == "box" then
+    local w, h = shape.width or 64, shape.height or 64
+    return x + (rng:random() - 0.5) * w, y + (rng:random() - 0.5) * h, vx, vy
+  elseif kind == "line" then
+    local len = shape.length or 100
+    local ang = shape.angle or 0
+    local off = (rng:random() - 0.5) * len
+    return x + math.cos(ang) * off, y + math.sin(ang) * off, vx, vy
+  end
+  return x, y, vx, vy
+end
+
+function VFX:_particle(def, x, y, age, strength, direction, depth)
   local p, rng = def.particles, self.rng
   local life = sample(rng, p.life)
   if age >= life then return 0 end
@@ -131,11 +201,22 @@ function VFX:_particle(def, x, y, age, strength, direction)
     self.dropped = self.dropped + 1
     return 0
   end
+  local px = x + (rng:random() * 2 - 1) * p.spread
+  local py = y
+  local vx = sample(rng, p.vx) * strength * direction
+  local vy = sample(rng, p.vy) * strength
+  if p.shape then
+    px, py, vx, vy = sampleShape(rng, p.shape, px, py, vx, vy, strength, direction)
+  end
   self.particles[#self.particles + 1] = {
     def = p, layer = def.layer, age = age, life = life,
-    x = x + (rng:random() * 2 - 1) * p.spread, y = y,
-    vx = sample(rng, p.vx) * strength * direction, vy = sample(rng, p.vy) * strength,
+    x = px, y = py, vx = vx, vy = vy,
     size = sample(rng, p.size) * strength,
+    rot = 0,
+    angVel = p.angularVelocity and sample(rng, p.angularVelocity) or 0,
+    seed = rng:random() * 100,
+    bounces = 0,
+    depth = depth or 0,
   }
   return 1
 end
@@ -145,12 +226,13 @@ function VFX:play(name, x, y, options)
   local o = options or {}
   local strength = number(o.strength or 1, 0.1, 3, "strength")
   local direction = number(o.direction or 1, -1, 1, "direction")
+  local depth = o._depth or 0
   number(x, -1e7, 1e7, "x")
   number(y, -1e7, 1e7, "y")
   local count = 0
   if def.particles then
     for _ = 1, math.max(1, math.floor(def.particles.count * self.particleRate + 0.5)) do
-      count = count + self:_particle(def, x, y, 0, strength, direction)
+      count = count + self:_particle(def, x, y, 0, strength, direction, depth)
     end
   end
   if def.light and #self.lights < self.maxAnimations then
@@ -217,23 +299,106 @@ local function ageItems(list, dt)
   for i = #list, count + 1, -1 do list[i] = nil end
 end
 
+local function particleWorldPos(p)
+  local def = p.def
+  if def.sim then return p.x, p.y end
+  local time, decay = p.age, 1
+  local gravityDistance = def.gravity * p.age^2 * 0.5
+  if def.drag > 0.0001 then
+    decay = math.exp(-def.drag * p.age)
+    time = (1 - decay) / def.drag
+    gravityDistance = def.gravity * (p.age - time) / def.drag
+  end
+  return p.x + p.vx * time, p.y + p.vy * time + gravityDistance
+end
+
 function VFX:update(dt)
   number(dt, 0, 3600, "delta time")
   self.time = self.time + dt
-  ageItems(self.particles, dt)
+
+  local subSpawns = {}
+  local count = 0
+  for _, p in ipairs(self.particles) do
+    local def = p.def
+    p.age = p.age + dt
+    local died = (p.age >= p.life)
+
+    -- Integración paso a paso solo para partículas con Noise, Collision o rotación angular
+    if not died and def.sim then
+      if def.noise then
+        local freq = def.noise.frequency or 2.2
+        local amp = def.noise.strength or 45
+        local nx = math.sin(p.age * freq * 3.1 + p.seed) * amp
+        local ny = math.cos(p.age * freq * 2.7 + p.seed * 1.3) * amp
+        p.vx = p.vx + nx * dt
+        p.vy = p.vy + ny * dt
+      end
+      p.vy = p.vy + def.gravity * dt
+      if def.drag > 0.0001 then
+        local d = math.exp(-def.drag * dt)
+        p.vx, p.vy = p.vx * d, p.vy * d
+      end
+      p.x = p.x + p.vx * dt
+      p.y = p.y + p.vy * dt
+      p.rot = p.rot + (p.angVel or 0) * dt
+
+      -- Colisión 2D (plano floorY o callback check(x, y))
+      if def.collision then
+        local col = def.collision
+        local hit, nx, ny = false, 0, -1
+        if col.floorY and p.y >= col.floorY and p.vy > 0 then
+          p.y = col.floorY
+          hit, nx, ny = true, 0, -1
+        elseif col.check then
+          hit, nx, ny = col.check(p.x, p.y)
+          nx, ny = nx or 0, ny or -1
+        end
+        if hit then
+          p.bounces = (p.bounces or 0) + 1
+          local bounce = col.bounce or 0.55
+          local dampen = 1 - (col.dampen or 0.15)
+          local dot = p.vx * nx + p.vy * ny
+          p.vx = (p.vx - 2 * dot * nx) * dampen
+          p.vy = (p.vy - 2 * dot * ny) * bounce
+          if def.subEmitters and def.subEmitters.onCollision and (p.depth or 0) < 2 then
+            subSpawns[#subSpawns + 1] = { name = def.subEmitters.onCollision, x = p.x, y = p.y, depth = (p.depth or 0) + 1 }
+          end
+          if col.killOnBounce or (col.maxBounces and p.bounces > col.maxBounces) then
+            died = true
+          end
+        end
+      end
+    end
+
+    if not died then
+      count = count + 1
+      self.particles[count] = p
+    elseif def.subEmitters and def.subEmitters.onDeath and (p.depth or 0) < 2 then
+      local dx, dy = particleWorldPos(p)
+      subSpawns[#subSpawns + 1] = { name = def.subEmitters.onDeath, x = dx, y = dy, depth = (p.depth or 0) + 1 }
+    end
+  end
+  for i = #self.particles, count + 1, -1 do self.particles[i] = nil end
+
+  for _, sp in ipairs(subSpawns) do
+    if self.definitions[sp.name] then
+      self:play(sp.name, sp.x, sp.y, { _depth = sp.depth })
+    end
+  end
+
   ageItems(self.animations, dt)
   ageItems(self.lights, dt)
   for _, light in ipairs(self.lights) do light.intensity = light.initialIntensity * (1 - light.age / light.life)^2 end
   for _, emitter in ipairs(self.emitters) do
     local rate = emitter.def.rate * self.particleRate
     local elapsed = emitter.carry + dt * rate
-    local count = math.floor(elapsed)
-    emitter.carry = elapsed - count
-    local alive = math.min(count, math.ceil(emitter.def.particles.life[2] * rate))
+    local ecount = math.floor(elapsed)
+    emitter.carry = elapsed - ecount
+    local alive = math.min(ecount, math.ceil(emitter.def.particles.life[2] * rate))
     local visibleCount = math.min(alive, self.maxParticles - #self.particles)
     self.dropped = self.dropped + alive - visibleCount
     for i = visibleCount - 1, 0, -1 do
-      self:_particle(emitter.def, emitter.x, emitter.y, (emitter.carry + i) / rate, 1, 1)
+      self:_particle(emitter.def, emitter.x, emitter.y, (emitter.carry + i) / rate, 1, 1, 0)
     end
   end
 end
@@ -299,22 +464,33 @@ function VFX:draw(layer)
     if p.layer == layer then
       local t, def = p.age / p.life, p.def
       if def.shader ~= currentShader then flush(); currentShader = def.shader end
-      local scale = p.size * (1 + (def.endScale - 1) * t) / 32
-      local c, final = def.color, def.endColor or def.color
-      batch:setColor(c[1] + (final[1] - c[1]) * t, c[2] + (final[2] - c[2]) * t,
-        c[3] + (final[3] - c[3]) * t, (c[4] + (final[4] - c[4]) * t) * (1 - t)^2)
-      local time, decay = p.age, 1
-      local gravityDistance = def.gravity * p.age^2 * 0.5
-      if def.drag > 0.0001 then
-        decay = math.exp(-def.drag * p.age)
-        time = (1 - decay) / def.drag
-        gravityDistance = def.gravity * (p.age - time) / def.drag
+      local sizeMult = def.sizeOverLifetime and sampleCurve(def.sizeOverLifetime, t) or (1 + (def.endScale - 1) * t)
+      local scale = p.size * sizeMult / 32
+      if def.colorOverLifetime then
+        local gc = sampleGradientColor(def.colorOverLifetime, t)
+        batch:setColor(gc[1], gc[2], gc[3], gc[4])
+      else
+        local c, final = def.color, def.endColor or def.color
+        batch:setColor(c[1] + (final[1] - c[1]) * t, c[2] + (final[2] - c[2]) * t,
+          c[3] + (final[3] - c[3]) * t, (c[4] + (final[4] - c[4]) * t) * (1 - t)^2)
       end
-      local vx, vy = p.vx * decay, p.vy * decay + def.gravity * time
-      local angle = def.stretch > 0 and math.atan2(vy, vx) or 0
+      local px, py, vx, vy
+      if def.sim then
+        px, py, vx, vy = p.x, p.y, p.vx, p.vy
+      else
+        local time, decay = p.age, 1
+        local gravityDistance = def.gravity * p.age^2 * 0.5
+        if def.drag > 0.0001 then
+          decay = math.exp(-def.drag * p.age)
+          time = (1 - decay) / def.drag
+          gravityDistance = def.gravity * (p.age - time) / def.drag
+        end
+        vx, vy = p.vx * decay, p.vy * decay + def.gravity * time
+        px, py = p.x + p.vx * time, p.y + p.vy * time + gravityDistance
+      end
+      local angle = def.stretch > 0 and math.atan2(vy, vx) or (p.rot or 0)
       local stretch = 1 + math.min(8, math.sqrt(vx * vx + vy * vy) * def.stretch)
-      batch:add(p.x + p.vx * time, p.y + p.vy * time + gravityDistance,
-        angle, scale * stretch, scale, 16, 16)
+      batch:add(px, py, angle, scale * stretch, scale, 16, 16)
     end
   end
   flush()

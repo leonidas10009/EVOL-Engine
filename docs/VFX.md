@@ -62,5 +62,16 @@ La prueba de integración del renderer dispara una luz VFX, comprueba que ilumin
 
 `src.engine.shader_graph` compila tablas de nodos a GLSL. La entrada define tipos, parámetros y conexiones; el compilador rechaza referencias inexistentes, ciclos y más de una salida. Una definición de partículas puede incluir `graph`, `endColor`, `drag` y `stretch`. La máscara del pincel sigue aplicándose al shader del grafo.
 
-`src.engine.vfx_library` incluye llama, humo, chispas, motas mágicas y explosión (`shock_burst`, con luz temporal). Los efectos usan los presupuestos, emisores, luces y capas del sistema VFX existente. Las antorchas visibles de Ruinas del Dosel emiten la llama del grafo y las cajas rompibles usan la explosión. La autoría del grafo es por datos Lua; queda pendiente incorporar el editor de nodos de la demo.
+`src.engine.vfx_library` incluye llama, humo, chispas, motas mágicas y explosión (`shock_burst`, con luz temporal). Los efectos usan los presupuestos, emisores, luces y capas del sistema VFX existente. Las antorchas visibles de Ruinas del Dosel emiten la llama del grafo y las cajas rompibles usan la explosión. Además, el editor visual de nodos está disponible en `src.engine.shader_graph_editor` (ver [EVOL Shader Graph](Shader_Graph.md)).
+
+## Módulos avanzados de partículas 2D (Shape, Gradients, Noise, Collision y Sub-Emitters)
+
+Cualquier definición de `particles` en `src/engine/vfx.lua` acepta opcionalmente estos 5 módulos comerciales (100 % retrocompatibles):
+
+- **`shape`:** `{ kind = "cone" | "ring" | "circle" | "box" | "line", angle, arc, speed, radius, radialSpeed, width, height, length }`.
+- **`colorOverLifetime` y `sizeOverLifetime`:** curvas y gradientes multipunto `{ { 0.0, {1,1,1,1} }, { 0.4, {1,0.6,0.1,0.9} }, { 1.0, {0.1,0.1,0.1,0} } }`.
+- **`noise`:** turbulencia orgánica por partícula `{ strength = 45, frequency = 2.2 }` y rotación angular `angularVelocity = { -4, 4 }`.
+- **`collision`:** rebote 2D contra `floorY` o un callback `check(x, y) -> hit, nx, ny`, con `bounce`, `dampen`, `maxBounces` y `killOnBounce`.
+- **`subEmitters`:** `{ onCollision = "sparks", onDeath = "smoke" }` dispara automáticamente otro efecto al impactar o expirar (con límite de profundidad anti-recursión).
+
 

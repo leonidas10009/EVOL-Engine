@@ -148,7 +148,9 @@ function App:setToast(text, time)
 end
 
 function App:update(dt)
-  dt = dt or 0
+  local evol = require("src.engine.evol")
+  local rawDt = dt or 0
+  dt = (evol.Time and evol.Time.step) and evol.Time.step(rawDt) or math.min(math.max(0, rawDt), 0.05)
   local input = nil
   if self.interactive and not self.lightInspector then
     local mx, my = 0, 0

@@ -4039,10 +4039,12 @@ test("EVOL Studio UI: barra superior, Outliner, Inspector, Play/Pausa, SaveSyste
   }
   local st = StudioUI.new(mockApp, { open = true })
   st.saveSystem.memoryMode = true
-  expect(st.open == true and st:shouldUpdateWorld() == true, "Studio arranca en Play")
-  st.paused = true
+  expect(st.open == true and st.playState == "edit" and st:shouldUpdateWorld() == false, "Studio arranca en Modo Edición detenido")
+  st:play()
+  expect(st:shouldUpdateWorld() == true, "Play reanuda el mundo")
+  st:pause()
   expect(st:shouldUpdateWorld() == false, "en pausa detiene el mundo")
-  st.stepOnce = true
+  st:stepFrame()
   expect(st:shouldUpdateWorld() == true and st:shouldUpdateWorld() == false, "Paso avanza exactamente 1 frame")
 
   expect(st:quickSave() == true, "guardado rápido SaveSystem")
@@ -4157,11 +4159,28 @@ test("EVOL Studio Verificación Completa: todos los paneles, pestañas, Sprite E
     error("No se encontró el botón UI: " .. tostring(id))
   end
 
-  -- 1. Barra superior: Pause, Step, Play, Save, Load
-  clickBtn("btn_pause"); expect(st.paused == true, "Pause activa pausa")
+  -- 1. Modo Edición por defecto + Barra superior: Play, Pause, Step, Stop (reset), Save, Load
+  eq(st.playState, "edit", "EVOL Studio arranca en Modo Edición detenido por defecto")
+  expect(st:shouldUpdateWorld() == false, "en Modo Edición el juego no avanza")
+  clickBtn("btn_play");  expect(st.playState == "playing" and st:shouldUpdateWorld() == true, "Play inicia ejecución")
+  clickBtn("btn_pause"); expect(st.playState == "paused" and st.paused == true, "Pause congela")
   clickBtn("btn_step");  expect(st:shouldUpdateWorld() == true, "Step avanza 1 frame")
-  clickBtn("btn_play");  expect(st.paused == false, "Play reanuda")
+  clickBtn("btn_stop");  eq(st.playState, "edit", "Stop vuelve a Modo Edición")
   clickBtn("top_save");  clickBtn("top_load")
+
+  -- 1B. Manipulación directa en # Scene: seleccionar luz, mover con ratón, toggles Luces/Colliders y herramientas W/E/R
+  clickBtn("vp_lgt"); clickBtn("vp_lgt")
+  clickBtn("vp_col"); clickBtn("vp_col")
+  clickBtn("vtool_rotate"); eq(st.activeTool, "rotate")
+  clickBtn("vtool_scale");  eq(st.activeTool, "scale")
+  clickBtn("vtool_move");   eq(st.activeTool, "move")
+  -- Arrastrar sobre luz 2D en el viewport # Scene (400, 400 -> mundo 500, 600)
+  local oldLightX = mockApp.world.lights[1].x
+  st:mousepressed(400, 400, 1)
+  st:mousemoved(440, 410)
+  st:mousereleased(440, 410, 1)
+  eq(st.selectedKind, "light", "clic sobre icono de luz selecciona la Luz 2D")
+  expect(mockApp.world.lights[1].x ~= oldLightX, "arrastrar en # Scene mueve la luz seleccionada")
 
   -- 2. Hierarchy: Niveles, Luces, Enemigos, Jugador
   clickBtn("hlvl_forest"); eq(mockApp.world.levelId, "forest")

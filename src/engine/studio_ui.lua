@@ -66,12 +66,15 @@ function StudioUI.new(app, opts)
     activeProfileLab = nil,
     menuCanvas = nil,
     showMenuPreview = false,
-    paused = false,
+    playState = (opts.open == true) and "edit" or "playing", -- "edit" | "playing" | "paused"
+    paused = (opts.open == true),
     stepOnce = false,
     showTriggers = false,
+    showLightsGizmo = true,
+    showCollidersGizmo = true,
     showGrid = false,
     centerTab = opts.centerTab or "scene", -- "scene" | "game" | "shader" | "sprite"
-    rightTab = "inspector",    -- "inspector" | "assistant"
+    rightTab = "inspector",    -- "inspector" | "scenes" | "assistant"
     bottomLeftTab = "project", -- "project" | "console"
     bottomRightTab = "animator", -- "animator" | "profiler"
     projectFolder = "assets/biomes/forest/props",
@@ -84,9 +87,12 @@ function StudioUI.new(app, opts)
     activeClipIdx = 1,
     mouseX = 0,
     mouseY = 0,
-    activeTool = "move",       -- "pan" | "move" | "terrain" | "triggers"
-    selectedKind = "player",   -- "player" | "light" | "enemy" | "portal" | "prop"
+    activeTool = "move",       -- "move" | "rotate" | "scale" | "terrain" | "triggers"
+    selectedKind = "player",   -- "player" | "light" | "enemy" | "prop" | "entity"
     selectedIdx = 1,
+    selectedEntity = nil,
+    sceneDrag = nil,
+    _visScratch = {},
     folded = { levels = false, lights = false, enemies = true, props = false, audio = false, render = false },
     profiler = Profiler.new({ visible = true }),
     shaderEditor = ShaderGraphEditor.new({ active = false }),
@@ -121,12 +127,50 @@ end
 
 function StudioUI:toggle()
   self.open = not self.open
-  if not self.open then self.shaderEditor.active = false end
+  if not self.open then
+    self.shaderEditor.active = false
+    self.playState = "playing"
+    self.paused = false
+  end
   return self.open
 end
 
+function StudioUI:play()
+  self.playState = "playing"
+  self.paused = false
+  self:log("INFO", "Simulación: PLAY")
+end
+
+function StudioUI:pause()
+  if self.playState == "paused" then
+    self.playState = "playing"
+    self.paused = false
+  else
+    self.playState = "paused"
+    self.paused = true
+  end
+  self:log("INFO", self.paused and "Simulación: PAUSADA" or "Simulación: REANUDADA")
+end
+
+function StudioUI:stop()
+  self.playState = "edit"
+  self.paused = true
+  self.stepOnce = false
+  local w = self.app and self.app.world
+  if w and w.reset then w:reset() end
+  self.centerTab = "scene"
+  self:log("INFO", "Simulación: STOP (Modo Edición · Escena restaurada)")
+end
+
+function StudioUI:stepFrame()
+  self.playState = "paused"
+  self.paused = true
+  self.stepOnce = true
+end
+
 function StudioUI:shouldUpdateWorld()
-  if not self.paused then return true end
+  if not self.open then return true end
+  if self.playState == "playing" and not self.paused then return true end
   if self.stepOnce then
     self.stepOnce = false
     return true
@@ -190,6 +234,113 @@ function StudioUI:startPlacingAsset(path)
   self.centerTab = "scene"
   self:log("INFO", "Escena: haz clic en # Scene para colocar " .. (path:match("([^/\\]+)$") or path))
   return true
+end
+
+function StudioUI:_getSelectedTarget()
+  local w = self.app and self.app.world
+  if self.selectedKind == "prop" and self.placedProps[self.selectedIdx] then
+    local p = self.placedProps[self.selectedIdx]
+    return p, p.name, p.x or 0, p.y or 0, p.rotation or 0, p.scale or 1
+  elseif self.selectedKind == "entity" and self.selectedEntity then
+    local e = self.selectedEntity
+    return e, "Sprite #" .. tostring(e.id or "?"), e.x or 0, e.y or 0, e.rotation or 0, e.scale or 1
+  elseif self.selectedKind == "light" and w and w.lights and w.lights[self.selectedIdx] then
+    local l = w.lights[self.selectedIdx]
+    return l, l.name or ("Luz #" .. self.selectedIdx), l.x or 0, l.y or 0, 0, 1
+  elseif self.selectedKind == "enemy" and w and w.enemies and w.enemies[self.selectedIdx] then
+    local en = w.enemies[self.selectedIdx]
+    return en, (en.kind or "Enemigo") .. " #" .. self.selectedIdx, en.x or 0, en.y or 0, 0, 1
+  end
+  return w, "Lumen (Player)", (w and w.feetX) or 0, (w and w.feetY) or 0, 0, 1
+end
+
+function StudioUI:_setSelectedPos(wx, wy)
+  local w = self.app and self.app.world
+  if self.selectedKind == "prop" and self.placedProps[self.selectedIdx] then
+    self.placedProps[self.selectedIdx].x, self.placedProps[self.selectedIdx].y = wx, wy
+  elseif self.selectedKind == "entity" and self.selectedEntity then
+    self.selectedEntity.x, self.selectedEntity.y = wx, wy
+  elseif self.selectedKind == "light" and w and w.lights and w.lights[self.selectedIdx] then
+    w.lights[self.selectedIdx].x, w.lights[self.selectedIdx].y = wx, wy
+  elseif self.selectedKind == "enemy" and w and w.enemies and w.enemies[self.selectedIdx] then
+    w.enemies[self.selectedIdx].x, w.enemies[self.selectedIdx].y = wx, wy
+  elseif self.selectedKind == "player" and w and w.feetX then
+    w.feetX, w.feetY = wx, wy
+    if w.player then w.player.x, w.player.y = wx, wy end
+  end
+end
+
+function StudioUI:_pickSceneObject(sx, sy)
+  local w = self.app and self.app.world
+  if not (w and w.camera and w.camera.toScreen) then return false end
+  local cam = w.camera
+  local zoom = cam.zoom or 1
+
+  -- 1. Props colocados
+  for i = #self.placedProps, 1, -1 do
+    local p = self.placedProps[i]
+    local px, py = cam:toScreen(p.x, p.y)
+    local r = math.max(24, (p.image and math.max(p.image:getWidth(), p.image:getHeight()) * (p.scale or 1) * 0.45 * zoom) or 28)
+    if (sx - px) ^ 2 + (sy - py) ^ 2 <= r * r then
+      self.selectedKind, self.selectedIdx, self.selectedEntity = "prop", i, nil
+      return true
+    end
+  end
+
+  -- 2. Luces 2D (si están visibles en el editor)
+  if self.showLightsGizmo and w.lights then
+    for i, l in ipairs(w.lights) do
+      local lx, ly = cam:toScreen(l.x or 0, l.y or 0)
+      if (sx - lx) ^ 2 + (sy - ly) ^ 2 <= 16 * 16 then
+        self.selectedKind, self.selectedIdx, self.selectedEntity = "light", i, nil
+        return true
+      end
+    end
+  end
+
+  -- 3. Enemigos
+  if w.enemies then
+    for i, en in ipairs(w.enemies) do
+      if not en.dead then
+        local ex, ey = cam:toScreen(en.x or 0, en.y or 0)
+        if (sx - ex) ^ 2 + (sy - ey) ^ 2 <= 24 * 24 then
+          self.selectedKind, self.selectedIdx, self.selectedEntity = "enemy", i, nil
+          return true
+        end
+      end
+    end
+  end
+
+  -- 4. Jugador
+  if w.feetX and w.feetY then
+    local px, py = cam:toScreen(w.feetX, w.feetY - 16)
+    if (sx - px) ^ 2 + (sy - py) ^ 2 <= 26 * 26 then
+      self.selectedKind, self.selectedIdx, self.selectedEntity = "player", 1, nil
+      return true
+    end
+  end
+
+  -- 5. Cualquier sprite/entidad visible de la escena (w.scene)
+  if w.scene and w.scene.collectVisible and cam.getBounds then
+    local vis = w.scene:collectVisible(cam:getBounds(), self._visScratch)
+    local best, bestD2 = nil, 42 * 42
+    for i = 1, #vis do
+      local e = vis[i]
+      if (e.layer or 1) >= 1 then
+        local ex, ey = cam:toScreen(e.x or 0, e.y or 0)
+        local d2 = (sx - ex) ^ 2 + (sy - ey) ^ 2
+        local hitR = math.max(22, math.min(56, (e.boundRadius or 28) * 0.65 * zoom))
+        if d2 <= hitR * hitR and d2 < bestD2 then
+          best, bestD2 = e, d2
+        end
+      end
+    end
+    if best then
+      self.selectedKind, self.selectedIdx, self.selectedEntity = "entity", best.id or 1, best
+      return true
+    end
+  end
+  return false
 end
 
 function StudioUI:placePropAtScreen(sx, sy)
@@ -277,6 +428,11 @@ local function drawPauseIcon(g, cx, cy, col)
   g.setColor(col)
   g.rectangle("fill", cx - 4, cy - 5, 3, 10)
   g.rectangle("fill", cx + 1, cy - 5, 3, 10)
+end
+
+local function drawStopIcon(g, cx, cy, col)
+  g.setColor(col)
+  g.rectangle("fill", cx - 4, cy - 4, 9, 9, 1, 1)
 end
 
 local function drawStepIcon(g, cx, cy, col)
@@ -450,7 +606,7 @@ function StudioUI:draw(stats)
         zoom = w.camera.zoom or 1
       end
       g.setColor(1, 1, 1, 1)
-      g.draw(prop.image, sx, sy, 0, prop.scale * zoom, prop.scale * zoom, prop.pivotX, prop.pivotY)
+      g.draw(prop.image, sx, sy, prop.rotation or 0, prop.scale * zoom, prop.scale * zoom, prop.pivotX, prop.pivotY)
       if self.centerTab == "scene" and self.selectedKind == "prop" and self.selectedIdx == i then
         local pw = prop.image:getWidth() * prop.scale * zoom
         local ph = prop.image:getHeight() * prop.scale * zoom
@@ -471,6 +627,99 @@ function StudioUI:draw(stats)
     g.setScissor()
   end
 
+  -- === OVERLAYS DE EDITOR EN # SCENE: LUCES 2D, COLLIDERS Y GIZMOS INTERACTIVOS (MOVER/ROTAR/ESCALAR) ===
+  if self.centerTab == "scene" and not self.activeProfileLab and w and w.camera and w.camera.toScreen then
+    local cam = w.camera
+    local zoom = cam.zoom or 1
+    g.setScissor(vpX, vpY + TAB_H, vpW, vpH - TAB_H)
+
+    -- Capa Colliders 2D (sprites sólidos + jugador + enemigos)
+    if self.showCollidersGizmo then
+      g.setLineWidth(1.2)
+      if w.scene and w.scene.collectVisible and cam.getBounds then
+        local vis = w.scene:collectVisible(cam:getBounds(), self._visScratch)
+        for i = 1, #vis do
+          local e = vis[i]
+          if e.solid and (e.collisionRadius or 0) > 0 then
+            local cx, cy = cam:toScreen(e.x, e.y + (e.collisionOffsetY or 0))
+            local r = e.collisionRadius * zoom
+            g.setColor(C.green[1], C.green[2], C.green[3], 0.14)
+            g.circle("fill", cx, cy, r)
+            g.setColor(C.green[1], C.green[2], C.green[3], 0.75)
+            g.circle("line", cx, cy, r)
+          end
+        end
+      end
+      if w.feetX and w.feetY then
+        local px, py = cam:toScreen(w.feetX, w.feetY)
+        g.setColor(C.cyan); g.circle("line", px, py, 16 * zoom)
+      end
+      for _, en in ipairs(w.enemies or {}) do
+        if not en.dead then
+          local ex, ey = cam:toScreen(en.x, en.y)
+          g.setColor(C.red); g.circle("line", ex, ey, (en.radius or 18) * zoom)
+        end
+      end
+    end
+
+    -- Capa Luces 2D (iconos clicables + radio de la luz seleccionada)
+    if self.showLightsGizmo and w.lights then
+      for i, l in ipairs(w.lights) do
+        local lx, ly = cam:toScreen(l.x or 0, l.y or 0)
+        local isSelL = (self.selectedKind == "light" and self.selectedIdx == i)
+        if isSelL then
+          g.setColor(C.amber[1], C.amber[2], C.amber[3], 0.10)
+          g.circle("fill", lx, ly, (l.radius or 200) * zoom)
+          g.setColor(C.amber[1], C.amber[2], C.amber[3], 0.70)
+          g.setLineWidth(1.2)
+          g.circle("line", lx, ly, (l.radius or 200) * zoom)
+        end
+        g.setColor(0.08, 0.09, 0.12, 0.85)
+        g.circle("fill", lx, ly, isSelL and 9 or 6)
+        g.setColor(isSelL and C.accent or C.amber)
+        g.setLineWidth(1.5)
+        g.circle("line", lx, ly, isSelL and 9 or 6)
+        g.circle("fill", lx, ly, 2.5)
+      end
+    end
+
+    -- Gizmo de Transformación (Mover / Rotar / Escalar) sobre el objeto seleccionado
+    local _, selName, sxW, syW, selRot, selSc = self:_getSelectedTarget()
+    if sxW and syW then
+      local gx, gy = cam:toScreen(sxW, syW)
+      g.setLineWidth(2)
+      if self.activeTool == "rotate" then
+        g.setColor(C.blue)
+        g.circle("line", gx, gy, 34)
+        local ax, ay = gx + math.cos(selRot) * 34, gy + math.sin(selRot) * 34
+        g.line(gx, gy, ax, ay)
+        g.circle("fill", ax, ay, 5)
+      elseif self.activeTool == "scale" then
+        g.setColor(C.amber)
+        g.rectangle("line", gx - 22, gy - 22, 44, 44)
+        g.rectangle("fill", gx + 18, gy + 18, 8, 8)
+      else
+        -- Eje X rojo + Eje Y verde (estilo Unity/Godot)
+        g.setColor(C.red)
+        g.line(gx, gy, gx + 42, gy)
+        g.polygon("fill", gx + 42, gy - 4, gx + 42, gy + 4, gx + 50, gy)
+        g.setColor(C.green)
+        g.line(gx, gy, gx, gy - 42)
+        g.polygon("fill", gx - 4, gy - 42, gx + 4, gy - 42, gx, gy - 50)
+        g.setColor(C.amber)
+        g.rectangle("fill", gx - 4, gy - 4, 8, 8)
+      end
+      g.setFont(self.fontSmall)
+      g.setColor(0.08, 0.09, 0.12, 0.88)
+      g.rectangle("fill", gx - 40, gy + 14, 110, 16, 3, 3)
+      g.setColor(C.amber)
+      g.print(selName:sub(1, 16), gx - 36, gy + 16)
+      g.setFont(self.fontBody)
+    end
+
+    g.setScissor()
+  end
+
   -- === 1. BARRA SUPERIOR (34 px) ===
   g.setColor(C.bar)
   g.rectangle("fill", 0, 0, W, TOP_H)
@@ -486,22 +735,31 @@ function StudioUI:draw(stats)
   g.print("EVOL Studio", 36, 9)
   g.setFont(self.fontBody)
 
-  -- Controles centrales Play / Pausa / Paso (estilo Unity/UE5)
-  local cx = math.floor(W * 0.5) - 52
-  self:_addBtn("btn_play", cx, 5, 32, 24, function() self.paused = false end)
-  g.setColor((not self.paused) and C.rowSel or C.header)
+  -- Controles centrales Play / Pausa / Stop / Paso (estilo Unity/UE5)
+  local cx = math.floor(W * 0.5) - 70
+  local isPlaying = (self.playState == "playing")
+  local isPaused  = (self.playState == "paused")
+  local isEdit    = (self.playState == "edit")
+
+  self:_addBtn("btn_play", cx, 5, 32, 24, function() self:play() end)
+  g.setColor(isPlaying and C.rowSel or C.header)
   g.rectangle("fill", cx, 5, 32, 24, 3, 3)
-  drawPlayIcon(g, cx + 16, 17, (not self.paused) and C.green or C.text)
+  drawPlayIcon(g, cx + 16, 17, isPlaying and C.green or C.text)
 
-  self:_addBtn("btn_pause", cx + 36, 5, 32, 24, function() self.paused = not self.paused end)
-  g.setColor(self.paused and C.rowSel or C.header)
+  self:_addBtn("btn_pause", cx + 36, 5, 32, 24, function() self:pause() end)
+  g.setColor(isPaused and C.rowSel or C.header)
   g.rectangle("fill", cx + 36, 5, 32, 24, 3, 3)
-  drawPauseIcon(g, cx + 52, 17, self.paused and C.amber or C.text)
+  drawPauseIcon(g, cx + 52, 17, isPaused and C.amber or C.text)
 
-  self:_addBtn("btn_step", cx + 72, 5, 32, 24, function() self.paused = true; self.stepOnce = true end)
-  g.setColor(C.header)
+  self:_addBtn("btn_stop", cx + 72, 5, 32, 24, function() self:stop() end)
+  g.setColor(isEdit and C.rowSel or C.header)
   g.rectangle("fill", cx + 72, 5, 32, 24, 3, 3)
-  drawStepIcon(g, cx + 88, 17, C.text)
+  drawStopIcon(g, cx + 88, 17, isEdit and C.red or C.text)
+
+  self:_addBtn("btn_step", cx + 108, 5, 32, 24, function() self:stepFrame() end)
+  g.setColor(C.header)
+  g.rectangle("fill", cx + 108, 5, 32, 24, 3, 3)
+  drawStepIcon(g, cx + 124, 17, C.text)
 
   -- Acciones rápidas derecha de la barra superior
   drawChip(self, g, "top_prof",  W - 320, 5, 72, 24, "Perfiles", self.showProfilesModal, function() self.showProfilesModal = not self.showProfilesModal end, C.blue)
@@ -517,34 +775,37 @@ function StudioUI:draw(stats)
   drawTab(self, g, "ctab_shader", vpX + 140, vpY, 98,  "Shader Graph",  self.centerTab == "shader", function() self.centerTab = "shader" end)
   drawTab(self, g, "ctab_sprite", vpX + 238, vpY, 98,  "Sprite Editor", self.centerTab == "sprite", function() self.centerTab = "sprite"; self:_ensureSpriteEditor() end)
 
-  -- Controles contextuales del viewport (derecha de las pestañas)
-  local vx = vpX + vpW - 280
+  -- Controles contextuales del viewport (Gizmos de visibilidad + modos de render)
+  local vx = vpX + vpW - 392
   if self.activeProfileLab then
-    drawChip(self, g, "vp_back_main", vx - 102, vpY + 3, 98, 18, "Volver Escena", false, function() self:closeProfilePreview() end, C.amber)
+    drawChip(self, g, "vp_back_main", vx - 88, vpY + 3, 84, 18, "Volver", false, function() self:closeProfilePreview() end, C.amber)
   end
-  drawChip(self, g, "vp_grid", vx,       vpY + 3, 44, 18, "Grid",     self.showGrid,     function() self.showGrid = not self.showGrid end)
-  drawChip(self, g, "vp_trig", vx + 48,  vpY + 3, 62, 18, "Triggers", self.showTriggers, function() self.showTriggers = not self.showTriggers end)
-  drawChip(self, g, "vp_f2",   vx + 114, vpY + 3, 62, 18, "G-Buffer", app and (app.view or 0) > 0, function() if app then app:keypressed("f2") end end)
-  drawChip(self, g, "vp_gi",   vx + 180, vpY + 3, 42, 18, "GI",       app and app.renderer and app.renderer.radiance ~= nil, function() if app then app:keypressed("f7") end end)
+  drawChip(self, g, "vp_lgt",  vx,       vpY + 3, 46, 18, "Luces",     self.showLightsGizmo,    function() self.showLightsGizmo = not self.showLightsGizmo end, C.amber)
+  drawChip(self, g, "vp_col",  vx + 50,  vpY + 3, 60, 18, "Colliders", self.showCollidersGizmo, function() self.showCollidersGizmo = not self.showCollidersGizmo end, C.green)
+  drawChip(self, g, "vp_grid", vx + 114, vpY + 3, 38, 18, "Grid",      self.showGrid,           function() self.showGrid = not self.showGrid end)
+  drawChip(self, g, "vp_trig", vx + 156, vpY + 3, 58, 18, "Triggers",  self.showTriggers,       function() self.showTriggers = not self.showTriggers end, C.cyan)
+  drawChip(self, g, "vp_f2",   vx + 218, vpY + 3, 60, 18, "G-Buffer",  app and (app.view or 0) > 0, function() if app then app:keypressed("f2") end end)
+  drawChip(self, g, "vp_gi",   vx + 282, vpY + 3, 36, 18, "GI",        app and app.renderer and app.renderer.radiance ~= nil, function() if app then app:keypressed("f7") end end)
   local terrOn = w and w.terrainPainter and w.terrainPainter.active
-  drawChip(self, g, "vp_f8",   vx + 226, vpY + 3, 50, 18, "F8",       terrOn, function() if w and w.terrainPainter then w.terrainPainter:keypressed("f8") end end)
+  drawChip(self, g, "vp_f8",   vx + 322, vpY + 3, 64, 18, "Terreno",   terrOn, function() if w and w.terrainPainter then w.terrainPainter:keypressed("f8") end end)
 
-  -- Barra vertical flotante de herramientas dentro de Scene View (exacto a Unity/Blender)
+  -- Barra vertical flotante de herramientas dentro de Scene View (Mover W, Rotar E, Escalar R, Terreno F8, Shader)
   if self.centerTab == "scene" then
     local tx, ty = vpX + 10, vpY + TAB_H + 10
-    g.setColor(0.10, 0.11, 0.14, 0.90)
-    g.rectangle("fill", tx, ty, 30, 114, 4, 4)
+    g.setColor(0.10, 0.11, 0.14, 0.92)
+    g.rectangle("fill", tx, ty, 30, 142, 4, 4)
     g.setColor(C.border)
-    g.rectangle("line", tx, ty, 30, 114, 4, 4)
+    g.rectangle("line", tx, ty, 30, 142, 4, 4)
     local tools = {
-      { id = "move",     label = "+",  fn = function() self.activeTool = "move" end },
-      { id = "terrain",  label = "F8", fn = function() self.activeTool = "terrain"; if w and w.terrainPainter then w.terrainPainter:keypressed("f8") end end },
-      { id = "triggers", label = "TZ", fn = function() self.activeTool = "triggers"; self.showTriggers = not self.showTriggers end },
-      { id = "shader",   label = "SG", fn = function() self.centerTab = "shader" end },
+      { id = "move",    label = "W",  fn = function() self.activeTool = "move" end },
+      { id = "rotate",  label = "E",  fn = function() self.activeTool = "rotate" end },
+      { id = "scale",   label = "R",  fn = function() self.activeTool = "scale" end },
+      { id = "terrain", label = "F8", fn = function() self.activeTool = "terrain"; if w and w.terrainPainter then w.terrainPainter:keypressed("f8") end end },
+      { id = "shader",  label = "SG", fn = function() self.centerTab = "shader" end },
     }
     for i, tl in ipairs(tools) do
       local by = ty + 4 + (i - 1) * 27
-      local isOn = (self.activeTool == tl.id) or (tl.id == "terrain" and terrOn) or (tl.id == "triggers" and self.showTriggers)
+      local isOn = (self.activeTool == tl.id) or (tl.id == "terrain" and terrOn)
       self:_addBtn("vtool_" .. tl.id, tx + 3, by, 24, 24, tl.fn)
       g.setColor(isOn and C.rowSel or C.header)
       g.rectangle("fill", tx + 3, by, 24, 24, 3, 3)
@@ -850,20 +1111,7 @@ function StudioUI:draw(stats)
     end, C.amber)
   else
   -- Cabecera de objeto seleccionado
-  local selTitle, selX, selY, selObj = "Lumen (Player)", (w and w.feetX) or 0, (w and w.feetY) or 0, nil
-  if self.selectedKind == "light" and lights[self.selectedIdx] then
-    selObj = lights[self.selectedIdx]
-    selTitle = selObj.name or ("Luz #" .. self.selectedIdx)
-    selX, selY = selObj.x or 0, selObj.y or 0
-  elseif self.selectedKind == "enemy" and enemies[self.selectedIdx] then
-    selObj = enemies[self.selectedIdx]
-    selTitle = (selObj.kind or "Enemigo") .. " #" .. self.selectedIdx
-    selX, selY = selObj.x or 0, selObj.y or 0
-  elseif self.selectedKind == "prop" and self.placedProps[self.selectedIdx] then
-    selObj = self.placedProps[self.selectedIdx]
-    selTitle = selObj.name
-    selX, selY = selObj.x or 0, selObj.y or 0
-  end
+  local selObj, selTitle, selX, selY, selRot, selSc = self:_getSelectedTarget()
 
   g.setColor(C.inputBg)
   g.rectangle("fill", rx + 10, iy, RIGHT_W - 20, 24, 3, 3)
@@ -875,7 +1123,7 @@ function StudioUI:draw(stats)
   g.setFont(self.fontBody)
   iy = iy + 32
 
-  -- Sección Transform (X rojo, Y verde)
+  -- Sección Transform (X rojo, Y verde, Rotación ° y Escala editables)
   sectionHeader("sec_tr", "Transform", false, function() end)
   g.setColor(C.red);   g.print("X", rx + 14, iy + 3)
   g.setColor(C.inputBg); g.rectangle("fill", rx + 28, iy, 88, 20, 2, 2)
@@ -883,7 +1131,20 @@ function StudioUI:draw(stats)
   g.setColor(C.green); g.print("Y", rx + 130, iy + 3)
   g.setColor(C.inputBg); g.rectangle("fill", rx + 144, iy, 88, 20, 2, 2)
   g.setColor(C.text);  g.print(string.format("%.1f", selY), rx + 150, iy + 3)
-  iy = iy + 28
+  iy = iy + 24
+
+  if (self.selectedKind == "entity" or self.selectedKind == "prop") and selObj then
+    local deg = math.floor(math.deg(selRot or 0) + 0.5)
+    g.setColor(C.blue); g.print(string.format("Rot: %d°", deg), rx + 12, iy + 3)
+    drawChip(self, g, "tr_rm", rx + RIGHT_W - 110, iy, 30, 20, "-15", false, function() selObj.rotation = (selObj.rotation or 0) - math.rad(15) end)
+    drawChip(self, g, "tr_r0", rx + RIGHT_W - 76,  iy, 28, 20, "0°",  false, function() selObj.rotation = 0 end)
+    drawChip(self, g, "tr_rp", rx + RIGHT_W - 44,  iy, 32, 20, "+15", false, function() selObj.rotation = (selObj.rotation or 0) + math.rad(15) end)
+    iy = iy + 24
+    g.setColor(C.amber); g.print(string.format("Escala: %.2f", selSc or 1), rx + 12, iy + 3)
+    drawChip(self, g, "tr_sm", rx + RIGHT_W - 76, iy, 28, 20, "-", false, function() selObj.scale = math.max(0.2, (selObj.scale or 1) - 0.15) end)
+    drawChip(self, g, "tr_sp", rx + RIGHT_W - 44, iy, 32, 20, "+", false, function() selObj.scale = math.min(3.5, (selObj.scale or 1) + 0.15) end)
+    iy = iy + 26
+  end
 
   -- Propiedades específicas de la Luz seleccionada
   if self.selectedKind == "light" and selObj then
@@ -1169,7 +1430,7 @@ function StudioUI:draw(stats)
   g.print(string.format("EVOL Studio IDE · Nivel: %s · Pos: (%.0f, %.0f) · %.0f FPS (%.1f ms) · DrawCalls: %d · %s",
     (w and w.levelId) or "demo", (w and w.feetX) or 0, (w and w.feetY) or 0,
     (app and app.fpsSmooth) or 0, (app and app.msSmooth) or 0, (stats and stats.drawCalls) or 0,
-    self.paused and "PAUSADO" or "PLAY"), 10, H - STAT_H + 5)
+    self.playState == "edit" and "MODO EDICIÓN" or (self.playState == "paused" and "PAUSADO" or "PLAY")), 10, H - STAT_H + 5)
   -- === 7. VENTANA MODAL: GALERÍA VISUAL DE PERFILES DE VISTA 2D Y ESCENARIOS ===
   if self.showProfilesModal then
     g.setColor(0.03, 0.04, 0.06, 0.78)
@@ -1329,6 +1590,23 @@ function StudioUI:mousepressed(x, y, button)
     end
   end
   if self.showProfilesModal then return true end
+  if self.open and self.centerTab == "scene" and self.sceneDrag then
+    local d = self.sceneDrag
+    local w = self.app and self.app.world
+    local cam = w and w.camera
+    if d.tool == "rotate" and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
+      local cx, cy = d.origX, d.origY
+      if cam and cam.toScreen then cx, cy = cam:toScreen(d.origX, d.origY) end
+      d.obj.rotation = math.atan2(y - cy, x - cx)
+    elseif d.tool == "scale" and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
+      d.obj.scale = math.max(0.2, math.min(3.5, d.origScale + (x - d.startMouseX) * 0.008))
+    else
+      local wx, wy = x, y
+      if cam and cam.toWorld then wx, wy = cam:toWorld(x, y) end
+      self:_setSelectedPos(d.origX + (wx - d.startWorldX), d.origY + (wy - d.startWorldY))
+    end
+    return true
+  end
   if self.open and self.centerTab == "shader" and self.shaderEditor then
     return self.shaderEditor:mousepressed(x - LEFT_W, y - (TOP_H + TAB_H), button)
   elseif self.open and self.centerTab == "sprite" and self.spriteEditor then
@@ -1336,11 +1614,32 @@ function StudioUI:mousepressed(x, y, button)
     if x > LEFT_W and x < W - RIGHT_W and y > TOP_H + TAB_H and y < H - BOT_H - STAT_H then
       return self.spriteEditor:mousepressed(x - LEFT_W, y - (TOP_H + TAB_H), button)
     end
-  elseif self.open and self.centerTab == "scene" and self.placeAsset and button == 1 then
+  elseif self.open and self.centerTab == "scene" and button == 1 then
     local W, H = (evol and evol.graphics) and evol.graphics.getDimensions() or 1280, 720
     if x > LEFT_W and x < W - RIGHT_W and y > TOP_H + TAB_H and y < H - BOT_H - STAT_H then
-      self:placePropAtScreen(x, y)
-      return true
+      if self.placeAsset then
+        self:placePropAtScreen(x, y)
+        return true
+      end
+      if self.activeTool ~= "terrain" and not self.activeProfileLab then
+        local w = self.app and self.app.world
+        local cam = w and w.camera
+        if self:_pickSceneObject(x, y) or self.selectedKind then
+          local obj, _, ox, oy, orot, osc = self:_getSelectedTarget()
+          local wx, wy = x, y
+          if cam and cam.toWorld then wx, wy = cam:toWorld(x, y) end
+          self.sceneDrag = {
+            tool = self.activeTool,
+            obj = obj,
+            startMouseX = x, startMouseY = y,
+            startWorldX = wx, startWorldY = wy,
+            origX = ox, origY = oy,
+            origRot = orot or 0,
+            origScale = osc or 1,
+          }
+          return true
+        end
+      end
     end
   end
   if self.open then
@@ -1365,6 +1664,23 @@ function StudioUI:mousemoved(x, y)
       break
     end
   end
+  if self.open and self.centerTab == "scene" and self.sceneDrag then
+    local d = self.sceneDrag
+    local w = self.app and self.app.world
+    local cam = w and w.camera
+    if d.tool == "rotate" and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
+      local cx, cy = d.origX, d.origY
+      if cam and cam.toScreen then cx, cy = cam:toScreen(d.origX, d.origY) end
+      d.obj.rotation = math.atan2(y - cy, x - cx)
+    elseif d.tool == "scale" and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
+      d.obj.scale = math.max(0.2, math.min(3.5, d.origScale + (x - d.startMouseX) * 0.008))
+    else
+      local wx, wy = x, y
+      if cam and cam.toWorld then wx, wy = cam:toWorld(x, y) end
+      self:_setSelectedPos(d.origX + (wx - d.startWorldX), d.origY + (wy - d.startWorldY))
+    end
+    return true
+  end
   if self.open and self.centerTab == "shader" and self.shaderEditor then
     return self.shaderEditor:mousemoved(x - LEFT_W, y - (TOP_H + TAB_H))
   elseif self.open and self.centerTab == "sprite" and self.spriteEditor then
@@ -1374,8 +1690,26 @@ function StudioUI:mousemoved(x, y)
 end
 
 function StudioUI:mousereleased(x, y, button)
+  self.sceneDrag = nil
   if self.showMenuPreview and self.menuCanvas then
     return self.menuCanvas:mousereleased(x, y, button)
+  end
+  if self.open and self.centerTab == "scene" and self.sceneDrag then
+    local d = self.sceneDrag
+    local w = self.app and self.app.world
+    local cam = w and w.camera
+    if d.tool == "rotate" and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
+      local cx, cy = d.origX, d.origY
+      if cam and cam.toScreen then cx, cy = cam:toScreen(d.origX, d.origY) end
+      d.obj.rotation = math.atan2(y - cy, x - cx)
+    elseif d.tool == "scale" and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
+      d.obj.scale = math.max(0.2, math.min(3.5, d.origScale + (x - d.startMouseX) * 0.008))
+    else
+      local wx, wy = x, y
+      if cam and cam.toWorld then wx, wy = cam:toWorld(x, y) end
+      self:_setSelectedPos(d.origX + (wx - d.startWorldX), d.origY + (wy - d.startWorldY))
+    end
+    return true
   end
   if self.open and self.centerTab == "shader" and self.shaderEditor then
     return self.shaderEditor:mousereleased(x - LEFT_W, y - (TOP_H + TAB_H), button)
@@ -1404,6 +1738,11 @@ function StudioUI:keypressed(key)
   if key == "f10" then
     self:toggle()
     return true
+  elseif self.open and self.centerTab == "scene" and self.playState == "edit" then
+    if key == "w" then self.activeTool = "move"; return true
+    elseif key == "e" then self.activeTool = "rotate"; return true
+    elseif key == "r" then self.activeTool = "scale"; return true
+    end
   end
   return false
 end

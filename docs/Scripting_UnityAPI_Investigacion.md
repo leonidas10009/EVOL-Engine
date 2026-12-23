@@ -1,8 +1,8 @@
-# Investigación y Especificación: Sistema de Scripting C# → Lua (Estilo Unity) para EVOL Engine
+# EVOL Scripting API: Sistema de Scripting C# → Lua
 
-> **Estado:** Documento de investigación y diseño arquitectónico  
+> **Estado:** Implementado (Fases 1, 2 y 3 operativas)  
 > **Motor destino:** EVOL Engine (LÖVE 11.5 + LuaJIT 2.1 + OpenGL 3.3)  
-> **Referencia de API:** Unity 6 Scripting API (`UnityEngine` 2D / Core)
+> **Namespace C#:** `EvolEngine` (`sdk/csharp/EvolEngine.Stubs`)
 
 ---
 
@@ -56,9 +56,9 @@ Se evaluaron las cuatro alternativas reales de la industria para integrar C# con
 
 ---
 
-## 3. Especificación de la API Estilo Unity 6 para EVOL Engine
+## 3. Especificación de la EVOL Scripting API (2D)
 
-A continuación se documenta el diseño de cada módulo siguiendo la **API oficial de Unity 6**, adaptado a un motor 2D cenital / top-down y plataformas en LÖVE 11.5.
+A continuación se documenta el diseño de cada módulo de la **EVOL Scripting API**, diseñada para programación 2D cenital / top-down y plataformas en EVOL Engine.
 
 ### 3.1 Convención de Coordenadas 2D (Nota Crítica)
 

@@ -1,6 +1,6 @@
 # Ejemplos de Código — EVOL Engine (C# y Lua)
 
-Colección de ejemplos listos para copiar y usar con la fachada oficial **`evol.*`**, la API estilo **Unity 6** (`src/engine/unity_api/`) y los subsistemas avanzados del motor (Terreno PBR, Agua con puentes, `TriggerZone`, Atmósfera y UI Toolkit).
+Colección de ejemplos listos para copiar y usar con la fachada oficial **`evol.*`**, la **EVOL Scripting API** (`src/engine/unity_api/`) y los subsistemas avanzados del motor (Terreno PBR, Agua con puentes, `TriggerZone`, Atmósfera y UI Toolkit).
 
 ---
 
@@ -36,7 +36,7 @@ end
 
 ---
 
-## 2. Controlador de Jugador 2D en C# (Estilo Unity)
+## 2. Controlador de Jugador 2D en C# (EVOL API)
 
 Guárdalo en `scripts_cs/PlayerController.cs` (con autocompletado gracias a `sdk/csharp/EvolEngine.Stubs`) y transpílalo con:
 

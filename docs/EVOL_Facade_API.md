@@ -49,7 +49,7 @@ Asignar cualquiera de estos callbacks sobre `evol` los enlaza automáticamente c
 - `evol.wheelmoved(dx, dy)`
 - `evol.textinput(text)` / `evol.focus(focused)` / `evol.quit()`
 
-### 2.3 API de Gameplay Estilo Unity (Acceso Directo)
+### 2.3 EVOL Scripting API (Acceso Directo)
 
 La fachada `evol` expone de forma perezosa (*lazy-load*) toda la API de gameplay de [`src/engine/unity_api/`](Scripting_UnityAPI_Investigacion.md):
 

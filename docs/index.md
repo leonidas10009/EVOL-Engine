@@ -1,6 +1,6 @@
 # EVOL Engine
 
-**Motor de videojuegos 2D** con iluminación diferida PBR estilo HD-2D, terreno PBR de 6 capas con editor en vivo, atmósfera volumétrica, scripting **C# → Lua estilo Unity 6** con Hot-Reload, IA local (ONNX Runtime) y servidor **MCP** integrado.
+**Motor de videojuegos 2D** con iluminación diferida PBR estilo HD-2D, terreno PBR de 6 capas con editor en vivo, atmósfera volumétrica, scripting **C# → Lua (EVOL API)** con Hot-Reload, IA local (ONNX Runtime) y servidor **MCP** integrado.
 
 ---
 
@@ -14,7 +14,7 @@ cd EVOL-Engine
 # Demo técnica RPG cenital «The Last Lantern» (4 niveles, PBR, Terreno 6 capas, UI Toolkit)
 .\scripts\ejecutar.ps1 --ruins
 
-# Transpilar scripts C# estilo Unity a Lua
+# Transpilar scripts C# de EVOL a Lua
 python tools\cs2lua\cs2lua.py scripts_cs -o scripts_gen --watch
 
 # Ejecutar la suite de pruebas automatizadas
@@ -28,7 +28,7 @@ python tools\cs2lua\cs2lua.py scripts_cs -o scripts_gen --watch
 | Sección | Contenido |
 | :--- | :--- |
 | **[Fachada `evol.*`](EVOL_Facade_API.md)** | API oficial del runtime (`evol.graphics`, `evol.physics`, `evol.audio`, callbacks y accesos directos). |
-| **[Scripting C# → Lua (Unity 6)](Scripting_UnityAPI_Investigacion.md)** | `Mathf`, `Vector2`, `Time`, `MonoBehaviour`, `Coroutines`, `HotReload`, stubs C# y transpilador `cs2lua`. |
+| **[EVOL Scripting API (C# → Lua)](Scripting_UnityAPI_Investigacion.md)** | `Mathf`, `Vector2`, `Time`, `MonoBehaviour`, `Coroutines`, `HotReload`, stubs C# y transpilador `cs2lua`. |
 | **[Ejemplos de Código (C# y Lua)](Ejemplos_Codigo.md)** | Recetario práctico listo para copiar: jugador, enemigo IA, `TriggerZone`, agua con puentes, terreno PBR y `HotReload`. |
 | **[Motor Gráfico PBR](Integracion_MotorGfx.md)** | G-Buffer HDR, Cook-Torrance GGX, JFA→SDF/DFAO, Radiance Cascades GI, AgX Filmic y Terreno PBR de 6 capas. |
 | **[Sistemas 2D y Física](Physics.md)** | Box2D, colliders automáticos por canal alfa, animación por estados, `TriggerZone`, agua y clima orgánico. |

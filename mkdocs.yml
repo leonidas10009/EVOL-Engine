@@ -1,5 +1,5 @@
 site_name: EVOL Engine
-site_description: Documentación oficial de EVOL Engine — Motor 2D con iluminación diferida PBR, terreno de 6 capas, scripting C# → Lua estilo Unity y MCP local.
+site_description: Documentación oficial de EVOL Engine — Motor 2D con iluminación diferida PBR, terreno de 6 capas, scripting C# → Lua y MCP local.
 site_url: https://leonidas10009.github.io/EVOL-Engine/
 repo_url: https://github.com/leonidas10009/EVOL-Engine
 repo_name: leonidas10009/EVOL-Engine
@@ -54,9 +54,9 @@ nav:
   - Inicio: index.md
   - API y Scripting:
       - Fachada del Runtime (evol.*): EVOL_Facade_API.md
-      - Scripting C# → Lua (Estilo Unity 6): Scripting_UnityAPI_Investigacion.md
+      - EVOL Scripting API (C# → Lua): Scripting_UnityAPI_Investigacion.md
       - Ejemplos de Código (C# y Lua): Ejemplos_Codigo.md
-      - Comparativa Unity y Hoja de Ruta: COMPARATIVA_UNITY_Y_HOJA_DE_RUTA.md
+      - Comparativa y Hoja de Ruta: COMPARATIVA_UNITY_Y_HOJA_DE_RUTA.md
   - Gráficos e Iluminación:
       - Integración del Motor Gráfico PBR: Integracion_MotorGfx.md
       - Iluminación Diferida 2D: Lighting.md

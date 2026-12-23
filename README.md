@@ -2,7 +2,7 @@
 
 La identidad de guardado de LÖVE sigue siendo `lumen2d` para conservar los ajustes y las capturas existentes. Las rutas históricas y los identificadores MCP se mantienen por compatibilidad.
 
-**Repositorio:** [github.com/leonidas10009/EVOL-Engine](https://github.com/leonidas10009/EVOL-Engine) — clónalo con `git clone https://github.com/leonidas10009/EVOL-Engine.git`. Documentación clave: [Fachada del Runtime `evol`](docs/EVOL_Facade_API.md) · [Scripting C# → Lua (Estilo Unity 6)](docs/Scripting_UnityAPI_Investigacion.md) · [Perfiles de vista 2D](docs/ViewProfiles.md).
+**Repositorio:** [github.com/leonidas10009/EVOL-Engine](https://github.com/leonidas10009/EVOL-Engine) — clónalo con `git clone https://github.com/leonidas10009/EVOL-Engine.git`. Documentación clave: [Portal Web](https://leonidas10009.github.io/EVOL-Engine/) · [Fachada del Runtime `evol`](docs/EVOL_Facade_API.md) · [EVOL Scripting API (C# → Lua)](docs/Scripting_UnityAPI_Investigacion.md) · [Ejemplos de Código](docs/Ejemplos_Codigo.md) · [Perfiles de vista 2D](docs/ViewProfiles.md).
 
 Motor 2D sobre **LÖVE 11.5** (LuaJIT + OpenGL) para Windows x64. Incluye:
 

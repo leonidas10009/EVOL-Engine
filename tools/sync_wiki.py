@@ -20,9 +20,9 @@ DOCS = ROOT / "docs"
 SECTIONS = [
     ("API y Scripting", [
         ("Fachada del Runtime (`evol.*`)", "EVOL_Facade_API"),
-        ("Scripting C# → Lua (Estilo Unity 6)", "Scripting_UnityAPI_Investigacion"),
+        ("EVOL Scripting API (C# → Lua)", "Scripting_UnityAPI_Investigacion"),
         ("Ejemplos de Código (C# y Lua)", "Ejemplos_Codigo"),
-        ("Comparativa Unity y Hoja de Ruta", "COMPARATIVA_UNITY_Y_HOJA_DE_RUTA"),
+        ("Comparativa y Hoja de Ruta", "COMPARATIVA_UNITY_Y_HOJA_DE_RUTA"),
     ]),
     ("Gráficos e Iluminación", [
         ("Integración del Motor Gráfico PBR", "Integracion_MotorGfx"),

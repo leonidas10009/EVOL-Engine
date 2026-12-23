@@ -281,7 +281,8 @@ function App:draw()
   end
   if self.depthPivots then self.renderer:drawDepthPivots(self.world.camera, self.world.player) end
   if self.world.drawOverlay and self.view == 0 and not self.lightInspector then
-    self.world:drawOverlay()
+    local hideHud = self.studio and self.studio.open and self.studio.centerTab ~= "game"
+    self.world:drawOverlay({ hideHud = hideHud })
   end
   if self.studio then
     self.studio.profiler:endFrame()

@@ -701,7 +701,7 @@ function World:update(dt, input)
   end
 end
 
-function World:drawOverlay()
+function World:drawOverlay(opts)
   -- 1. Efectos de suelo y combate (agua, charcos, runas, VFX) DEBAJO de la niebla volumétrica
   Overlay.drawWorldLayer(self)
   -- 2. Atmósfera volumétrica (nubes, niebla con radio de visión limpio de Linterna, god rays, luciérnagas)
@@ -710,8 +710,10 @@ function World:drawOverlay()
     local visionRadius = 195 + 105 * energyRatio
     self.atmosphere:draw(self.camera, self.feetX, self.feetY, self.lights, visionRadius)
   end
-  -- 3. HUD y brújula SIEMPRE nítidos por encima de la niebla
-  Overlay.drawHudLayer(self)
+  -- 3. HUD y brújula SIEMPRE nítidos por encima de la niebla (ocultos en vista # Scene / Shader Graph de Studio)
+  if not (opts and opts.hideHud) then
+    Overlay.drawHudLayer(self)
+  end
   if self.portalFlash > 0.01 then
     local g = love.graphics
     g.push("all")

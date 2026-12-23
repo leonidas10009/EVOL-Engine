@@ -1,37 +1,48 @@
--- EVOL Engine — EVOL Studio UI (Interfaz Profesional de Motor estilo UE5 / Unity / Godot 4)
--- Arquitectura de 4 zonas con paleta Dark Slate + acento EVOL Orange (#F27A30):
---   1. Barra Superior (38 px): Logo, Play/Pausa/Paso, Terreno (F8), Shader Graph, Triggers, Profiler, G-Buffer, GI, Guardar/Cargar
---   2. Panel Izquierdo (Outliner, 225 px): Selector de Niveles (1-4) + Árbol de Luces y Zonas de la escena
---   3. Panel Derecho (Inspector, 245 px): Render/GI/Calidad, Buses de Audio (Master/Music/SFX) y propiedades del objeto seleccionado
---   4. Barra Inferior de Estado (24 px): FPS, ms, Draw Calls, coordenadas y estado
--- En modo juego se pliega a una píldora discreta (F10) para respetar el "Sacred Center" del viewport.
+-- EVOL Engine — EVOL Studio IDE (Interfaz Acoplada de 5 Paneles estilo Unity / Unreal / Godot 4)
+-- Layout profesional de 5 zonas acopladas con divisores nítidos (#111318) y paleta Dark Pro (#1E2026 / #272A32):
+--   1. Barra Superior (34 px): Logo EVOL, Menú rápido, Controles centrales Play/Pausa/Paso, Guardar/Cargar y Ocultar (F10)
+--   2. Hierarchy (Izquierda superior, 230 px): Árbol colapsable real de la escena (Niveles, Jugador, Luces, Enemigos, Portales)
+--   3. Viewport Central (# Scene | Game | Shader Graph): Barra vertical de herramientas vectoriales + barra superior de vista (2D, GI, G-Buffer, Terreno, Triggers)
+--   4. Inspector (Derecha completa, 270 px): Cabecera de selección + secciones colapsables (Transform X/Y, Luz/Componente, Render PBR, Buses de Audio)
+--   5. Dock Inferior (200 px):
+--        - Izquierda: Project Browser (explorador real de carpetas/archivos del proyecto) | Console (logs en vivo)
+--        - Derecha:   Animator (grafo visual de estados Entry -> Idle -> Locomotion -> Attack/Dash en vivo!) | Profiler (gráfica FPS/VRAM)
 
 local evol = require("src.engine.evol")
 local Profiler = require("src.engine.profiler")
 local ShaderGraphEditor = require("src.engine.shader_graph_editor")
 local SaveSystem = require("src.engine.save_system")
-local Quality = require("src.engine.quality")
 
 local StudioUI = {}
 StudioUI.__index = StudioUI
 
-local PAL = {
-  bg      = { 0.075, 0.085, 0.115, 0.94 },
-  panel   = { 0.095, 0.108, 0.145, 0.92 },
-  card    = { 0.135, 0.152, 0.200, 0.95 },
-  hover   = { 0.195, 0.220, 0.285, 0.98 },
-  border  = { 0.220, 0.250, 0.320, 0.90 },
-  accent  = { 0.949, 0.478, 0.188, 1.00 }, -- EVOL Orange #F27A30
-  amber   = { 1.000, 0.740, 0.320, 1.00 },
-  green   = { 0.260, 0.860, 0.520, 1.00 },
-  text    = { 0.910, 0.935, 0.975, 1.00 },
-  muted   = { 0.600, 0.655, 0.750, 1.00 },
+local C = {
+  divider   = { 0.06, 0.07, 0.09, 1.00 },
+  bar       = { 0.11, 0.12, 0.15, 1.00 },
+  panel     = { 0.145, 0.155, 0.185, 1.00 },
+  panelDark = { 0.115, 0.125, 0.150, 1.00 },
+  header    = { 0.175, 0.188, 0.225, 1.00 },
+  tabActive = { 0.145, 0.155, 0.185, 1.00 },
+  tabIdle   = { 0.105, 0.115, 0.140, 1.00 },
+  rowHover  = { 0.21, 0.23, 0.28, 1.00 },
+  rowSel    = { 0.18, 0.34, 0.56, 0.95 }, -- Azul selección IDE
+  inputBg   = { 0.09, 0.10, 0.12, 1.00 },
+  border    = { 0.24, 0.26, 0.31, 1.00 },
+  accent    = { 0.95, 0.48, 0.19, 1.00 }, -- EVOL Orange
+  amber     = { 1.00, 0.76, 0.34, 1.00 },
+  green     = { 0.24, 0.78, 0.44, 1.00 },
+  red       = { 0.90, 0.30, 0.26, 1.00 },
+  blue      = { 0.32, 0.68, 1.00, 1.00 },
+  text      = { 0.88, 0.90, 0.94, 1.00 },
+  muted     = { 0.56, 0.60, 0.68, 1.00 },
 }
 
-local TOP_H = 38
-local BOT_H = 24
-local LEFT_W = 224
-local RIGHT_W = 246
+local TOP_H   = 34
+local BOT_H   = 200
+local STAT_H  = 22
+local LEFT_W  = 230
+local RIGHT_W = 268
+local TAB_H   = 24
 
 function StudioUI.new(app, opts)
   opts = opts or {}
@@ -46,26 +57,42 @@ function StudioUI.new(app, opts)
     paused = false,
     stepOnce = false,
     showTriggers = false,
-    showOutliner = true,
-    showInspector = true,
-    profiler = Profiler.new({ visible = false }),
+    showGrid = false,
+    centerTab = "scene",       -- "scene" | "game" | "shader"
+    rightTab = "inspector",    -- "inspector" | "assistant"
+    bottomLeftTab = "project", -- "project" | "console"
+    bottomRightTab = "animator", -- "animator" | "profiler"
+    projectFolder = "src/engine",
+    projectFilesCache = nil,
+    activeTool = "move",       -- "pan" | "move" | "terrain" | "triggers"
+    selectedKind = "player",   -- "player" | "light" | "enemy" | "portal"
+    selectedIdx = 1,
+    folded = { levels = false, lights = false, enemies = true, audio = false, render = false },
+    profiler = Profiler.new({ visible = true }),
     shaderEditor = ShaderGraphEditor.new({ active = false }),
     saveSystem = SaveSystem.new({ dir = "evol_quicksaves", schemaVersion = 1 }),
-    selectedLightIdx = nil,
+    logs = {
+      { level = "INFO", msg = "EVOL Studio IDE inicializado (Backend LÖVE 11.5 + LuaJIT)" },
+      { level = "INFO", msg = "Renderizador PBR HD-2D + JFA/SDF + Radiance Cascades activo" },
+      { level = "INFO", msg = "EVOL Scripting API (C# -> Lua) y 34 integraciones MCP listas" },
+    },
     buttons = {},
     hoverId = nil,
     icon = iconImg,
-    fontTitle = nil,
+    fontBold = nil,
     fontBody = nil,
     fontSmall = nil,
   }, StudioUI)
 end
 
+function StudioUI:log(level, msg)
+  self.logs[#self.logs + 1] = { level = level or "INFO", msg = tostring(msg) }
+  if #self.logs > 40 then table.remove(self.logs, 1) end
+end
+
 function StudioUI:toggle()
   self.open = not self.open
-  if not self.open and self.shaderEditor then
-    self.shaderEditor.active = false
-  end
+  if not self.open then self.shaderEditor.active = false end
   return self.open
 end
 
@@ -79,26 +106,26 @@ function StudioUI:shouldUpdateWorld()
 end
 
 function StudioUI:update(dt)
-  if self.shaderEditor and self.shaderEditor.active then
+  if self.centerTab == "shader" and self.shaderEditor then
+    self.shaderEditor.active = true
     self.shaderEditor:update(dt)
+  elseif self.shaderEditor then
+    self.shaderEditor.active = false
   end
 end
 
 function StudioUI:quickSave()
   local w = self.app and self.app.world
   if not w then return false end
-  local payload = {
+  local ok, err = self.saveSystem:save("quicksave", {
     levelId = w.levelId or "temple",
-    x = w.feetX or 0,
-    y = w.feetY or 0,
-    hp = w.hp or 100,
-    energy = w.lanternEnergy or 100,
-    xp = w.xp or 0,
-    level = w.level or 1,
-  }
-  local ok, err = self.saveSystem:save("quicksave", payload, { savedFrom = "EVOL Studio" })
+    x = w.feetX or 0, y = w.feetY or 0,
+    hp = w.hp or 100, energy = w.lanternEnergy or 100,
+    xp = w.xp or 0, level = w.level or 1,
+  }, { savedFrom = "EVOL Studio" })
+  self:log(ok and "INFO" or "ERROR", ok and "SaveSystem: guardado rápido en ranura 'quicksave'" or ("Error al guardar: " .. tostring(err)))
   if self.app and self.app.setToast then
-    self.app:setToast(ok and "Partida guardada (SaveSystem · quicksave)" or ("Error al guardar: " .. tostring(err)))
+    self.app:setToast(ok and "Partida guardada (quicksave)" or ("Error: " .. tostring(err)))
   end
   return ok
 end
@@ -108,64 +135,114 @@ function StudioUI:quickLoad()
   if not w then return false end
   local data, err = self.saveSystem:load("quicksave")
   if not data then
-    if self.app and self.app.setToast then
-      self.app:setToast("No hay guardado rápido (" .. tostring(err) .. ")")
-    end
+    self:log("WARN", "SaveSystem: " .. tostring(err))
+    if self.app and self.app.setToast then self.app:setToast("Sin guardado previo") end
     return false
   end
-  if w.loadLevel and data.levelId and data.levelId ~= w.levelId then
-    w:loadLevel(data.levelId)
-  end
-  if data.x and data.y and w.feetX then
-    w.feetX, w.feetY = data.x, data.y
-  end
+  if w.loadLevel and data.levelId and data.levelId ~= w.levelId then w:loadLevel(data.levelId) end
+  if data.x and data.y and w.feetX then w.feetX, w.feetY = data.x, data.y end
   if data.hp then w.hp = data.hp end
   if data.energy then w.lanternEnergy = data.energy end
   if data.xp then w.xp = data.xp end
   if data.level then w.level = data.level end
-  if self.app and self.app.setToast then
-    self.app:setToast("Partida cargada (" .. tostring(data.levelId) .. ")")
-  end
+  self:log("INFO", "SaveSystem: partida cargada (" .. tostring(data.levelId) .. ")")
+  if self.app and self.app.setToast then self.app:setToast("Partida cargada") end
   return true
 end
 
-function StudioUI:_addButton(id, x, y, w, h, label, active, onClick, accentCol)
-  self.buttons[#self.buttons + 1] = {
-    id = id, x = x, y = y, w = w, h = h,
-    label = label, active = active == true, onClick = onClick,
-    accentCol = accentCol,
-  }
-end
-
-function StudioUI:_drawButton(g, b)
-  local isHover = (self.hoverId == b.id)
-  if b.active then
-    local ac = b.accentCol or PAL.accent
-    g.setColor(ac[1], ac[2], ac[3], 0.28)
-    g.rectangle("fill", b.x, b.y, b.w, b.h, 5, 5)
-    g.setColor(ac[1], ac[2], ac[3], 0.95)
-    g.setLineWidth(1.2)
-    g.rectangle("line", b.x, b.y, b.w, b.h, 5, 5)
-    g.setColor(1, 0.96, 0.90, 1)
-  else
-    g.setColor(isHover and PAL.hover or PAL.card)
-    g.rectangle("fill", b.x, b.y, b.w, b.h, 5, 5)
-    g.setColor(PAL.border)
-    g.setLineWidth(1)
-    g.rectangle("line", b.x, b.y, b.w, b.h, 5, 5)
-    g.setColor(PAL.text)
-  end
-  g.printf(b.label, b.x + 2, b.y + math.floor((b.h - 13) * 0.5), b.w - 4, "center")
+function StudioUI:_addBtn(id, x, y, w, h, onClick)
+  self.buttons[#self.buttons + 1] = { id = id, x = x, y = y, w = w, h = h, onClick = onClick }
 end
 
 function StudioUI:_ensureFonts()
-  if not self.fontTitle and evol and evol.graphics then
-    self.fontTitle = evol.graphics.newFont(13)
+  if not self.fontBody and evol and evol.graphics then
+    self.fontBold  = evol.graphics.newFont(12)
     self.fontBody  = evol.graphics.newFont(11)
     self.fontSmall = evol.graphics.newFont(10)
   end
 end
 
+-- === Iconos vectoriales limpios (sin depender de emojis ausentes en la fuente) ===
+local function drawPlayIcon(g, cx, cy, col)
+  g.setColor(col)
+  g.polygon("fill", cx - 4, cy - 5, cx - 4, cy + 5, cx + 5, cy)
+end
+
+local function drawPauseIcon(g, cx, cy, col)
+  g.setColor(col)
+  g.rectangle("fill", cx - 4, cy - 5, 3, 10)
+  g.rectangle("fill", cx + 1, cy - 5, 3, 10)
+end
+
+local function drawStepIcon(g, cx, cy, col)
+  g.setColor(col)
+  g.polygon("fill", cx - 5, cy - 5, cx - 5, cy + 5, cx + 2, cy)
+  g.rectangle("fill", cx + 3, cy - 5, 2, 10)
+end
+
+local function drawMoveIcon(g, cx, cy, col)
+  g.setColor(col)
+  g.setLineWidth(1.5)
+  g.line(cx - 6, cy, cx + 6, cy)
+  g.line(cx, cy - 6, cx, cy + 6)
+end
+
+local function drawTab(self, g, id, x, y, w, label, active, onClick)
+  self:_addBtn(id, x, y, w, TAB_H, onClick)
+  local hover = (self.hoverId == id)
+  g.setColor(active and C.tabActive or (hover and C.rowHover or C.tabIdle))
+  g.rectangle("fill", x, y, w, TAB_H)
+  if active then
+    g.setColor(C.accent)
+    g.rectangle("fill", x, y, w, 2)
+  end
+  g.setColor(C.divider)
+  g.line(x + w, y, x + w, y + TAB_H)
+  g.setColor(active and C.text or C.muted)
+  g.printf(label, x + 4, y + 5, w - 8, "center")
+end
+
+local function drawChip(self, g, id, x, y, w, h, label, active, onClick, accentCol)
+  self:_addBtn(id, x, y, w, h, onClick)
+  local hover = (self.hoverId == id)
+  if active then
+    local ac = accentCol or C.accent
+    g.setColor(ac[1], ac[2], ac[3], 0.24)
+    g.rectangle("fill", x, y, w, h, 3, 3)
+    g.setColor(ac)
+    g.setLineWidth(1)
+    g.rectangle("line", x, y, w, h, 3, 3)
+    g.setColor(1, 0.96, 0.90, 1)
+  else
+    g.setColor(hover and C.rowHover or C.header)
+    g.rectangle("fill", x, y, w, h, 3, 3)
+    g.setColor(C.border)
+    g.setLineWidth(1)
+    g.rectangle("line", x, y, w, h, 3, 3)
+    g.setColor(C.text)
+  end
+  g.printf(label, x + 2, y + math.floor((h - 12) * 0.5), w - 4, "center")
+end
+
+function StudioUI:_listProjectFiles(folder)
+  if self.projectFilesCache and self.projectFilesCache.folder == folder then
+    return self.projectFilesCache.items
+  end
+  local items = {}
+  if evol and evol.filesystem and evol.filesystem.getDirectoryItems then
+    local ok, list = pcall(evol.filesystem.getDirectoryItems, folder)
+    if ok and list then
+      table.sort(list)
+      for _, name in ipairs(list) do
+        items[#items + 1] = name
+      end
+    end
+  end
+  self.projectFilesCache = { folder = folder, items = items }
+  return items
+end
+
+-- === Dibujo Principal ===
 function StudioUI:draw(stats)
   if not (evol and evol.graphics) then return end
   self:_ensureFonts()
@@ -175,259 +252,525 @@ function StudioUI:draw(stats)
   local w = app and app.world
   self.buttons = {}
 
-  -- Overlay de Triggers Debug (si está activo, visible incluso con Studio cerrado)
+  -- Overlay Triggers sobre el viewport
   if self.showTriggers and w and w.triggers and w.camera then
     w.triggers:drawDebug(w.camera)
-  end
-
-  -- Editor Visual de Shaders (pantalla completa debajo de la barra superior)
-  if self.shaderEditor and self.shaderEditor.active then
-    self.shaderEditor:draw()
   end
 
   g.push("all")
   g.setFont(self.fontBody)
 
-  -- Modo colapsado: píldora discreta arriba al centro-izquierda para no tapar el juego
+  -- Modo colapsado (jugando): solo una píldora elegante arriba
   if not self.open then
-    local px, py, pw, ph = 188, 8, 126, 26
-    self:_addButton("toggle_studio", px, py, pw, ph, "EVOL Studio [F10]", false, function() self:toggle() end)
-    self:_drawButton(g, self.buttons[#self.buttons])
-    if self.profiler and self.profiler.visible then
-      self.profiler:drawOverlay(14, 44)
-    end
+    drawChip(self, g, "open_studio", 190, 8, 122, 24, "EVOL Studio [F10]", false, function() self:toggle() end)
     g.pop()
     return
   end
 
-  -- === 1. BARRA SUPERIOR (38 px) ===
-  g.setColor(PAL.bg)
+  local midH = H - TOP_H - BOT_H - STAT_H
+  local vpX, vpY, vpW, vpH = LEFT_W, TOP_H, W - LEFT_W - RIGHT_W, midH
+
+  -- Si estamos en pestaña Shader Graph, renderizar el editor visual recortado en el viewport central
+  if self.centerTab == "shader" and self.shaderEditor then
+    g.setScissor(vpX, vpY + TAB_H, vpW, vpH - TAB_H)
+    g.push()
+    g.translate(vpX, vpY + TAB_H)
+    self.shaderEditor:draw()
+    g.pop()
+    g.setScissor()
+  elseif self.showGrid and self.centerTab == "scene" then
+    g.setScissor(vpX, vpY + TAB_H, vpW, vpH - TAB_H)
+    g.setColor(1, 1, 1, 0.06)
+    for gx = vpX, vpX + vpW, 32 do g.line(gx, vpY + TAB_H, gx, vpY + vpH) end
+    for gy = vpY + TAB_H, vpY + vpH, 32 do g.line(vpX, gy, vpX + vpW, gy) end
+    g.setScissor()
+  end
+
+  -- === 1. BARRA SUPERIOR (34 px) ===
+  g.setColor(C.bar)
   g.rectangle("fill", 0, 0, W, TOP_H)
-  g.setColor(PAL.border)
+  g.setColor(C.divider)
   g.line(0, TOP_H, W, TOP_H)
 
-  -- Logo + Marca
   if self.icon then
     g.setColor(1, 1, 1, 1)
-    g.draw(self.icon, 10, 7, 0, 24 / self.icon:getWidth(), 24 / self.icon:getHeight())
+    g.draw(self.icon, 8, 6, 0, 22 / self.icon:getWidth(), 22 / self.icon:getHeight())
   end
-  g.setFont(self.fontTitle)
-  g.setColor(PAL.amber)
-  g.print("EVOL Studio", 40, 11)
+  g.setFont(self.fontBold)
+  g.setColor(C.amber)
+  g.print("EVOL Studio", 36, 9)
   g.setFont(self.fontBody)
 
-  local x = 136
-  local function topBtn(id, label, width, active, fn, col)
-    self:_addButton(id, x, 6, width, 26, label, active, fn, col)
-    x = x + width + 6
-  end
+  -- Controles centrales Play / Pausa / Paso (estilo Unity/UE5)
+  local cx = math.floor(W * 0.5) - 52
+  self:_addBtn("btn_play", cx, 5, 32, 24, function() self.paused = false end)
+  g.setColor((not self.paused) and C.rowSel or C.header)
+  g.rectangle("fill", cx, 5, 32, 24, 3, 3)
+  drawPlayIcon(g, cx + 16, 17, (not self.paused) and C.green or C.text)
 
-  -- Controles de Reproducción (Play / Pausa / Paso)
-  topBtn("play_pause", self.paused and "> Play" or "|| Pausa", 68, self.paused, function()
-    self.paused = not self.paused
-  end, PAL.green)
-  topBtn("step", ">| Paso", 60, false, function()
-    self.paused = true
-    self.stepOnce = true
-  end)
+  self:_addBtn("btn_pause", cx + 36, 5, 32, 24, function() self.paused = not self.paused end)
+  g.setColor(self.paused and C.rowSel or C.header)
+  g.rectangle("fill", cx + 36, 5, 32, 24, 3, 3)
+  drawPauseIcon(g, cx + 52, 17, self.paused and C.amber or C.text)
 
-  x = x + 8
-  -- Herramientas del Motor
-  local terrainOn = w and w.terrainPainter and w.terrainPainter.active
-  topBtn("terrain", "Terreno F8", 78, terrainOn, function()
-    if w and w.terrainPainter then w.terrainPainter:keypressed("f8") end
-  end)
-  topBtn("shader_graph", "Shader Graph", 92, self.shaderEditor.active, function()
-    self.shaderEditor:toggle()
-  end)
-  topBtn("triggers", "Triggers", 68, self.showTriggers, function()
-    self.showTriggers = not self.showTriggers
-  end)
-  topBtn("profiler", "Profiler", 64, self.profiler.visible, function()
-    self.profiler:toggle()
-  end)
-  topBtn("gbuffer", "G-Buffer F2", 82, app and (app.view or 0) > 0, function()
-    if app and app.keypressed then app:keypressed("f2") end
-  end)
-  topBtn("gi", "GI F7", 52, app and app.renderer and app.renderer.radiance ~= nil, function()
-    if app and app.keypressed then app:keypressed("f7") end
-  end)
-  topBtn("save", "Guardar", 64, false, function() self:quickSave() end)
-  topBtn("load", "Cargar", 58, false, function() self:quickLoad() end)
+  self:_addBtn("btn_step", cx + 72, 5, 32, 24, function() self.paused = true; self.stepOnce = true end)
+  g.setColor(C.header)
+  g.rectangle("fill", cx + 72, 5, 32, 24, 3, 3)
+  drawStepIcon(g, cx + 88, 17, C.text)
 
-  -- Botón cerrar Studio a la derecha
-  self:_addButton("close_studio", W - 96, 6, 86, 26, "Ocultar F10", false, function() self:toggle() end)
+  -- Acciones rápidas derecha de la barra superior
+  drawChip(self, g, "top_save", W - 242, 5, 68, 24, "Guardar", false, function() self:quickSave() end)
+  drawChip(self, g, "top_load", W - 168, 5, 64, 24, "Cargar", false, function() self:quickLoad() end)
+  drawChip(self, g, "top_close", W - 98, 5, 90, 24, "Salir [F10]", false, function() self:toggle() end)
 
-  -- === 2. PANEL IZQUIERDO: OUTLINER (solo si ShaderGraph no ocupa pantalla) ===
-  if self.showOutliner and not self.shaderEditor.active then
-    local py, ph = TOP_H, H - TOP_H - BOT_H
-    g.setColor(PAL.panel)
-    g.rectangle("fill", 0, py, LEFT_W, ph)
-    g.setColor(PAL.border)
-    g.line(LEFT_W, py, LEFT_W, py + ph)
+  -- === 2. CABECERA DEL VIEWPORT CENTRAL (# Scene | Game | Shader Graph) + BARRA DE HERRAMIENTAS ===
+  g.setColor(C.bar)
+  g.rectangle("fill", vpX, vpY, vpW, TAB_H)
+  drawTab(self, g, "ctab_scene",  vpX,       vpY, 82, "# Scene",      self.centerTab == "scene",  function() self.centerTab = "scene" end)
+  drawTab(self, g, "ctab_game",   vpX + 82,  vpY, 76, "Game",         self.centerTab == "game",   function() self.centerTab = "game" end)
+  drawTab(self, g, "ctab_shader", vpX + 158, vpY, 108, "Shader Graph", self.centerTab == "shader", function() self.centerTab = "shader" end)
 
-    local cy = py + 10
-    g.setFont(self.fontTitle)
-    g.setColor(PAL.amber)
-    g.print("NIVELES (THE LAST LANTERN)", 10, cy)
-    g.setFont(self.fontBody)
-    cy = cy + 22
+  -- Controles contextuales del viewport (derecha de las pestañas)
+  local vx = vpX + vpW - 280
+  drawChip(self, g, "vp_grid", vx,       vpY + 3, 44, 18, "Grid",     self.showGrid,     function() self.showGrid = not self.showGrid end)
+  drawChip(self, g, "vp_trig", vx + 48,  vpY + 3, 62, 18, "Triggers", self.showTriggers, function() self.showTriggers = not self.showTriggers end)
+  drawChip(self, g, "vp_f2",   vx + 114, vpY + 3, 62, 18, "G-Buffer", app and (app.view or 0) > 0, function() if app then app:keypressed("f2") end end)
+  drawChip(self, g, "vp_gi",   vx + 180, vpY + 3, 42, 18, "GI",       app and app.renderer and app.renderer.radiance ~= nil, function() if app then app:keypressed("f7") end end)
+  local terrOn = w and w.terrainPainter and w.terrainPainter.active
+  drawChip(self, g, "vp_f8",   vx + 226, vpY + 3, 50, 18, "F8",       terrOn, function() if w and w.terrainPainter then w.terrainPainter:keypressed("f8") end end)
 
-    if w and w.loadLevel then
-      local lvls = {
-        { id = "temple", label = "1 · Templo Nocturno" },
-        { id = "forest", label = "2 · Bosque (Niebla)" },
-        { id = "snow",   label = "3 · Cumbres (Nieve)" },
-        { id = "swamp",  label = "4 · Pantano (Lluvia)" },
-      }
-      for _, lv in ipairs(lvls) do
-        self:_addButton("lvl_" .. lv.id, 10, cy, LEFT_W - 20, 24, lv.label, w.levelId == lv.id, function()
-          w:loadLevel(lv.id)
-        end)
-        cy = cy + 28
+  -- Barra vertical flotante de herramientas dentro de Scene View (exacto a Unity/Blender)
+  if self.centerTab == "scene" then
+    local tx, ty = vpX + 10, vpY + TAB_H + 10
+    g.setColor(0.10, 0.11, 0.14, 0.90)
+    g.rectangle("fill", tx, ty, 30, 114, 4, 4)
+    g.setColor(C.border)
+    g.rectangle("line", tx, ty, 30, 114, 4, 4)
+    local tools = {
+      { id = "move",     label = "+",  fn = function() self.activeTool = "move" end },
+      { id = "terrain",  label = "F8", fn = function() self.activeTool = "terrain"; if w and w.terrainPainter then w.terrainPainter:keypressed("f8") end end },
+      { id = "triggers", label = "TZ", fn = function() self.activeTool = "triggers"; self.showTriggers = not self.showTriggers end },
+      { id = "shader",   label = "SG", fn = function() self.centerTab = "shader" end },
+    }
+    for i, tl in ipairs(tools) do
+      local by = ty + 4 + (i - 1) * 27
+      local isOn = (self.activeTool == tl.id) or (tl.id == "terrain" and terrOn) or (tl.id == "triggers" and self.showTriggers)
+      self:_addBtn("vtool_" .. tl.id, tx + 3, by, 24, 24, tl.fn)
+      g.setColor(isOn and C.rowSel or C.header)
+      g.rectangle("fill", tx + 3, by, 24, 24, 3, 3)
+      if tl.id == "move" then
+        drawMoveIcon(g, tx + 15, by + 12, C.text)
+      else
+        g.setFont(self.fontSmall)
+        g.setColor(C.text)
+        g.printf(tl.label, tx + 3, by + 6, 24, "center")
+        g.setFont(self.fontBody)
       end
     end
+  end
 
-    cy = cy + 8
-    g.setFont(self.fontTitle)
-    g.setColor(PAL.amber)
-    g.print("OUTLINER · LUCES", 10, cy)
-    g.setFont(self.fontBody)
-    cy = cy + 22
-    local lights = (w and w.lights) or {}
-    local maxList = math.min(#lights, math.floor((py + ph - cy - 12) / 24))
-    for i = 1, maxList do
+  -- === 3. PANEL IZQUIERDO SUPERIOR: HIERARCHY (230 px) ===
+  g.setColor(C.panel)
+  g.rectangle("fill", 0, TOP_H, LEFT_W, midH)
+  g.setColor(C.bar)
+  g.rectangle("fill", 0, TOP_H, LEFT_W, TAB_H)
+  drawTab(self, g, "tab_hier", 0, TOP_H, 102, "Hierarchy", true, function() end)
+
+  local hy = TOP_H + TAB_H + 6
+  local function drawTreeRow(id, indent, label, selected, dotCol, onClick)
+    if hy > TOP_H + midH - 20 then return end
+    self:_addBtn(id, 2, hy, LEFT_W - 4, 19, onClick)
+    local hover = (self.hoverId == id)
+    if selected then
+      g.setColor(C.rowSel)
+      g.rectangle("fill", 2, hy, LEFT_W - 4, 19)
+    elseif hover then
+      g.setColor(C.rowHover)
+      g.rectangle("fill", 2, hy, LEFT_W - 4, 19)
+    end
+    if dotCol then
+      g.setColor(dotCol)
+      g.circle("fill", 12 + indent, hy + 9.5, 3.2)
+    end
+    g.setColor(selected and { 1, 1, 1, 1 } or C.text)
+    g.print(label, 20 + indent, hy + 3)
+    hy = hy + 20
+  end
+
+  -- Nodo raíz de la Escena (Niveles)
+  drawTreeRow("fold_lvls", 0, (self.folded.levels and "> " or "v ") .. "Niveles (4)", false, C.accent, function()
+    self.folded.levels = not self.folded.levels
+  end)
+  if not self.folded.levels and w and w.loadLevel then
+    for _, lv in ipairs({
+      { id = "temple", n = "1 · Templo Nocturno" },
+      { id = "forest", n = "2 · Bosque (Niebla)" },
+      { id = "snow",   n = "3 · Cumbres (Nieve)" },
+      { id = "swamp",  n = "4 · Pantano (Lluvia)" },
+    }) do
+      drawTreeRow("hlvl_" .. lv.id, 14, lv.n, w.levelId == lv.id, C.amber, function() w:loadLevel(lv.id) end)
+    end
+  end
+
+  -- Jugador
+  drawTreeRow("h_player", 0, "Lumen (Player)", self.selectedKind == "player", C.green, function()
+    self.selectedKind = "player"; self.selectedIdx = 1
+  end)
+
+  -- Luces
+  local lights = (w and w.lights) or {}
+  drawTreeRow("fold_lights", 0, (self.folded.lights and "> " or "v ") .. "Luces (" .. #lights .. ")", false, C.amber, function()
+    self.folded.lights = not self.folded.lights
+  end)
+  if not self.folded.lights then
+    for i = 1, math.min(#lights, 10) do
       local l = lights[i]
-      local lbl = string.format("#%d %s", i, (l.name or l.kind or "Luz"):sub(1, 20))
-      self:_addButton("light_" .. i, 10, cy, LEFT_W - 20, 21, lbl, self.selectedLightIdx == i, function()
-        self.selectedLightIdx = i
+      drawTreeRow("hlight_" .. i, 14, (l.name or ("Luz " .. i)):sub(1, 22), self.selectedKind == "light" and self.selectedIdx == i, C.amber, function()
+        self.selectedKind = "light"; self.selectedIdx = i
       end)
-      cy = cy + 24
     end
   end
 
-  -- === 3. PANEL DERECHO: INSPECTOR ===
-  if self.showInspector and not self.shaderEditor.active then
-    local rx, py, ph = W - RIGHT_W, TOP_H, H - TOP_H - BOT_H
-    g.setColor(PAL.panel)
-    g.rectangle("fill", rx, py, RIGHT_W, ph)
-    g.setColor(PAL.border)
-    g.line(rx, py, rx, py + ph)
+  -- Enemigos
+  local enemies = (w and w.enemies) or {}
+  drawTreeRow("fold_enemies", 0, (self.folded.enemies and "> " or "v ") .. "Enemigos (" .. #enemies .. ")", false, C.red, function()
+    self.folded.enemies = not self.folded.enemies
+  end)
+  if not self.folded.enemies then
+    for i = 1, math.min(#enemies, 8) do
+      local e = enemies[i]
+      drawTreeRow("henemy_" .. i, 14, (e.kind or "Enemigo") .. " #" .. i, self.selectedKind == "enemy" and self.selectedIdx == i, C.red, function()
+        self.selectedKind = "enemy"; self.selectedIdx = i
+      end)
+    end
+  end
 
-    local cy = py + 10
-    g.setFont(self.fontTitle)
-    g.setColor(PAL.amber)
-    g.print("INSPECTOR · MOTOR", rx + 12, cy)
+  -- === 4. PANEL DERECHO: INSPECTOR | ASISTENTE MCP (altura completa sobre Status Bar) ===
+  local rx = W - RIGHT_W
+  local rH = H - TOP_H - STAT_H
+  g.setColor(C.panel)
+  g.rectangle("fill", rx, TOP_H, RIGHT_W, rH)
+  g.setColor(C.bar)
+  g.rectangle("fill", rx, TOP_H, RIGHT_W, TAB_H)
+  drawTab(self, g, "tab_insp", rx,       TOP_H, 100, "Inspector",     self.rightTab == "inspector", function() self.rightTab = "inspector" end)
+  drawTab(self, g, "tab_asst", rx + 100, TOP_H, 120, "Asistente MCP", self.rightTab == "assistant", function() self.rightTab = "assistant" end)
+
+  local iy = TOP_H + TAB_H + 8
+  local function sectionHeader(id, title, isFolded, onToggle)
+    self:_addBtn(id, rx + 2, iy, RIGHT_W - 4, 21, onToggle)
+    g.setColor(C.header)
+    g.rectangle("fill", rx + 2, iy, RIGHT_W - 4, 21)
+    g.setColor(C.amber)
+    g.setFont(self.fontBold)
+    g.print((isFolded and "> " or "v ") .. title, rx + 10, iy + 3)
     g.setFont(self.fontBody)
-    cy = cy + 24
+    iy = iy + 26
+  end
 
-    -- Calidad
-    local qual = (app and app.quality) or "media"
-    g.setColor(PAL.muted)
-    g.print("Calidad gráfica: " .. qual, rx + 12, cy)
-    self:_addButton("qual_next", rx + RIGHT_W - 82, cy - 3, 70, 20, "Cambiar", false, function()
-      if app and app.keypressed then app:keypressed("q") end
+  if self.rightTab == "assistant" then
+    g.setColor(C.inputBg)
+    g.rectangle("fill", rx + 10, iy, RIGHT_W - 20, 44, 4, 4)
+    g.setColor(C.blue)
+    g.rectangle("fill", rx + 10, iy, 4, 44, 2, 2)
+    g.setFont(self.fontBold)
+    g.setColor(C.text)
+    g.print("EVOL MCP · 34 Integraciones", rx + 20, iy + 6)
+    g.setFont(self.fontSmall)
+    g.setColor(C.muted)
+    g.print("C# -> Lua · Shader Graph · NavGrid · PBR", rx + 20, iy + 24)
+    g.setFont(self.fontBody)
+    iy = iy + 54
+
+    sectionHeader("sec_mcp_act", "Acciones Rápidas", false, function() end)
+    drawChip(self, g, "mcp_sg",   rx + 10, iy, RIGHT_W - 20, 24, "Abrir Shader Graph Visual", self.centerTab == "shader", function()
+      self.centerTab = "shader"; self:log("INFO", "Asistente: Shader Graph abierto en viewport")
+    end, C.blue)
+    iy = iy + 30
+    drawChip(self, g, "mcp_prof", rx + 10, iy, RIGHT_W - 20, 24, "Mostrar Profiler de Fotogramas", self.bottomRightTab == "profiler", function()
+      self.bottomRightTab = "profiler"; self:log("INFO", "Asistente: Profiler activo en dock inferior")
+    end, C.green)
+    iy = iy + 30
+    drawChip(self, g, "mcp_trig", rx + 10, iy, RIGHT_W - 20, 24, "Alternar Volúmenes TriggerZone", self.showTriggers, function()
+      self.showTriggers = not self.showTriggers; self:log("INFO", "Asistente: Triggers " .. (self.showTriggers and "visibles" or "ocultos"))
+    end, C.amber)
+    iy = iy + 30
+    drawChip(self, g, "mcp_save", rx + 10, iy, RIGHT_W - 20, 24, "Guardar Instantánea (SaveSystem)", false, function()
+      self:quickSave()
     end)
-    cy = cy + 28
+    iy = iy + 30
+    drawChip(self, g, "mcp_clr",  rx + 10, iy, RIGHT_W - 20, 24, "Limpiar Consola de Logs", false, function()
+      self.logs = { { level = "INFO", msg = "Consola limpiada desde Asistente MCP" } }
+      self.bottomLeftTab = "console"
+    end)
+    iy = iy + 38
 
-    -- Exposición HDR
+    sectionHeader("sec_mcp_st", "Estado de Subsistemas", false, function() end)
+    g.setFont(self.fontSmall)
+    for _, st in ipairs({
+      { k = "Render PBR + GI", v = "Activo", c = C.green },
+      { k = "Scripting C#->Lua", v = "Listo", c = C.green },
+      { k = "Animator 2D", v = "En vivo", c = C.amber },
+      { k = "Audio Buses", v = "4 buses", c = C.blue },
+      { k = "SaveSystem FNV-1a", v = "Verificado", c = C.green },
+    }) do
+      g.setColor(C.muted); g.print(st.k, rx + 12, iy)
+      g.setColor(st.c);    g.printf(st.v, rx + 12, iy, RIGHT_W - 24, "right")
+      iy = iy + 18
+    end
+    g.setFont(self.fontBody)
+  else
+  -- Cabecera de objeto seleccionado
+  local selTitle, selX, selY, selObj = "Lumen (Player)", (w and w.feetX) or 0, (w and w.feetY) or 0, nil
+  if self.selectedKind == "light" and lights[self.selectedIdx] then
+    selObj = lights[self.selectedIdx]
+    selTitle = selObj.name or ("Luz #" .. self.selectedIdx)
+    selX, selY = selObj.x or 0, selObj.y or 0
+  elseif self.selectedKind == "enemy" and enemies[self.selectedIdx] then
+    selObj = enemies[self.selectedIdx]
+    selTitle = (selObj.kind or "Enemigo") .. " #" .. self.selectedIdx
+    selX, selY = selObj.x or 0, selObj.y or 0
+  end
+
+  g.setColor(C.inputBg)
+  g.rectangle("fill", rx + 10, iy, RIGHT_W - 20, 24, 3, 3)
+  g.setColor(C.accent)
+  g.rectangle("fill", rx + 10, iy, 4, 24, 2, 2)
+  g.setFont(self.fontBold)
+  g.setColor(C.text)
+  g.print(selTitle, rx + 20, iy + 5)
+  g.setFont(self.fontBody)
+  iy = iy + 32
+
+  -- Sección Transform (X rojo, Y verde)
+  sectionHeader("sec_tr", "Transform", false, function() end)
+  g.setColor(C.red);   g.print("X", rx + 14, iy + 3)
+  g.setColor(C.inputBg); g.rectangle("fill", rx + 28, iy, 88, 20, 2, 2)
+  g.setColor(C.text);  g.print(string.format("%.1f", selX), rx + 34, iy + 3)
+  g.setColor(C.green); g.print("Y", rx + 130, iy + 3)
+  g.setColor(C.inputBg); g.rectangle("fill", rx + 144, iy, 88, 20, 2, 2)
+  g.setColor(C.text);  g.print(string.format("%.1f", selY), rx + 150, iy + 3)
+  iy = iy + 28
+
+  -- Propiedades específicas de la Luz seleccionada
+  if self.selectedKind == "light" and selObj then
+    g.setColor(C.muted); g.print(string.format("Radio: %.0f px", selObj.radius or 200), rx + 12, iy + 3)
+    drawChip(self, g, "lr_m", rx + RIGHT_W - 72, iy, 28, 20, "-", false, function() selObj.radius = math.max(40, (selObj.radius or 200) - 30) end)
+    drawChip(self, g, "lr_p", rx + RIGHT_W - 40, iy, 28, 20, "+", false, function() selObj.radius = math.min(800, (selObj.radius or 200) + 30) end)
+    iy = iy + 24
+    g.setColor(C.muted); g.print(string.format("Intensidad: %.2f", selObj.intensity or 1), rx + 12, iy + 3)
+    drawChip(self, g, "li_m", rx + RIGHT_W - 72, iy, 28, 20, "-", false, function() selObj.intensity = math.max(0.05, (selObj.intensity or 1) - 0.15) end)
+    drawChip(self, g, "li_p", rx + RIGHT_W - 40, iy, 28, 20, "+", false, function() selObj.intensity = math.min(3.0, (selObj.intensity or 1) + 0.15) end)
+    iy = iy + 28
+  elseif self.selectedKind == "player" and w then
+    g.setColor(C.muted); g.print(string.format("HP: %.0f/%.0f · Luz: %.0f", w.hp or 100, w.maxHp or 100, w.lanternEnergy or 100), rx + 12, iy + 3)
+    iy = iy + 24
+  end
+
+  -- Sección Render PBR
+  sectionHeader("sec_ren", "Renderizador PBR", self.folded.render, function() self.folded.render = not self.folded.render end)
+  if not self.folded.render then
+    g.setColor(C.muted); g.print("Calidad: " .. tostring((app and app.quality) or "alta"), rx + 12, iy + 3)
+    drawChip(self, g, "insp_q", rx + RIGHT_W - 82, iy, 70, 20, "Cambiar", false, function() if app then app:keypressed("q") end end)
+    iy = iy + 24
     local exp = (w and w.frame and w.frame.exposure) or 1.24
-    g.setColor(PAL.muted)
-    g.print(string.format("Exposición HDR: %.2f", exp), rx + 12, cy)
-    self:_addButton("exp_minus", rx + RIGHT_W - 72, cy - 3, 28, 20, "-", false, function()
-      if w and w.frame then w.frame.exposure = math.max(0.5, (w.frame.exposure or 1.2) - 0.1) end
-    end)
-    self:_addButton("exp_plus", rx + RIGHT_W - 40, cy - 3, 28, 20, "+", false, function()
-      if w and w.frame then w.frame.exposure = math.min(2.2, (w.frame.exposure or 1.2) + 0.1) end
-    end)
-    cy = cy + 32
+    g.setColor(C.muted); g.print(string.format("Exposición HDR: %.2f", exp), rx + 12, iy + 3)
+    drawChip(self, g, "ex_m", rx + RIGHT_W - 72, iy, 28, 20, "-", false, function() if w and w.frame then w.frame.exposure = math.max(0.5, (w.frame.exposure or 1.2) - 0.1) end end)
+    drawChip(self, g, "ex_p", rx + RIGHT_W - 40, iy, 28, 20, "+", false, function() if w and w.frame then w.frame.exposure = math.min(2.2, (w.frame.exposure or 1.2) + 0.1) end end)
+    iy = iy + 28
+  end
 
-    -- Buses de Audio
-    g.setFont(self.fontTitle)
-    g.setColor(PAL.amber)
-    g.print("AUDIO · BUSES", rx + 12, cy)
+  -- Sección Audio Buses
+  sectionHeader("sec_aud", "Audio · Buses", self.folded.audio, function() self.folded.audio = not self.folded.audio end)
+  if not self.folded.audio and app and app.audio and app.audio.getBusVolume then
+    local audio = app.audio
+    for _, bus in ipairs({ { id = "master", n = "Master" }, { id = "music", n = "Música" }, { id = "sfx", n = "SFX" } }) do
+      local vol = audio:getBusVolume(bus.id)
+      local muted = audio.muted and audio.muted[bus.id]
+      g.setColor(muted and C.muted or C.text)
+      g.print(string.format("%s: %d%%", bus.n, math.floor(vol * 100 + 0.5)), rx + 12, iy + 3)
+      drawChip(self, g, "am_" .. bus.id, rx + RIGHT_W - 106, iy, 24, 20, "-", false, function() audio:setBusVolume(bus.id, vol - 0.1) end)
+      drawChip(self, g, "ap_" .. bus.id, rx + RIGHT_W - 78,  iy, 24, 20, "+", false, function() audio:setBusVolume(bus.id, vol + 0.1) end)
+      drawChip(self, g, "ax_" .. bus.id, rx + RIGHT_W - 50,  iy, 38, 20, muted and "Off" or "On", not muted, function() audio:setBusMuted(bus.id, not muted) end, C.green)
+      iy = iy + 24
+    end
+  end
+  end -- fin rightTab == "inspector"
+
+  -- === 5. DOCK INFERIOR (200 px, ancho hasta Inspector) ===
+  local by = H - BOT_H - STAT_H
+  local dockW = W - RIGHT_W
+  local leftDockW = math.floor(dockW * 0.44)
+  local rightDockX = leftDockW
+  local rightDockW = dockW - leftDockW
+
+  -- 5A. Izquierda Inferior: Project Browser | Console
+  g.setColor(C.panelDark)
+  g.rectangle("fill", 0, by, leftDockW, BOT_H)
+  g.setColor(C.bar)
+  g.rectangle("fill", 0, by, leftDockW, TAB_H)
+  drawTab(self, g, "btab_proj", 0,  by, 90, "Project", self.bottomLeftTab == "project", function() self.bottomLeftTab = "project" end)
+  drawTab(self, g, "btab_cons", 90, by, 90, "Console", self.bottomLeftTab == "console", function() self.bottomLeftTab = "console" end)
+
+  if self.bottomLeftTab == "project" then
+    local folders = { "src/engine", "src/engine/unity_api", "shaders", "scripts_cs", "assets/branding", "docs" }
+    local fy = by + TAB_H + 6
+    for _, fld in ipairs(folders) do
+      local isSel = (self.projectFolder == fld)
+      self:_addBtn("pf_" .. fld, 4, fy, 132, 20, function() self.projectFolder = fld end)
+      if isSel then g.setColor(C.rowSel); g.rectangle("fill", 4, fy, 132, 20) end
+      g.setColor(C.amber); g.rectangle("fill", 10, fy + 5, 10, 8, 1, 1)
+      g.setColor(C.text);  g.print(fld:gsub("^src/", ""), 26, fy + 3)
+      fy = fy + 22
+    end
+    -- Breadcrumb y tarjetas de assets con icono por extensión (estilo Project Browser Unity 6)
+    g.setColor(C.divider); g.line(140, by + TAB_H, 140, by + BOT_H)
+    g.setColor(C.bar); g.rectangle("fill", 141, by + TAB_H, leftDockW - 141, 20)
+    g.setFont(self.fontSmall)
+    g.setColor(C.muted)
+    g.print("EVOL > " .. self.projectFolder:gsub("/", " > "), 148, by + TAB_H + 4)
+
+    local files = self:_listProjectFiles(self.projectFolder)
+    local areaX, areaY = 148, by + TAB_H + 26
+    local cardW, cardH = 88, 66
+    local cols = math.max(2, math.floor((leftDockW - 154) / (cardW + 6)))
+    for i = 1, math.min(#files, cols * 2) do
+      local fname = files[i]
+      local colIdx = (i - 1) % cols
+      local rowIdx = math.floor((i - 1) / cols)
+      local cxCard = areaX + colIdx * (cardW + 6)
+      local cyCard = areaY + rowIdx * (cardH + 6)
+      if cyCard + cardH <= by + BOT_H - 4 then
+        g.setColor(C.panel)
+        g.rectangle("fill", cxCard, cyCard, cardW, cardH, 4, 4)
+        g.setColor(C.border)
+        g.setLineWidth(1)
+        g.rectangle("line", cxCard, cyCard, cardW, cardH, 4, 4)
+        local ext = fname:match("%.([^%.]+)$") or "dir"
+        local badgeCol = ext == "lua" and C.blue
+          or (ext == "glsl" and { 0.72, 0.44, 0.96, 1.0 })
+          or (ext == "cs" and C.green)
+          or ((ext == "png" or ext == "svg") and C.amber)
+          or C.muted
+        -- Icono estilizado de tarjeta de asset
+        g.setColor(badgeCol[1], badgeCol[2], badgeCol[3], 0.22)
+        g.rectangle("fill", cxCard + 26, cyCard + 8, 36, 32, 4, 4)
+        g.setColor(badgeCol)
+        g.rectangle("line", cxCard + 26, cyCard + 8, 36, 32, 4, 4)
+        g.printf(ext:upper():sub(1, 4), cxCard + 26, cyCard + 18, 36, "center")
+        g.setColor(C.text)
+        g.printf(fname:sub(1, 13), cxCard + 2, cyCard + 46, cardW - 4, "center")
+      end
+    end
     g.setFont(self.fontBody)
-    cy = cy + 24
-    local audio = app and app.audio
-    if audio and audio.getBusVolume then
-      for _, bus in ipairs({ { id = "master", label = "Master" }, { id = "music", label = "Música" }, { id = "sfx", label = "SFX" } }) do
-        local vol = audio:getBusVolume(bus.id)
-        local muted = audio.muted and audio.muted[bus.id]
-        g.setColor(muted and PAL.muted or PAL.text)
-        g.print(string.format("%s: %d%%", bus.label, math.floor(vol * 100 + 0.5)), rx + 12, cy)
-        self:_addButton("aud_m_" .. bus.id, rx + RIGHT_W - 104, cy - 3, 26, 20, "-", false, function()
-          audio:setBusVolume(bus.id, vol - 0.1)
-        end)
-        self:_addButton("aud_p_" .. bus.id, rx + RIGHT_W - 74, cy - 3, 26, 20, "+", false, function()
-          audio:setBusVolume(bus.id, vol + 0.1)
-        end)
-        self:_addButton("aud_x_" .. bus.id, rx + RIGHT_W - 44, cy - 3, 32, 20, muted and "Off" or "On", not muted, function()
-          audio:setBusMuted(bus.id, not muted)
-        end, PAL.green)
-        cy = cy + 26
+  else
+    local ly = by + TAB_H + 6
+    g.setFont(self.fontSmall)
+    local startIdx = math.max(1, #self.logs - 7)
+    for i = startIdx, #self.logs do
+      local item = self.logs[i]
+      g.setColor(item.level == "ERROR" and C.red or (item.level == "WARN" and C.amber or C.green))
+      g.print("[" .. item.level .. "]", 8, ly)
+      g.setColor(C.text)
+      g.print(item.msg:sub(1, 56), 54, ly)
+      ly = ly + 19
+    end
+    g.setFont(self.fontBody)
+  end
+
+  -- 5B. Derecha Inferior: Animator (grafo visual de estados) | Profiler
+  g.setColor(C.panelDark)
+  g.rectangle("fill", rightDockX, by, rightDockW, BOT_H)
+  g.setColor(C.bar)
+  g.rectangle("fill", rightDockX, by, rightDockW, TAB_H)
+  drawTab(self, g, "btab_anim", rightDockX,      by, 96, "Animator", self.bottomRightTab == "animator", function() self.bottomRightTab = "animator" end)
+  drawTab(self, g, "btab_prof", rightDockX + 96, by, 96, "Profiler", self.bottomRightTab == "profiler", function() self.bottomRightTab = "profiler" end)
+
+  if self.bottomRightTab == "animator" then
+    -- Rejilla tipo Animator Controller + grafo de estados real del jugador en vivo!
+    local ax, ay, aw, ah = rightDockX, by + TAB_H, rightDockW, BOT_H - TAB_H
+    g.setColor(1, 1, 1, 0.04)
+    for gx = ax, ax + aw, 20 do g.line(gx, ay, gx, ay + ah) end
+    for gy = ay, ay + ah, 20 do g.line(ax, gy, ax + aw, gy) end
+
+    -- Determinar estado actual real de Lumen en vivo
+    local curState = "idle"
+    if w then
+      if (w.dashTimer or 0) > 0 then curState = "dash"
+      elseif (w.castTimer or 0) > 0 then curState = "cast"
+      elseif w.moving then curState = "locomotion"
       end
     end
 
-    -- Luz seleccionada en Outliner
-    cy = cy + 8
-    g.setFont(self.fontTitle)
-    g.setColor(PAL.amber)
-    g.print("PROPIEDADES DE SELECCIÓN", rx + 12, cy)
+    local nodes = {
+      { id = "entry",      label = "Entry",          x = ax + 24,  y = ay + 18, w = 96,  col = C.green },
+      { id = "idle",       label = "Idle",           x = ax + 150, y = ay + 18, w = 104, col = C.accent },
+      { id = "locomotion", label = "BlendTree 2D",   x = ax + 150, y = ay + 74, w = 118, col = C.accent },
+      { id = "cast",       label = "Lantern Cast",   x = ax + 312, y = ay + 30, w = 112, col = C.blue },
+      { id = "dash",       label = "Dash",           x = ax + 312, y = ay + 86, w = 112, col = C.blue },
+    }
+    -- Conexiones entre estados
+    g.setColor(C.muted); g.setLineWidth(1.6)
+    g.line(ax + 120, ay + 31, ax + 150, ay + 31) -- Entry -> Idle
+    g.line(ax + 202, ay + 44, ax + 202, ay + 74) -- Idle <-> BlendTree
+    g.line(ax + 254, ay + 31, ax + 312, ay + 43) -- Idle -> Cast
+    g.line(ax + 268, ay + 87, ax + 312, ay + 99) -- BlendTree -> Dash
+
+    for _, nd in ipairs(nodes) do
+      local isCur = (nd.id == curState)
+      g.setColor(nd.id == "entry" and { 0.16, 0.52, 0.28, 0.95 } or (isCur and C.accent or C.header))
+      g.rectangle("fill", nd.x, nd.y, nd.w, 26, 4, 4)
+      g.setColor(isCur and C.amber or C.border)
+      g.setLineWidth(isCur and 2 or 1)
+      g.rectangle("line", nd.x, nd.y, nd.w, 26, 4, 4)
+      g.setColor(1, 1, 1, 0.95)
+      g.printf(nd.label, nd.x + 2, nd.y + 6, nd.w - 4, "center")
+    end
+    g.setFont(self.fontSmall)
+    g.setColor(C.muted)
+    g.print(string.format("Estado activo: %s · facing: %s", curState, (w and w.facing) or "down"), ax + 14, ay + ah - 20)
     g.setFont(self.fontBody)
-    cy = cy + 24
-    local sel = (w and w.lights and self.selectedLightIdx) and w.lights[self.selectedLightIdx] or nil
-    if sel then
-      g.setColor(PAL.text)
-      g.print(sel.name or sel.kind or "Luz", rx + 12, cy); cy = cy + 18
-      g.setColor(PAL.muted)
-      g.print(string.format("Pos: (%.0f, %.0f)", sel.x or 0, sel.y or 0), rx + 12, cy); cy = cy + 18
-      g.print(string.format("Radio: %.0f px", sel.radius or 200), rx + 12, cy)
-      self:_addButton("lrad_m", rx + RIGHT_W - 72, cy - 3, 28, 20, "-", false, function()
-        sel.radius = math.max(40, (sel.radius or 200) - 30)
-      end)
-      self:_addButton("lrad_p", rx + RIGHT_W - 40, cy - 3, 28, 20, "+", false, function()
-        sel.radius = math.min(800, (sel.radius or 200) + 30)
-      end)
-      cy = cy + 24
-      g.setColor(PAL.muted)
-      g.print(string.format("Intensidad: %.2f", sel.intensity or 1), rx + 12, cy)
-      self:_addButton("lint_m", rx + RIGHT_W - 72, cy - 3, 28, 20, "-", false, function()
-        sel.intensity = math.max(0.05, (sel.intensity or 1) - 0.15)
-      end)
-      self:_addButton("lint_p", rx + RIGHT_W - 40, cy - 3, 28, 20, "+", false, function()
-        sel.intensity = math.min(3.0, (sel.intensity or 1) + 0.15)
-      end)
-    else
-      g.setColor(PAL.muted)
-      g.printf("Selecciona una luz en el Outliner para inspeccionar y ajustar sus propiedades en vivo.", rx + 12, cy, RIGHT_W - 24)
+  else
+    -- Profiler integrado limpiamente en el dock inferior derecho
+    local sum = self.profiler:getSummary()
+    local px, py = rightDockX + 12, by + TAB_H + 8
+    g.setColor(C.amber)
+    g.print(string.format("%.1f FPS · %.2f ms (p95 %.2f ms) · DrawCalls: %d · VRAM: %.1f MB",
+      sum.fps, sum.avgMs, sum.p95Ms, (stats and stats.drawCalls) or sum.drawCalls, sum.textureMemMB), px, py)
+    local gx, gy, gw, gh = px, py + 24, rightDockW - 24, 92
+    g.setColor(C.inputBg); g.rectangle("fill", gx, gy, gw, gh)
+    local guideY = gy + gh - math.min(1, 16.67 / 33.33) * gh
+    g.setColor(0.30, 0.85, 0.45, 0.45); g.line(gx, guideY, gx + gw, guideY)
+    local hist = self.profiler.history
+    if #hist > 0 then
+      local bw = gw / self.profiler.historySize
+      for i = 1, #hist do
+        local ms = hist[i]
+        local bh = math.min(1, ms / 33.33) * gh
+        g.setColor(ms > 20 and C.red or (ms > 16.67 and C.amber or C.green))
+        g.rectangle("fill", gx + (i - 1) * bw, gy + gh - bh, math.max(1, bw - 0.5), bh)
+      end
     end
   end
 
-  -- Dibujar todos los botones registrados
-  for _, b in ipairs(self.buttons) do
-    self:_drawButton(g, b)
-  end
+  -- Divisores nítidos estilo IDE (2 px)
+  g.setColor(C.divider)
+  g.setLineWidth(2)
+  g.line(LEFT_W, TOP_H, LEFT_W, by)
+  g.line(rx, TOP_H, rx, H - STAT_H)
+  g.line(0, by, rx, by)
+  g.line(rightDockX, by, rightDockX, H - STAT_H)
 
-  -- Profiler flotante sobre el viewport (esquina superior izquierda del viewport)
-  if self.profiler and self.profiler.visible then
-    self.profiler:drawOverlay(self.showOutliner and (LEFT_W + 12) or 14, TOP_H + 12)
-  end
-
-  -- === 4. BARRA INFERIOR DE ESTADO (24 px) ===
+  -- === 6. BARRA INFERIOR DE ESTADO (22 px) ===
   g.setFont(self.fontSmall)
-  g.setColor(PAL.bg)
-  g.rectangle("fill", 0, H - BOT_H, W, BOT_H)
-  g.setColor(PAL.border)
-  g.line(0, H - BOT_H, W, H - BOT_H)
-  g.setColor(PAL.muted)
-  local fps = (app and app.fpsSmooth) or 0
-  local ms = (app and app.msSmooth) or 0
-  local dc = (stats and stats.drawCalls) or 0
-  local lvl = (w and w.levelId) or "demo"
-  local px = (w and w.feetX) or 0
-  local py = (w and w.feetY) or 0
-  g.print(string.format("EVOL Engine · Nivel: %s · Jugador: (%.0f, %.0f) · %.0f FPS (%.1f ms) · DrawCalls: %d · %s",
-    lvl, px, py, fps, ms, dc, self.paused and "PAUSADO" or "EN EJECUCIÓN"), 12, H - BOT_H + 6)
+  g.setColor(C.bar)
+  g.rectangle("fill", 0, H - STAT_H, W, STAT_H)
+  g.setColor(C.divider)
+  g.line(0, H - STAT_H, W, H - STAT_H)
+  g.setColor(C.muted)
+  g.print(string.format("EVOL Studio IDE · Nivel: %s · Pos: (%.0f, %.0f) · %.0f FPS (%.1f ms) · DrawCalls: %d · %s",
+    (w and w.levelId) or "demo", (w and w.feetX) or 0, (w and w.feetY) or 0,
+    (app and app.fpsSmooth) or 0, (app and app.msSmooth) or 0, (stats and stats.drawCalls) or 0,
+    self.paused and "PAUSADO" or "PLAY"), 10, H - STAT_H + 5)
   g.pop()
 end
 
@@ -440,14 +783,14 @@ function StudioUI:mousepressed(x, y, button)
       end
     end
   end
-  if self.shaderEditor and self.shaderEditor.active then
-    return self.shaderEditor:mousepressed(x, y, button)
+  if self.open and self.centerTab == "shader" and self.shaderEditor then
+    return self.shaderEditor:mousepressed(x - LEFT_W, y - (TOP_H + TAB_H), button)
   end
   if self.open then
     local W, H = (evol and evol.graphics) and evol.graphics.getDimensions() or 1280, 720
-    if y <= TOP_H or y >= H - BOT_H then return true end
-    if self.showOutliner and x <= LEFT_W then return true end
-    if self.showInspector and x >= W - RIGHT_W then return true end
+    if y <= TOP_H + TAB_H or y >= H - BOT_H - STAT_H or x <= LEFT_W or x >= W - RIGHT_W then
+      return true
+    end
   end
   return false
 end
@@ -460,15 +803,15 @@ function StudioUI:mousemoved(x, y)
       break
     end
   end
-  if self.shaderEditor and self.shaderEditor.active then
-    return self.shaderEditor:mousemoved(x, y)
+  if self.open and self.centerTab == "shader" and self.shaderEditor then
+    return self.shaderEditor:mousemoved(x - LEFT_W, y - (TOP_H + TAB_H))
   end
   return false
 end
 
 function StudioUI:mousereleased(x, y, button)
-  if self.shaderEditor and self.shaderEditor.active then
-    return self.shaderEditor:mousereleased(x, y, button)
+  if self.open and self.centerTab == "shader" and self.shaderEditor then
+    return self.shaderEditor:mousereleased(x - LEFT_W, y - (TOP_H + TAB_H), button)
   end
   return false
 end

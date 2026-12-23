@@ -68,10 +68,16 @@ function StudioUI.new(app, opts)
     projectFilesCache = nil,
     thumbCache = {},
     selectedAsset = nil,
+    placeAsset = nil,
+    placedProps = {},
+    animatorClips = {},
+    activeClipIdx = 1,
+    mouseX = 0,
+    mouseY = 0,
     activeTool = "move",       -- "pan" | "move" | "terrain" | "triggers"
-    selectedKind = "player",   -- "player" | "light" | "enemy" | "portal"
+    selectedKind = "player",   -- "player" | "light" | "enemy" | "portal" | "prop"
     selectedIdx = 1,
-    folded = { levels = false, lights = false, enemies = true, audio = false, render = false },
+    folded = { levels = false, lights = false, enemies = true, props = false, audio = false, render = false },
     profiler = Profiler.new({ visible = true }),
     shaderEditor = ShaderGraphEditor.new({ active = false }),
     spriteEditor = nil,
@@ -117,6 +123,58 @@ function StudioUI:update(dt)
   elseif self.shaderEditor then
     self.shaderEditor.active = false
   end
+  for _, clip in ipairs(self.animatorClips) do
+    clip.time = (clip.time or 0) + (dt or 0)
+  end
+end
+
+function StudioUI:createAnimatorClipFromSpriteEditor()
+  local se = self:_ensureSpriteEditor()
+  local clip = se:buildClip(nil, 8, 8)
+  if not clip then
+    self:log("WARN", "Animator: no hay sprites recortados para crear un clip")
+    return nil
+  end
+  self.animatorClips[#self.animatorClips + 1] = clip
+  self.activeClipIdx = #self.animatorClips
+  self.bottomRightTab = "animator"
+  self:log("INFO", string.format("Animator: clip '%s' creado (%d frames @ %d FPS)", clip.name, #clip.frames, clip.fps))
+  return clip
+end
+
+function StudioUI:startPlacingAsset(path)
+  if not path then return false end
+  self.placeAsset = path
+  self.centerTab = "scene"
+  self:log("INFO", "Escena: haz clic en # Scene para colocar " .. (path:match("([^/\\]+)$") or path))
+  return true
+end
+
+function StudioUI:placePropAtScreen(sx, sy)
+  if not self.placeAsset then return nil end
+  local img = self:_getThumb(self.placeAsset)
+  if not img then return nil end
+  local w = self.app and self.app.world
+  local wx, wy = sx, sy
+  if w and w.camera and w.camera.toWorld then
+    wx, wy = w.camera:toWorld(sx, sy)
+  end
+  local iw, ih = img:getDimensions()
+  local prop = {
+    name = (self.placeAsset:match("([^/\\]+)%.") or "prop") .. "_" .. (#self.placedProps + 1),
+    path = self.placeAsset,
+    image = img,
+    x = wx, y = wy,
+    scale = math.min(1.0, 96 / math.max(1, math.max(iw, ih))),
+    pivotX = iw * 0.5,
+    pivotY = ih * 0.9,
+  }
+  self.placedProps[#self.placedProps + 1] = prop
+  self.selectedKind = "prop"
+  self.selectedIdx = #self.placedProps
+  self.placeAsset = nil
+  self:log("INFO", string.format("Escena: colocado '%s' en (%.0f, %.0f)", prop.name, wx, wy))
+  return prop
 end
 
 function StudioUI:quickSave()
@@ -321,6 +379,38 @@ function StudioUI:draw(stats)
     g.setScissor()
   end
 
+  -- Dibujar props colocados desde Project Browser dentro de la vista Scene/Game
+  if (self.centerTab == "scene" or self.centerTab == "game") and (#self.placedProps > 0 or self.placeAsset) then
+    g.setScissor(vpX, vpY + TAB_H, vpW, vpH - TAB_H)
+    for i, prop in ipairs(self.placedProps) do
+      local sx, sy = prop.x, prop.y
+      local zoom = 1
+      if w and w.camera and w.camera.toScreen then
+        sx, sy = w.camera:toScreen(prop.x, prop.y)
+        zoom = w.camera.zoom or 1
+      end
+      g.setColor(1, 1, 1, 1)
+      g.draw(prop.image, sx, sy, 0, prop.scale * zoom, prop.scale * zoom, prop.pivotX, prop.pivotY)
+      if self.centerTab == "scene" and self.selectedKind == "prop" and self.selectedIdx == i then
+        local pw = prop.image:getWidth() * prop.scale * zoom
+        local ph = prop.image:getHeight() * prop.scale * zoom
+        g.setColor(C.accent)
+        g.setLineWidth(1.5)
+        g.rectangle("line", sx - prop.pivotX * prop.scale * zoom, sy - prop.pivotY * prop.scale * zoom, pw, ph)
+      end
+    end
+    if self.centerTab == "scene" and self.placeAsset then
+      local ghost = self:_getThumb(self.placeAsset)
+      if ghost then
+        local iw, ih = ghost:getDimensions()
+        local sc = math.min(1.0, 96 / math.max(1, math.max(iw, ih)))
+        g.setColor(0.75, 0.95, 1.0, 0.65)
+        g.draw(ghost, self.mouseX, self.mouseY, 0, sc, sc, iw * 0.5, ih * 0.9)
+      end
+    end
+    g.setScissor()
+  end
+
   -- === 1. BARRA SUPERIOR (34 px) ===
   g.setColor(C.bar)
   g.rectangle("fill", 0, 0, W, TOP_H)
@@ -481,6 +571,20 @@ function StudioUI:draw(stats)
     end
   end
 
+  -- Props colocados desde Project Browser
+  if #self.placedProps > 0 then
+    drawTreeRow("fold_props", 0, (self.folded.props and "> " or "v ") .. "Props (" .. #self.placedProps .. ")", false, C.cyan, function()
+      self.folded.props = not self.folded.props
+    end)
+    if not self.folded.props then
+      for i, prop in ipairs(self.placedProps) do
+        drawTreeRow("hprop_" .. i, 14, prop.name:sub(1, 22), self.selectedKind == "prop" and self.selectedIdx == i, C.cyan, function()
+          self.selectedKind = "prop"; self.selectedIdx = i
+        end)
+      end
+    end
+  end
+
   -- === 4. PANEL DERECHO: INSPECTOR | ASISTENTE MCP (altura completa sobre Status Bar) ===
   local rx = W - RIGHT_W
   local rH = H - TOP_H - STAT_H
@@ -617,6 +721,14 @@ function StudioUI:draw(stats)
     iy = iy + 28
     drawChip(self, g, "sp_del", rx + 10,  iy, 118, 24, "Eliminar Caja", false, function() se:deleteSelected() end, C.red)
     drawChip(self, g, "sp_sav", rx + 134, iy, 122, 24, "Exportar Atlas", false, function() se:exportAtlas(function(l, m) self:log(l, m) end) end, C.green)
+    iy = iy + 30
+    drawChip(self, g, "sp_clip", rx + 10, iy, RIGHT_W - 20, 24, "Crear Clip -> Animator", false, function()
+      self:createAnimatorClipFromSpriteEditor()
+    end, C.blue)
+    iy = iy + 30
+    drawChip(self, g, "sp_place", rx + 10, iy, RIGHT_W - 20, 24, "Colocar en # Scene", false, function()
+      self:startPlacingAsset(se.imagePath)
+    end, C.amber)
   else
   -- Cabecera de objeto seleccionado
   local selTitle, selX, selY, selObj = "Lumen (Player)", (w and w.feetX) or 0, (w and w.feetY) or 0, nil
@@ -627,6 +739,10 @@ function StudioUI:draw(stats)
   elseif self.selectedKind == "enemy" and enemies[self.selectedIdx] then
     selObj = enemies[self.selectedIdx]
     selTitle = (selObj.kind or "Enemigo") .. " #" .. self.selectedIdx
+    selX, selY = selObj.x or 0, selObj.y or 0
+  elseif self.selectedKind == "prop" and self.placedProps[self.selectedIdx] then
+    selObj = self.placedProps[self.selectedIdx]
+    selTitle = selObj.name
     selX, selY = selObj.x or 0, selObj.y or 0
   end
 
@@ -659,6 +775,15 @@ function StudioUI:draw(stats)
     g.setColor(C.muted); g.print(string.format("Intensidad: %.2f", selObj.intensity or 1), rx + 12, iy + 3)
     drawChip(self, g, "li_m", rx + RIGHT_W - 72, iy, 28, 20, "-", false, function() selObj.intensity = math.max(0.05, (selObj.intensity or 1) - 0.15) end)
     drawChip(self, g, "li_p", rx + RIGHT_W - 40, iy, 28, 20, "+", false, function() selObj.intensity = math.min(3.0, (selObj.intensity or 1) + 0.15) end)
+    iy = iy + 28
+  elseif self.selectedKind == "prop" and selObj then
+    g.setColor(C.muted); g.print(string.format("Escala: %.2f", selObj.scale or 1), rx + 12, iy + 3)
+    drawChip(self, g, "pr_sm", rx + RIGHT_W - 106, iy, 26, 20, "-", false, function() selObj.scale = math.max(0.2, (selObj.scale or 1) - 0.15) end)
+    drawChip(self, g, "pr_sp", rx + RIGHT_W - 76,  iy, 26, 20, "+", false, function() selObj.scale = math.min(3.0, (selObj.scale or 1) + 0.15) end)
+    drawChip(self, g, "pr_rm", rx + RIGHT_W - 46,  iy, 36, 20, "Del", false, function()
+      table.remove(self.placedProps, self.selectedIdx)
+      self.selectedKind = "player"; self.selectedIdx = 1
+    end, C.red)
     iy = iy + 28
   elseif self.selectedKind == "player" and w then
     g.setColor(C.muted); g.print(string.format("HP: %.0f/%.0f · Luz: %.0f", w.hp or 100, w.maxHp or 100, w.lanternEnergy or 100), rx + 12, iy + 3)
@@ -736,6 +861,11 @@ function StudioUI:draw(stats)
     g.setFont(self.fontSmall)
     g.setColor(C.muted)
     g.print("EVOL > " .. self.projectFolder:gsub("/", " > "), 148, by + TAB_H + 4)
+    if self.selectedAsset and self.selectedAsset:lower():match("%.png$") then
+      drawChip(self, g, "proj_place", leftDockW - 104, by + TAB_H + 1, 98, 18, "+ Colocar Escena", self.placeAsset ~= nil, function()
+        self:startPlacingAsset(self.selectedAsset)
+      end, C.green)
+    end
 
     local files = self:_listProjectFiles(self.projectFolder)
     local areaX, areaY = 148, by + TAB_H + 26
@@ -856,7 +986,27 @@ function StudioUI:draw(stats)
     end
     g.setFont(self.fontSmall)
     g.setColor(C.muted)
-    g.print(string.format("Estado activo: %s · facing: %s", curState, (w and w.facing) or "down"), ax + 14, ay + ah - 20)
+    g.print(string.format("Estado activo: %s · facing: %s · Clips: %d", curState, (w and w.facing) or "down", #self.animatorClips), ax + 14, ay + ah - 20)
+
+    -- Vista previa animada en vivo del clip creado desde Sprite Editor
+    local clip = self.animatorClips[self.activeClipIdx]
+    if clip and clip.image and #clip.quads > 0 then
+      local pvW, pvH = 112, 118
+      local pvX, pvY = ax + aw - pvW - 12, ay + 12
+      g.setColor(C.inputBg)
+      g.rectangle("fill", pvX, pvY, pvW, pvH, 4, 4)
+      g.setColor(C.blue)
+      g.rectangle("line", pvX, pvY, pvW, pvH, 4, 4)
+      local fIdx = 1 + math.floor((clip.time or 0) * (clip.fps or 8)) % #clip.quads
+      local frame = clip.frames[fIdx]
+      local sc = math.min((pvW - 16) / math.max(1, frame.w), (pvH - 36) / math.max(1, frame.h))
+      g.setColor(1, 1, 1, 1)
+      g.draw(clip.image, clip.quads[fIdx], pvX + math.floor((pvW - frame.w * sc) * 0.5), pvY + 20 + math.floor((pvH - 36 - frame.h * sc) * 0.5), 0, sc, sc)
+      g.setColor(C.amber)
+      g.printf(clip.name:sub(1, 16), pvX + 2, pvY + 4, pvW - 4, "center")
+      g.setColor(C.muted)
+      g.printf(string.format("Frame %d/%d", fIdx, #clip.quads), pvX + 2, pvY + pvH - 15, pvW - 4, "center")
+    end
     g.setFont(self.fontBody)
   else
     -- Profiler integrado limpiamente en el dock inferior derecho
@@ -919,6 +1069,12 @@ function StudioUI:mousepressed(x, y, button)
     if x > LEFT_W and x < W - RIGHT_W and y > TOP_H + TAB_H and y < H - BOT_H - STAT_H then
       return self.spriteEditor:mousepressed(x - LEFT_W, y - (TOP_H + TAB_H), button)
     end
+  elseif self.open and self.centerTab == "scene" and self.placeAsset and button == 1 then
+    local W, H = (evol and evol.graphics) and evol.graphics.getDimensions() or 1280, 720
+    if x > LEFT_W and x < W - RIGHT_W and y > TOP_H + TAB_H and y < H - BOT_H - STAT_H then
+      self:placePropAtScreen(x, y)
+      return true
+    end
   end
   if self.open then
     local W, H = (evol and evol.graphics) and evol.graphics.getDimensions() or 1280, 720
@@ -930,6 +1086,7 @@ function StudioUI:mousepressed(x, y, button)
 end
 
 function StudioUI:mousemoved(x, y)
+  self.mouseX, self.mouseY = x, y
   self.hoverId = nil
   for _, b in ipairs(self.buttons) do
     if x >= b.x and x <= b.x + b.w and y >= b.y and y <= b.y + b.h then

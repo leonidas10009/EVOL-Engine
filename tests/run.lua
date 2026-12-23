@@ -4114,6 +4114,114 @@ test("SpriteAtlas & SpriteEditor: silueta, mergeGap, cuadrícula, pivotes, colli
   canvas:release()
 end)
 
+test("EVOL Studio Verificación Completa: todos los paneles, pestañas, Sprite Editor, Animator Clips y colocación en Scene", function()
+  local StudioUI = require("src.engine.studio_ui")
+  local Audio = require("src.engine.audio")
+  local audio = Audio.new({ audio = false })
+  local lastKey = nil
+  local mockApp = {
+    quality = "alta", view = 0, fpsSmooth = 60, msSmooth = 16.6,
+    renderer = { radiance = {} }, audio = audio,
+    keypressed = function(_, k) lastKey = k end,
+    setToast = function() end,
+    world = {
+      levelId = "temple", feetX = 500, feetY = 600, hp = 100, maxHp = 100, lanternEnergy = 100,
+      moving = false, facing = "down",
+      frame = { exposure = 1.2 },
+      lights = { { name = "Farol", x = 500, y = 600, radius = 250, intensity = 1.1 } },
+      enemies = { { kind = "slime", x = 620, y = 610 } },
+      camera = {
+        zoom = 1,
+        toWorld = function(_, sx, sy) return sx + 100, sy + 200 end,
+        toScreen = function(_, wx, wy) return wx - 100, wy - 200 end,
+      },
+      loadLevel = function(self, id) self.levelId = id end,
+    },
+  }
+
+  local st = StudioUI.new(mockApp, { open = true })
+  local canvas = love.graphics.newCanvas(1280, 720)
+  local function redraw()
+    love.graphics.setCanvas(canvas)
+    st:draw({ drawCalls = 48 })
+    love.graphics.setCanvas()
+  end
+  local function clickBtn(id)
+    redraw()
+    for _, b in ipairs(st.buttons) do
+      if b.id == id then
+        expect(st:mousepressed(b.x + b.w * 0.5, b.y + b.h * 0.5, 1), "clic atendido en botón " .. id)
+        return true
+      end
+    end
+    error("No se encontró el botón UI: " .. tostring(id))
+  end
+
+  -- 1. Barra superior: Pause, Step, Play, Save, Load
+  clickBtn("btn_pause"); expect(st.paused == true, "Pause activa pausa")
+  clickBtn("btn_step");  expect(st:shouldUpdateWorld() == true, "Step avanza 1 frame")
+  clickBtn("btn_play");  expect(st.paused == false, "Play reanuda")
+  clickBtn("top_save");  clickBtn("top_load")
+
+  -- 2. Hierarchy: Niveles, Luces, Enemigos, Jugador
+  clickBtn("hlvl_forest"); eq(mockApp.world.levelId, "forest")
+  clickBtn("hlvl_temple"); eq(mockApp.world.levelId, "temple")
+  clickBtn("hlight_1"); eq(st.selectedKind, "light")
+  clickBtn("lr_p"); clickBtn("li_p")
+  clickBtn("fold_enemies"); clickBtn("henemy_1"); eq(st.selectedKind, "enemy")
+  clickBtn("h_player"); eq(st.selectedKind, "player")
+
+  -- 3. Viewport # Scene + herramientas + Game + Shader Graph
+  clickBtn("vp_grid"); expect(st.showGrid == true)
+  clickBtn("vp_trig"); expect(st.showTriggers == true)
+  clickBtn("vp_f2"); eq(lastKey, "f2")
+  clickBtn("ctab_game"); eq(st.centerTab, "game"); redraw()
+  clickBtn("ctab_shader"); eq(st.centerTab, "shader"); st:update(0.016); redraw()
+
+  -- 4. Sprite Editor: Slicer, Pivote, Collider, Zoom, Crear Clip -> Animator, Exportar Atlas
+  clickBtn("ctab_sprite"); eq(st.centerTab, "sprite"); redraw()
+  local se = st:_ensureSpriteEditor()
+  expect(#se.sprites >= 1, "Sprite Editor carga y recorta spritesheet")
+  clickBtn("sp_pc"); clickBtn("sp_pf"); clickBtn("sp_cf"); clickBtn("sp_cb")
+  clickBtn("sp_gp"); clickBtn("sp_gm")
+  expect(st:wheelmoved(0, 1) == true, "rueda hace zoom en Sprite Editor")
+  clickBtn("sp_clip")
+  eq(#st.animatorClips, 1, "Crear Clip añade clip al Animator")
+  eq(st.bottomRightTab, "animator")
+  st:update(0.25); redraw()
+  clickBtn("sp_sav")
+  expect(se.lastExportPath ~= nil, "Exportar Atlas guarda archivo .atlas.json")
+
+  -- 5. Project Browser: carpetas, miniaturas PNG, Colocar en Escena (# Scene) + Hierarchy/Inspector de Prop
+  clickBtn("pf_src/engine"); redraw()
+  clickBtn("pf_assets/biomes/forest/props"); redraw()
+  clickBtn("asset_1")
+  expect(st.selectedAsset ~= nil, "clic en tarjeta PNG selecciona asset")
+  clickBtn("proj_place")
+  eq(st.centerTab, "scene", "Colocar en Escena cambia a # Scene")
+  expect(st.placeAsset ~= nil, "modo colocación activo")
+  st:mousemoved(560, 260); redraw()
+  expect(st:mousepressed(560, 260, 1) == true, "clic en viewport coloca prop en el mundo")
+  eq(#st.placedProps, 1, "prop añadido a placedProps")
+  eq(st.selectedKind, "prop")
+  redraw()
+  clickBtn("pr_sp")
+  clickBtn("pr_rm")
+  eq(#st.placedProps, 0, "Del elimina prop colocado")
+
+  -- 6. Panel Derecho (Asistente MCP) + Dock Inferior (Console, Profiler, Animator) + F10
+  clickBtn("tab_asst"); eq(st.rightTab, "assistant"); redraw()
+  clickBtn("mcp_prof"); eq(st.bottomRightTab, "profiler"); redraw()
+  clickBtn("mcp_clr");  eq(st.bottomLeftTab, "console"); redraw()
+  clickBtn("tab_insp"); eq(st.rightTab, "inspector")
+  clickBtn("btab_proj"); eq(st.bottomLeftTab, "project")
+  clickBtn("btab_anim"); eq(st.bottomRightTab, "animator"); redraw()
+  expect(st:keypressed("f10") == true and st.open == false, "F10 colapsa EVOL Studio")
+  redraw()
+  expect(st:keypressed("f10") == true and st.open == true, "F10 reabre EVOL Studio")
+  canvas:release()
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}

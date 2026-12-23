@@ -155,6 +155,30 @@ function SpriteEditor:getSelected()
   return self.sprites[self.selectedIdx]
 end
 
+--- Crea un clip de animación listo para el Animator a partir de los sprites recortados.
+function SpriteEditor:buildClip(clipName, fps, maxFrames)
+  if not (self.image and #self.sprites > 0) then return nil end
+  local quads, frames = {}, {}
+  local startIdx = math.max(1, math.min(self.selectedIdx, #self.sprites))
+  local limit = math.min(#self.sprites, startIdx + (maxFrames or 8) - 1)
+  for i = startIdx, limit do
+    local s = self.sprites[i]
+    frames[#frames + 1] = s
+    if evol and evol.graphics and evol.graphics.newQuad and self.imgW > 0 and self.imgH > 0 then
+      quads[#quads + 1] = evol.graphics.newQuad(s.x, s.y, s.w, s.h, self.imgW, self.imgH)
+    end
+  end
+  local base = (self.imagePath and self.imagePath:match("([^/\\]+)%.") or "clip")
+  return {
+    name = clipName or (base .. "_clip"),
+    image = self.image,
+    frames = frames,
+    quads = quads,
+    fps = fps or 8,
+    time = 0,
+  }
+end
+
 function SpriteEditor:exportAtlas(onLog)
   if #self.sprites == 0 then return false, "No hay sprites para exportar" end
   local baseName = (self.imagePath and self.imagePath:match("([^/\\]+)%.") or "spritesheet")
@@ -173,16 +197,16 @@ function SpriteEditor:exportAtlas(onLog)
     mode = self.sliceMode == "silhouette" and "components" or "grid",
     sprites = self.sprites,
   }, self.image)
-  local ok, err = atlas:save(outPath)
+  local ok, savedOrErr = atlas:save(outPath)
   if ok then
-    self.lastExportPath = outPath
-    self.statusMsg = "Exportado: " .. outPath .. " (" .. #self.sprites .. " sprites)"
-    if onLog then onLog("INFO", "SpriteEditor: exportado " .. outPath .. " (formato sprites-estudio-atlas v1)") end
+    self.lastExportPath = savedOrErr or outPath
+    self.statusMsg = "Exportado: " .. self.lastExportPath .. " (" .. #self.sprites .. " sprites)"
+    if onLog then onLog("INFO", "SpriteEditor: exportado " .. self.lastExportPath .. " (formato sprites-estudio-atlas v1)") end
   else
-    self.statusMsg = "Error al exportar: " .. tostring(err)
+    self.statusMsg = "Error al exportar: " .. tostring(savedOrErr)
     if onLog then onLog("ERROR", self.statusMsg) end
   end
-  return ok, outPath
+  return ok, self.lastExportPath or outPath
 end
 
 function SpriteEditor:_screenToImg(sx, sy)

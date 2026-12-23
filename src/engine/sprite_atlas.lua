@@ -435,12 +435,31 @@ function SpriteAtlas:toManifest(opts)
 end
 
 function SpriteAtlas:save(path, opts)
-  if not (evol and evol.filesystem and evol.filesystem.write) then
-    return false, "evol.filesystem no disponible"
+  local encoded = JSON.encode(self:toManifest(opts))
+  if evol and evol.filesystem and evol.filesystem.write then
+    local ok, err = evol.filesystem.write(path, encoded)
+    if ok then return true, path, encoded end
+    -- Fallback a escritura directa en el workspace si AppData de LÖVE no es escribible
+    local f = io.open(path, "wb")
+    if f then
+      f:write(encoded)
+      f:close()
+      return true, path, encoded
+    end
+    local flatPath = "assets/" .. (path:match("([^/\\]+)$") or "atlas.json")
+    local f2 = io.open(flatPath, "wb")
+    if f2 then
+      f2:write(encoded)
+      f2:close()
+      return true, flatPath, encoded
+    end
+    return false, err
   end
-  local encoded = JSON.encode(self:toManifest(opts), { pretty = true })
-  local ok, err = evol.filesystem.write(path, encoded)
-  return ok, err
+  local f, err = io.open(path, "wb")
+  if not f then return false, err end
+  f:write(encoded)
+  f:close()
+  return true, path, encoded
 end
 
 return SpriteAtlas

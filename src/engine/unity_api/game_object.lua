@@ -6,6 +6,7 @@ local Time = require("src.engine.unity_api.time")
 local Transform = require("src.engine.unity_api.transform")
 local MonoBehaviour = require("src.engine.unity_api.mono_behaviour")
 local Coroutines = require("src.engine.unity_api.coroutines")
+local LayerMask = require("src.engine.unity_api.layer_mask")
 
 local GameObject = {}
 GameObject.__index = GameObject
@@ -47,11 +48,24 @@ end
 function GameObject.new(name, opts)
   opts = opts or {}
   local world = opts.world or World.getCurrent()
+  local layerIdx = 0
+  if type(opts.layer) == "string" then
+    local resolved = LayerMask.NameToLayer(opts.layer)
+    layerIdx = (resolved >= 0) and resolved or 0
+  elseif type(opts.layer) == "number" then
+    layerIdx = opts.layer
+  end
+  local extraTags = {}
+  if type(opts.tags) == "table" then
+    for _, t in ipairs(opts.tags) do extraTags[t] = true end
+  end
   local go = setmetatable({
     id = world.nextId,
     name = name or ("GameObject_" .. world.nextId),
     tag = opts.tag or "Untagged",
-    layer = opts.layer or 0,
+    _tags = extraTags,
+    layer = layerIdx,
+    ignoreRaycast = opts.ignoreRaycast == true,
     activeSelf = (opts.active ~= false),
     components = {},
     _world = world,
@@ -61,6 +75,24 @@ function GameObject.new(name, opts)
   go.transform = Transform.new(go, opts.x or 0, opts.y or 0, opts.rotation or 0)
   world.objects[#world.objects + 1] = go
   return go
+end
+
+function GameObject:CompareTag(tag)
+  return self.tag == tag or (self._tags and self._tags[tag] == true)
+end
+
+GameObject.HasTag = GameObject.CompareTag
+
+function GameObject:AddTag(tag)
+  if type(tag) == "string" and #tag > 0 then
+    self._tags = self._tags or {}
+    self._tags[tag] = true
+  end
+end
+
+function GameObject:RemoveTag(tag)
+  if self._tags then self._tags[tag] = nil end
+  if self.tag == tag then self.tag = "Untagged" end
 end
 
 function GameObject:isActiveInHierarchy()
@@ -134,7 +166,7 @@ end
 function GameObject.FindWithTag(tag, world)
   world = world or World.getCurrent()
   for _, go in ipairs(world.objects) do
-    if not go._destroyed and go:isActiveInHierarchy() and go.tag == tag then
+    if not go._destroyed and go:isActiveInHierarchy() and go:HasTag(tag) then
       return go
     end
   end
@@ -145,7 +177,7 @@ function GameObject.FindGameObjectsWithTag(tag, world)
   world = world or World.getCurrent()
   local res = {}
   for _, go in ipairs(world.objects) do
-    if not go._destroyed and go:isActiveInHierarchy() and go.tag == tag then
+    if not go._destroyed and go:isActiveInHierarchy() and go:HasTag(tag) then
       res[#res + 1] = go
     end
   end

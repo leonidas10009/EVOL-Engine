@@ -266,3 +266,34 @@ hotReload:watch("scripts_gen.ShadowStalker", "scripts_gen/ShadowStalker.lua")
 hotReload:poll(dt)
 world:step(dt)
 ```
+
+---
+
+## 9. Tags, `LayerMask`, `IgnoreRaycast` y `Physics2D.RaycastAll`
+
+```lua
+local evol = require("src.engine.evol")
+local LM, Physics2D, Vector2 = evol.LayerMask, evol.Physics2D, evol.Vector2
+
+-- Un prop decorativo en la capa IgnoreRaycast (o con ignoreRaycast = true) nunca bloquea disparos ni interacciones
+local arbusto = evol.GameObject.new("Arbusto", { tag = "Prop", layer = "IgnoreRaycast", x = 80, y = 0 })
+local enemigo = evol.GameObject.new("Slime", { tag = "Enemy", tags = { "Flammable" }, layer = "Enemy", x = 160, y = 0 })
+enemigo.colliderRadius = 18
+
+-- Raycast desde el jugador ignorándose a sí mismo y filtrando solo Enemigos e Interactuables
+local mask = LM.GetMask("Enemy", "Interactable")
+local hit = Physics2D.Raycast(player.transform.position, Vector2.right, 320, {
+  ignore = player,
+  layerMask = mask,
+})
+if hit and hit.gameObject:CompareTag("Enemy") then
+  -- Impacto válido sobre el enemigo (el arbusto en IgnoreRaycast fue saltado automáticamente)
+end
+
+-- Rayo penetrante (todos los impactos ordenados de más cercano a más lejano)
+local hits = Physics2D.RaycastAll(player.transform.position, Vector2.right, 400, {
+  ignore = player,
+  tag = "Enemy",
+})
+```
+

@@ -3509,6 +3509,54 @@ test("UnityAPI.HotReload: actualiza métodos y campos nuevos conservando estado"
   Evol.Time.reset()
 end)
 
+test("UnityAPI.TagsAndLayerMask: CompareTag, multi-tag, IgnoreRaycast, ignore y RaycastAll", function()
+  local Evol = require("src.engine.unity_api")
+  local LM = Evol.LayerMask
+  local world = Evol.World.new()
+
+  local player = Evol.GameObject.new("Hero", { world = world, tag = "Player", layer = "Player", x = 0, y = 0 })
+  player.colliderRadius = 14
+
+  local ghostProp = Evol.GameObject.new("Bush", { world = world, tag = "Prop", layer = "IgnoreRaycast", x = 60, y = 0 })
+  ghostProp.colliderRadius = 18
+
+  local flagProp = Evol.GameObject.new("Mist", { world = world, tag = "Prop", layer = "Default", ignoreRaycast = true, x = 90, y = 0 })
+  flagProp.colliderRadius = 18
+
+  local enemy1 = Evol.GameObject.new("Slime", { world = world, tag = "Enemy", tags = { "Flammable" }, layer = "Enemy", x = 140, y = 0 })
+  enemy1.colliderRadius = 16
+
+  local chest = Evol.GameObject.new("Chest", { world = world, tag = "Interactable", layer = "Interactable", x = 220, y = 0 })
+  chest.colliderRadius = 16
+
+  -- CompareTag y multi-tag
+  expect(enemy1:CompareTag("Enemy") and enemy1:HasTag("Flammable"), "soporta tag principal y multi-tag")
+  eq(Evol.GameObject.FindWithTag("Flammable", world), enemy1, "FindWithTag encuentra multi-tags")
+
+  -- Raycast desde el jugador hacia la derecha: ignora al propio jugador (ignore), la capa IgnoreRaycast y ignoreRaycast=true
+  local hit = Evol.Physics2D.Raycast(Evol.Vector2(0, 0), Evol.Vector2.right, 300, { world = world, ignore = player })
+  eq(hit and hit.gameObject, enemy1, "Raycast ignora jugador, capa IgnoreRaycast y flag ignoreRaycast")
+
+  -- RaycastAll devuelve todos los impactos válidos ordenados por distancia (enemy1 -> chest)
+  local allHits = Evol.Physics2D.RaycastAll(Evol.Vector2(0, 0), Evol.Vector2.right, 300, { world = world, ignore = player })
+  eq(#allHits, 2, "RaycastAll omite IgnoreRaycast y devuelve los 2 objetivos válidos")
+  eq(allHits[1].gameObject, enemy1)
+  eq(allHits[2].gameObject, chest)
+
+  -- Filtrado directo por LayerMask (solo Interactable)
+  local maskInteract = LM.GetMask("Interactable")
+  local hitChest = Evol.Physics2D.Raycast(Evol.Vector2(0, 0), Evol.Vector2.right, 300, { world = world, layerMask = maskInteract })
+  eq(hitChest and hitChest.gameObject, chest, "LayerMask filtra solo objetos Interactable")
+
+  -- Opt-in explícito para incluir objetos IgnoreRaycast cuando se necesite
+  local hitAll = Evol.Physics2D.Raycast(Evol.Vector2(0, 0), Evol.Vector2.right, 300, { world = world, ignore = player, includeIgnoreRaycast = true })
+  eq(hitAll and hitAll.gameObject, ghostProp, "includeIgnoreRaycast=true permite detectar capa IgnoreRaycast")
+
+  -- OverlapCircle filtrado por tag
+  local found = Evol.Physics2D.OverlapCircle(Evol.Vector2(145, 0), 30, { world = world, tag = "Flammable" })
+  eq(found, enemy1, "OverlapCircle filtra por tag")
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}

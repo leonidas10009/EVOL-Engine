@@ -15,6 +15,7 @@ local MonoBehaviour = require("src.engine.unity_api.mono_behaviour")
 local GOMod = require("src.engine.unity_api.game_object")
 local Bridges = require("src.engine.unity_api.bridges")
 local HotReload = require("src.engine.unity_api.hot_reload")
+local LayerMask = require("src.engine.unity_api.layer_mask")
 
 return {
   Mathf = Mathf,
@@ -27,6 +28,7 @@ return {
   GameObject = GOMod.GameObject,
   World = GOMod.World,
   HotReload = HotReload,
+  LayerMask = LayerMask,
   CoroutineRunner = Coroutines.Runner,
   WaitForSeconds = Coroutines.WaitForSeconds,
   WaitForSecondsRealtime = Coroutines.WaitForSecondsRealtime,

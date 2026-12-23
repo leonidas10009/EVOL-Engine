@@ -56,6 +56,7 @@ local UNITY_EXPORTS = {
   GameObject             = true,
   World                  = true,
   HotReload              = true,
+  LayerMask              = true,
   CoroutineRunner        = true,
   WaitForSeconds         = true,
   WaitForSecondsRealtime = true,

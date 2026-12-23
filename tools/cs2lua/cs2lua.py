@@ -624,13 +624,14 @@ class Parser:
 INSTANCE_METHODS = {
     "Translate", "Rotate", "LookAt2D", "SetParent",
     "SetActive", "AddComponent", "GetComponent", "TryGetComponent", "GetComponents",
+    "CompareTag", "HasTag", "AddTag", "RemoveTag",
     "Normalize", "Set", "Clone", "Scale",
     "StartCoroutine", "StopCoroutine", "StopAllCoroutines",
     "Invoke", "CancelInvoke", "SetEnabled",
 }
 
 UNITY_BUILTINS = {
-    "Mathf", "Vector2", "Time", "Color", "Random",
+    "Mathf", "Vector2", "Time", "Color", "Random", "LayerMask",
     "GameObject", "MonoBehaviour", "Input", "Physics2D", "Debug",
     "WaitForSeconds", "WaitForSecondsRealtime", "WaitUntil", "WaitWhile",
 }
@@ -664,7 +665,7 @@ class LuaEmitter:
         self.emit(f"-- Auto-generado por EVOL cs2lua desde {self.source_path}")
         self.emit('local Evol = require("src.engine.unity_api")')
         for mod in [
-            "MonoBehaviour", "Vector2", "Mathf", "Time", "Color", "Random",
+            "MonoBehaviour", "Vector2", "Mathf", "Time", "Color", "Random", "LayerMask",
             "GameObject", "Input", "Physics2D", "Debug",
             "WaitForSeconds", "WaitForSecondsRealtime", "WaitUntil", "WaitWhile",
         ]:

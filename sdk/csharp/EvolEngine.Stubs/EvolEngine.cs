@@ -184,17 +184,36 @@ namespace EvolEngine
         public void SetParent(Transform newParent, bool worldPositionStays = true) { }
     }
 
+    /// <summary>Capas de 32 bits (incluye capa IgnoreRaycast = 2).</summary>
+    public static class LayerMask
+    {
+        public const int IgnoreRaycastLayer = 2;
+        public const int AllLayers = -1;
+        public const int DefaultRaycastLayers = ~(1 << 2);
+
+        public static int NameToLayer(string layerName) => 0;
+        public static string LayerToName(int layer) => "";
+        public static int GetMask(params string[] layerNames) => 0;
+        public static int Exclude(params string[] layerNames) => 0;
+        public static bool Matches(int mask, int layer) => false;
+    }
+
     /// <summary>Entidad de escena que contiene componentes MonoBehaviour.</summary>
     public class GameObject
     {
         public string name;
         public string tag;
         public int layer;
+        public bool ignoreRaycast;
         public bool activeSelf;
         public float colliderRadius;
         public Transform transform;
 
         public GameObject(string name = "GameObject") { }
+        public bool CompareTag(string tag) => false;
+        public bool HasTag(string tag) => false;
+        public void AddTag(string tag) { }
+        public void RemoveTag(string tag) { }
         public void SetActive(bool value) { }
         public T AddComponent<T>() where T : MonoBehaviour => default(T);
         public T GetComponent<T>() where T : MonoBehaviour => default(T);
@@ -246,12 +265,13 @@ namespace EvolEngine
         public float distance;
     }
 
-    /// <summary>Consultas físicas 2D.</summary>
+    /// <summary>Consultas físicas 2D (ignoran IgnoreRaycast por defecto).</summary>
     public static class Physics2D
     {
-        public static GameObject OverlapCircle(Vector2 point, float radius) => null;
-        public static GameObject[] OverlapCircleAll(Vector2 point, float radius) => new GameObject[0];
-        public static RaycastHit2D Raycast(Vector2 origin, Vector2 direction, float distance = 1000f) => null;
+        public static GameObject OverlapCircle(Vector2 point, float radius, object opts = null) => null;
+        public static GameObject[] OverlapCircleAll(Vector2 point, float radius, object opts = null) => new GameObject[0];
+        public static RaycastHit2D Raycast(Vector2 origin, Vector2 direction, float distance = 1000f, object opts = null) => null;
+        public static RaycastHit2D[] RaycastAll(Vector2 origin, Vector2 direction, float distance = 1000f, object opts = null) => new RaycastHit2D[0];
     }
 
     /// <summary>Registro de consola y líneas de depuración.</summary>

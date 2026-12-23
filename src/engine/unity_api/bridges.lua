@@ -6,6 +6,7 @@ local evol = require("src.engine.evol")
 local Vector2 = require("src.engine.unity_api.vector2")
 local Color = require("src.engine.unity_api.color")
 local GameObjectMod = require("src.engine.unity_api.game_object")
+local LayerMask = require("src.engine.unity_api.layer_mask")
 
 -- === Input ===
 local Input = {
@@ -113,14 +114,59 @@ end
 -- === Physics2D ===
 local Physics2D = {}
 
--- Consulta circular sobre GameObjects activos del World (con radio opcional en go.colliderRadius)
-function Physics2D.OverlapCircleAll(point, radius, filterFn, world)
-  world = world or GameObjectMod.World.getCurrent()
+local function matchesTagSpec(go, tagSpec)
+  if type(tagSpec) == "string" then
+    return go:HasTag(tagSpec)
+  elseif type(tagSpec) == "table" then
+    for _, t in ipairs(tagSpec) do
+      if go:HasTag(t) then return true end
+    end
+  end
+  return false
+end
+
+local function isIgnoredObject(go, ignoreSpec)
+  if not ignoreSpec then return false end
+  if ignoreSpec == go then return true end
+  if type(ignoreSpec) == "table" and not ignoreSpec.transform then
+    for _, item in ipairs(ignoreSpec) do
+      if item == go then return true end
+    end
+  end
+  return false
+end
+
+local function matchesQuery(go, opts, isRaycast)
+  if type(opts) == "function" then
+    return opts(go)
+  end
+  opts = opts or {}
+  if isIgnoredObject(go, opts.ignore) then return false end
+  if isRaycast and not opts.includeIgnoreRaycast then
+    if go.ignoreRaycast then return false end
+    local mask = opts.layerMask
+    if mask == nil then
+      mask = LayerMask.DefaultRaycastLayers
+    end
+    if not LayerMask.Matches(mask, go.layer) then return false end
+  elseif opts.layerMask ~= nil then
+    if not LayerMask.Matches(opts.layerMask, go.layer) then return false end
+  end
+  if opts.tag and not matchesTagSpec(go, opts.tag) then return false end
+  if opts.excludeTag and matchesTagSpec(go, opts.excludeTag) then return false end
+  if opts.filter and not opts.filter(go) then return false end
+  return true
+end
+
+-- Consulta circular sobre GameObjects activos del World (acepta filterFn o tabla { layerMask, tag, excludeTag, ignore, filter })
+function Physics2D.OverlapCircleAll(point, radius, filterOrOpts, world)
+  local opts = (type(filterOrOpts) == "table") and filterOrOpts or nil
+  world = world or (opts and opts.world) or GameObjectMod.World.getCurrent()
   local hits = {}
   local px, py = point.x or 0, point.y or 0
   for _, go in ipairs(world.objects) do
     if not go._destroyed and go:isActiveInHierarchy() then
-      if not filterFn or filterFn(go) then
+      if matchesQuery(go, filterOrOpts, false) then
         local pos = go.transform.position
         local dx, dy = pos.x - px, pos.y - py
         local r = radius + (go.colliderRadius or 0)
@@ -133,45 +179,44 @@ function Physics2D.OverlapCircleAll(point, radius, filterFn, world)
   return hits
 end
 
-function Physics2D.OverlapCircle(point, radius, filterFn, world)
-  local hits = Physics2D.OverlapCircleAll(point, radius, filterFn, world)
+function Physics2D.OverlapCircle(point, radius, filterOrOpts, world)
+  local hits = Physics2D.OverlapCircleAll(point, radius, filterOrOpts, world)
   return hits[1]
 end
 
--- Raycast 2D sobre GameObjects con colliderRadius (o sobre evol.physics.World si se pasa loveWorld)
-function Physics2D.Raycast(origin, direction, distance, opts)
+-- RaycastAll 2D: devuelve todos los impactos ordenados por distancia ascendente.
+-- Ignora automáticamente objetos en capa `IgnoreRaycast` o con `go.ignoreRaycast = true` (salvo includeIgnoreRaycast = true).
+function Physics2D.RaycastAll(origin, direction, distance, opts)
   opts = opts or {}
   distance = distance or 1000
   local dir = direction.normalized
-  if dir.sqrMagnitude == 0 then return nil end
+  if dir.sqrMagnitude == 0 then return {} end
 
   -- Si se entrega un evol.physics.World, delegamos a Box2D
   if opts.loveWorld and opts.loveWorld.rayCast then
-    local best = nil
+    local hits = {}
     local x1, y1 = origin.x, origin.y
     local x2, y2 = x1 + dir.x * distance, y1 + dir.y * distance
     opts.loveWorld:rayCast(x1, y1, x2, y2, function(fixture, x, y, xn, yn, fraction)
-      if not best or fraction < best.fraction then
-        best = {
-          fixture = fixture,
-          point = Vector2.new(x, y),
-          normal = Vector2.new(xn, yn),
-          distance = fraction * distance,
-          fraction = fraction,
-        }
-      end
-      return fraction
+      hits[#hits + 1] = {
+        fixture = fixture,
+        point = Vector2.new(x, y),
+        normal = Vector2.new(xn, yn),
+        distance = fraction * distance,
+        fraction = fraction,
+      }
+      return 1
     end)
-    return best
+    table.sort(hits, function(a, b) return a.distance < b.distance end)
+    return hits
   end
 
-  -- Fallback geométrico rayo vs círculo sobre GameObjects del ScriptWorld
   local world = opts.world or GameObjectMod.World.getCurrent()
-  local best = nil
+  local hits = {}
   local ox, oy = origin.x, origin.y
   for _, go in ipairs(world.objects) do
     if not go._destroyed and go:isActiveInHierarchy() and (go.colliderRadius or 0) > 0 then
-      if not opts.filter or opts.filter(go) then
+      if matchesQuery(go, opts, true) then
         local c = go.transform.position
         local r = go.colliderRadius
         local mx, my = ox - c.x, oy - c.y
@@ -181,10 +226,10 @@ function Physics2D.Raycast(origin, direction, distance, opts)
           local discr = b * b - cTerm
           if discr >= 0 then
             local t = math.max(0, -b - math.sqrt(discr))
-            if t <= distance and (not best or t < best.distance) then
+            if t <= distance then
               local hx, hy = ox + dir.x * t, oy + dir.y * t
               local n = Vector2.new(hx - c.x, hy - c.y).normalized
-              best = {
+              hits[#hits + 1] = {
                 gameObject = go,
                 transform = go.transform,
                 point = Vector2.new(hx, hy),
@@ -197,7 +242,13 @@ function Physics2D.Raycast(origin, direction, distance, opts)
       end
     end
   end
-  return best
+  table.sort(hits, function(a, b) return a.distance < b.distance end)
+  return hits
+end
+
+function Physics2D.Raycast(origin, direction, distance, opts)
+  local hits = Physics2D.RaycastAll(origin, direction, distance, opts)
+  return hits[1]
 end
 
 -- === Debug ===

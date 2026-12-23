@@ -1,6 +1,7 @@
 -- Materiales del renderizador diferido.
 -- Un material agrupa la textura de albedo y, opcionalmente, su normal map y su
 -- textura de emisión. Las tres comparten tamaño para reutilizar los mismos quads.
+local evol = require("src.engine.evol")
 local Materials = {}
 Materials.__index = Materials
 
@@ -44,21 +45,21 @@ function Materials.new(opts)
   end
 
   local iw, ih = m.width, m.height
-  m.quad = love.graphics.newQuad(0, 0, iw, ih, tw, th)
+  m.quad = evol.graphics.newQuad(0, 0, iw, ih, tw, th)
   if m.normal then
     local nw, nh = m.normal:getDimensions()
-    m.normalQuad = love.graphics.newQuad(0, 0, iw, ih, nw, nh)
+    m.normalQuad = evol.graphics.newQuad(0, 0, iw, ih, nw, nh)
   end
   if m.emission then
     local ew, eh = m.emission:getDimensions()
-    m.emissionQuad = love.graphics.newQuad(0, 0, iw, ih, ew, eh)
+    m.emissionQuad = evol.graphics.newQuad(0, 0, iw, ih, ew, eh)
   end
   return setmetatable(m, Materials)
 end
 
 --- Quad que repite la textura del material sobre un rectángulo en unidades de mundo.
 function Materials.tiledQuad(material, width, height)
-  return love.graphics.newQuad(0, 0, width, height, material.texture:getDimensions())
+  return evol.graphics.newQuad(0, 0, width, height, material.texture:getDimensions())
 end
 
 return Materials

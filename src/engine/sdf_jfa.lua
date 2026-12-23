@@ -1,21 +1,22 @@
 -- Fase 2: Jump Flood Algorithm (JFA) en GPU -> Signed Distance Field (SDF) + DFAO.
 -- Genera un campo de distancia exacto en O(log N) pasadas ping-pong para calcular
 -- Distance Field Ambient Occlusion (DFAO) y sombras suaves sin límite de oclusores.
+local evol = require("src.engine.evol")
 local SdfJfa = {}
 SdfJfa.__index = SdfJfa
 
 function SdfJfa.new(width, height)
   local w = math.max(64, math.floor((width or 1280) * 0.25))
   local h = math.max(36, math.floor((height or 720) * 0.25))
-  local fmt = love.graphics.getCanvasFormats().rg16f and "rgba16f" or "rgba8"
+  local fmt = evol.graphics.getCanvasFormats().rg16f and "rgba16f" or "rgba8"
   local self = setmetatable({
     w = w, h = h,
-    mask = love.graphics.newCanvas(w, h),
-    ping = love.graphics.newCanvas(w, h, { format = fmt }),
-    pong = love.graphics.newCanvas(w, h, { format = fmt }),
-    seedShader = love.graphics.newShader("shaders/jfa_seed.glsl"),
-    stepShader = love.graphics.newShader("shaders/jfa_step.glsl"),
-    aoShader = love.graphics.newShader("shaders/sdf_ao.glsl"),
+    mask = evol.graphics.newCanvas(w, h),
+    ping = evol.graphics.newCanvas(w, h, { format = fmt }),
+    pong = evol.graphics.newCanvas(w, h, { format = fmt }),
+    seedShader = evol.graphics.newShader("shaders/jfa_seed.glsl"),
+    stepShader = evol.graphics.newShader("shaders/jfa_step.glsl"),
+    aoShader = evol.graphics.newShader("shaders/sdf_ao.glsl"),
     result = nil,
   }, SdfJfa)
   self.ping:setFilter("linear", "linear")
@@ -29,11 +30,11 @@ function SdfJfa:resize(width, height)
   local h = math.max(36, math.floor(height * 0.25))
   if w == self.w and h == self.h then return end
   self.mask:release(); self.ping:release(); self.pong:release()
-  local fmt = love.graphics.getCanvasFormats().rg16f and "rgba16f" or "rgba8"
+  local fmt = evol.graphics.getCanvasFormats().rg16f and "rgba16f" or "rgba8"
   self.w, self.h = w, h
-  self.mask = love.graphics.newCanvas(w, h)
-  self.ping = love.graphics.newCanvas(w, h, { format = fmt })
-  self.pong = love.graphics.newCanvas(w, h, { format = fmt })
+  self.mask = evol.graphics.newCanvas(w, h)
+  self.ping = evol.graphics.newCanvas(w, h, { format = fmt })
+  self.pong = evol.graphics.newCanvas(w, h, { format = fmt })
   self.ping:setFilter("linear", "linear")
   self.pong:setFilter("linear", "linear")
   self.result = self.ping
@@ -41,7 +42,7 @@ end
 
 --- Construye el SDF en GPU dibujando los oclusores (`drawOccluders(sx, sy)`) en la máscara.
 function SdfJfa:compute(camera, occluders)
-  local g = love.graphics
+  local g = evol.graphics
   local vw = camera and camera.viewportWidth or (self.w * 4)
   local vh = camera and camera.viewportHeight or (self.h * 4)
   local sx, sy = self.w / vw, self.h / vh
@@ -86,7 +87,7 @@ end
 --- Dibuja Distance Field Ambient Occlusion (DFAO) multiplicado sobre el viewport actual.
 function SdfJfa:drawAO(screenW, screenH, radius, strength)
   if not self.result then return end
-  local g = love.graphics
+  local g = evol.graphics
   g.push("all")
   g.setBlendMode("multiply", "premultiplied")
   g.setShader(self.aoShader)

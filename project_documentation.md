@@ -16,17 +16,17 @@ EVOL Engine es un motor 2D sobre **LÖVE 11.5** (LuaJIT + OpenGL) para Windows x
 | Área | Estado |
 | --- | --- |
 | Renderizado y demo cenital | G-buffer HDR, **PBR Cook-Torrance GGX + Fresnel + Rim + SSS 2D**, **PbrMaps** Sobel automático, **AgX Filmic Tone Mapping + Tilt-Shift DoF**, **JFA → SDF + DFAO** en GPU, **Radiance Cascades GI** con reproyección temporal, haces volumétricos, charcos reflectantes y auto-exposición. |
-| Demo técnica RPG (`--ruins`) | Nivel 1 de **3072 × 2048** en **6 zonas** con climas automáticos con difusión suave, **TerrainBlend** (*Height-Based Blending* + splatmap GLSL), **7 arquetipos de enemigos** con frames separados e IA FSM, **5 habilidades de Linterna Mágica (`1`–`5`)** con VFX direccionales + **VfxEffek** (*Ribbons*, *Rings*, spritesheets Effekseer), Portal Rúnico animado, interacciones `[F]` y HUD de fantasía con **EVOL UI Toolkit** (`src/engine/ui_toolkit.lua`). |
+| Demo técnica RPG (`--ruins`) | Nivel 1 de **3072 × 2048** en **6 zonas** con **Dual-Splatmap PBR de 6 capas (24 texturas en Mega-Tiles 2×2)**, *Domain Warping*, *Softmax*, *Stochastic Tiling*, *Splines Catmull-Rom* y editor en vivo **`F8`** (`terrain_painter.lua`), **Atmosphere** (`atmosphere.lua`: niebla volumétrica GPU + *Light Scattering*, nubes + *God Rays*, humedad/ripples, *Curl Noise* y viento en vegetación), muros continuos sin huecos, **7 arquetipos de enemigos** con frames separados e IA FSM, **5 habilidades (`1`–`5`)** + **VfxEffek**, Portal Rúnico animado, interacciones `[F]` y HUD con **EVOL UI Toolkit** (`UI.detectFillRect`). |
 | Estación de salto | Nivel jugable en CSV, objetos con IDs, controlador reutilizable y ascensor. La caja activa una placa que abre una compuerta. F3 muestra colliders, rayos de apoyo, pivote y estado de animación. F4 muestra juntas. |
 | Ruinas del Dosel | Nivel en CSV con cajas rompibles, escudo, doble salto, tres sellos, puntos de control, combate y guardianes. Se accede con `--canopy` o desde la meta de Estación de salto. |
 | Animación 2D | Clips por fotogramas, máquina de estados, transiciones, marcadores y pivotes configurables. Estación de salto los usa en el personaje, el trampolín, el portal, la antorcha y el escarabajo. [Guía de animación](docs/Animation2D.md) |
 | Física y VFX | Box2D con cuerpos, colliders, sensores, raycast, articulaciones y muelles. VFX reutilizables con ráfagas, emisores, animación, ondas, grafos GLSL y luces temporales que el renderer diferido añade a la pasada de luces. |
 | Sprites y superficies | Catálogo de 262 recortes y seis hojas originales. Ajuste proporcional, anclaje por los pies y extremos con centro repetible. |
-| Clima y ambiente | Director ambiental compartido (`environment.lua`) con perfiles, viento, hora y transiciones; clima lateral (`weather.lua`, `ambient_effects.lua`) y cenital (`topdown_weather.lua`); niebla reactiva (`reactive_clouds.lua`) y perfiles de calidad (`quality.lua`). |
-| MCP | Inventario de plantillas y sprites, validación de CSV por carga y dibujo, pruebas, captura PNG y edición validada de la placa de Estación de salto. |
+| Clima y ambiente | Director de atmósfera orgánica (`atmosphere.lua`: niebla volumétrica GPU con *Light Scattering*, sombras de nubes + *God Rays*, humedad dinámica PBR, micro-vida *Curl Noise*, viento en vegetación y biomas/día-noche), director compartido (`environment.lua`), clima lateral (`weather.lua`, `ambient_effects.lua`) y cenital con difusión suave (`topdown_weather.lua`), niebla reactiva (`reactive_clouds.lua`) y perfiles de calidad (`quality.lua`). |
+| MCP | **17 integraciones** descubribles y validables (`list_engine_integrations`, `validate_engine_integration`), auditoría automática de escena/UI (`audit_scene_layout`), captura de `--ruins` (`capture_ruins`), inventario de plantillas y sprites, validación de CSV, pruebas y edición validada. |
 | ONNX Runtime local | Los guardianes eligen entre patrullar y perseguir con un modelo lineal local. F2 alterna entre ONNX y Lua. F3 muestra el recuento y la media de inferencia. |
 | Perfiles de vista | Catálogo de 7 vistas 2D (`src/engine/view_profiles.lua`) con movimientos, tipos de juego, sistemas y compatibilidad de sprites. Laboratorio visual `--profile=…` (`src/demo/view_lab.lua`) y catálogo `--profiles=md\|json`. [Guía](docs/ViewProfiles.md) |
-| Verificación | **85 pruebas** automatizadas en `tests/run.lua` (incluyendo `Ruins:`, `TerrainBlend:`, `VfxEffek:`, `PbrMaps:`, `SdfJfa:` y `UIToolkit:`). Benchmark con escenario base, efectos y estrés. |
+| Verificación | **87 pruebas** automatizadas en `tests/run.lua` (incluyendo `Ruins:`, `TerrainBlend:`, `VfxEffek:`, `PbrMaps:`, `SdfJfa:`, `UIToolkit:`, `SceneAudit:` y `Atmosphere:`) y auditoría CLI `--audit-scene=ruins`. Benchmark con escenario base, efectos y estrés. |
 | Hito pendiente | Formato de niveles común con múltiples placas y compuertas enlazadas por ID, edición por MCP y validación de guardado y recarga. |
 
 ## 2. Requisitos
@@ -144,13 +144,15 @@ En las tres ejecuciones: 28,0 lotes `SpriteBatch` y 12,0 grupos de media. El obj
 .\tools\love-11.5\love-11.5-win64\lovec.exe . --test --verbose
 ```
 
-**79 pruebas correctas.** Incluyen los dos niveles de plataformas, el combate, los potenciadores, el ciclo de ataque de los guardianes, la inferencia ONNX, las luces temporales VFX en el canvas diferido, el destello de brasero con presupuesto de calidad, el posproceso (LUT, bloom multinivel, distorsión y depuración), la reproyección del historial de radiancia y 11 pruebas de `View profiles:` (catálogo, proyección, profundidad, CLI y laboratorio). El código `0` indica éxito, `1` indica fallo de pruebas, `2` indica argumentos inválidos o pruebas no cargables y `3` indica error de arranque (`ERROR_INICIO`).
+**87 pruebas correctas.** Incluyen los dos niveles de plataformas, el combate, los potenciadores, el ciclo de ataque de los guardianes, la inferencia ONNX, las luces temporales VFX, el posproceso HDR (AgX, LUT, bloom multinivel, DoF), la reproyección de radiancia, 11 pruebas de `View profiles:`, y las pruebas de `Ruins:`, `TerrainBlend:` (6 capas + normales + splines + `F8`), `VfxEffek:`, `PbrMaps:`, `SdfJfa:`, `UIToolkit:`, `SceneAudit:` y `Atmosphere:`. El código `0` indica éxito, `1` indica fallo de pruebas, `2` indica argumentos inválidos o pruebas no cargables y `3` indica error de arranque (`ERROR_INICIO`).
 
 | Opción de CLI | Uso |
 | --- | --- |
 | `--physics-lab` | Abre el laboratorio interactivo de física 2D. |
 | `--platformer` | Abre la prueba jugable de plataformas (`--platformer-objects=RUTA` para un CSV alternativo). |
 | `--canopy` | Abre Ruinas del Dosel (`--canopy-map=RUTA` para un CSV de plantillas). |
+| `--ruins` | Abre la demo técnica RPG cenital (6 zonas, terreno PBR 6 capas con editor `F8`, atmósfera volumétrica, IA FSM y UI Toolkit). |
+| `--audit-scene[=ESCENA]` | Audita relación de aspecto UI, barras/slots y solapamientos de props sólidos en formato TSV (por defecto `ruins`). |
 | `--lighting` | Activa la escena de iluminación avanzada: inspector, sombras, bloom, partículas y destello VFX. `--lighting-stress` añade 32 luces y 32 obstáculos. |
 | `--quality=PERFIL` | Presupuesto de partículas y radiancia: `baja` (96, 128×96), `media` (160, 160×96) o `alta` (256, 192×128; por defecto). |
 | `--radiance` / `--radiance-lab` | Activa la luz indirecta en la escena cenital o abre el laboratorio independiente (`--radiance-bounce=N`, 0–0,9). |

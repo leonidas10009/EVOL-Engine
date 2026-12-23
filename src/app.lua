@@ -51,7 +51,7 @@ function App.new(opts)
   self.gpuName = select(1, love.graphics.getRendererInfo())
 
   if opts.ruins then
-    self.world = RuinsWorld.new({ width = self.width, height = self.height })
+    self.world = RuinsWorld.new({ width = self.width, height = self.height, level = opts.ruinsLevel })
   else
     self.materials = Textures.load()
     self.world = World.new(self.materials, { width = self.width, height = self.height })
@@ -162,8 +162,18 @@ function App:update(dt)
   local originX, originY = camera:toScreen(0, 0)
   local weatherDt = self.opts.screenshot and 1 / 60 or math.min(dt, 0.1)
   if self.environment then self.environment:update(weatherDt) end
-  -- Clima automático por zona en --ruins con transición suave de difusión
+  -- Clima automático por zona en --ruins controlado por TriggerZone (con limpieza inmediata al cambiar de nivel/portal)
   if self.opts.ruins and not self.environment and not self.opts.topdownWeather then
+    if self.world.weatherFlush then
+      self.world.weatherFlush = false
+      for _, name in ipairs(WEATHER_ORDER) do
+        if self.weather[name] then
+          self.weather[name]:release()
+          self.weather[name] = nil
+        end
+      end
+      self._autoWeather = nil
+    end
     local desired = self.world.desiredWeather
     if desired ~= self._autoWeather then
       if self._autoWeather and self.weather[self._autoWeather] and self.weather[self._autoWeather].setEnabled then
@@ -413,6 +423,7 @@ end
 
 function App:wheelmoved(dx, dy)
   if not self.interactive or dy == 0 then return end
+  if self.world.wheelmoved and self.world:wheelmoved(dx, dy) then return end
   local mx, my = love.mouse.getPosition()
   self.world:zoomAt(1.12 ^ dy, mx, my)
 end

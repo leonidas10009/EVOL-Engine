@@ -2,6 +2,7 @@
 -- Convierte cualquier textura de albedo (ImageData o ruta) en un Normal Map tangente
 -- compatible con shaders/sprite_normal.glsl y shaders/light.glsl (Cook-Torrance GGX),
 -- cacheando los resultados para coste cero por fotograma.
+local evol = require("src.engine.evol")
 local PbrMaps = {}
 local imageCache = {}
 
@@ -18,7 +19,7 @@ end
 function PbrMaps.normalDataFromImageData(src, strength)
   strength = strength or 2.0
   local w, h = src:getDimensions()
-  local out = love.image.newImageData(w, h)
+  local out = evol.image.newImageData(w, h)
 
   -- Precalcula mapa de alturas en una tabla plana para máxima velocidad en LuaJIT
   local heights = {}
@@ -59,7 +60,7 @@ end
 function PbrMaps.normalFromImageData(src, strength, cacheKey)
   if cacheKey and imageCache[cacheKey] then return imageCache[cacheKey] end
   local nd = PbrMaps.normalDataFromImageData(src, strength)
-  local img = love.graphics.newImage(nd)
+  local img = evol.graphics.newImage(nd)
   img:setFilter("linear", "linear")
   nd:release()
   if cacheKey then imageCache[cacheKey] = img end
@@ -71,7 +72,7 @@ function PbrMaps.normalFromPath(path, strength)
   strength = strength or 2.0
   local key = path .. ":n:" .. tostring(strength)
   if imageCache[key] then return imageCache[key] end
-  local src = love.image.newImageData(path)
+  local src = evol.image.newImageData(path)
   local img = PbrMaps.normalFromImageData(src, strength, key)
   src:release()
   return img

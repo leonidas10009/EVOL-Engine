@@ -1,3 +1,4 @@
+local evol = require("src.engine.evol")
 local Layout = {}
 
 local function reliableRange(first, last, crossFirst, crossLast, sample)
@@ -17,7 +18,7 @@ local function reliableRange(first, last, crossFirst, crossLast, sample)
 end
 
 local function region(texture, x, y, w, h)
-  return { x = x, y = y, w = w, h = h, quad = love.graphics.newQuad(x, y, w, h, texture:getDimensions()) }
+  return { x = x, y = y, w = w, h = h, quad = evol.graphics.newQuad(x, y, w, h, texture:getDimensions()) }
 end
 
 function Layout.fromImageData(data, options)
@@ -36,7 +37,7 @@ function Layout.fromImageData(data, options)
     end
   end
   assert(maxX >= minX, "Sprite has no visible pixels")
-  local image = love.graphics.newImage(data)
+  local image = evol.graphics.newImage(data)
   image:setFilter("nearest", "nearest")
   local firstX, lastX = reliableRange(minX, maxX, minY, maxY, opacity)
   local firstY, lastY = reliableRange(minY, maxY, minX, maxX, function(y, x) return opacity(x, y) end)
@@ -52,7 +53,7 @@ function Layout.fromImageData(data, options)
 end
 
 function Layout.load(path, options)
-  return Layout.fromImageData(love.image.newImageData(path), options)
+  return Layout.fromImageData(evol.image.newImageData(path), options)
 end
 
 function Layout.fit(asset, w, h)
@@ -63,12 +64,12 @@ end
 
 function Layout.drawFit(asset, x, y, w, h)
   local fittedW, fittedH, scale = Layout.fit(asset, w, h)
-  love.graphics.draw(asset.image, asset.bounds.quad, x + (w - fittedW) / 2, y + h - fittedH, 0, scale, scale)
+  evol.graphics.draw(asset.image, asset.bounds.quad, x + (w - fittedW) / 2, y + h - fittedH, 0, scale, scale)
 end
 
 function Layout.drawAtFeet(asset, x, y, scale, facing)
   local b = asset.bounds
-  love.graphics.draw(asset.image, b.quad, x, y, 0, scale * (facing or 1), scale, b.w / 2, b.h)
+  evol.graphics.draw(asset.image, b.quad, x, y, 0, scale * (facing or 1), scale, b.w / 2, b.h)
 end
 
 function Layout.cover(asset, w, h)
@@ -205,7 +206,7 @@ function Layout.strip(asset, w, h, axis)
 end
 
 function Layout.drawStrip(strip, x, y)
-  local g = love.graphics
+  local g = evol.graphics
   local horizontal = strip.axis == "x"
   g.setColor(unpack(strip.fill))
   if horizontal then
@@ -223,7 +224,7 @@ end
 function Layout.drawSeams(strip, x, y)
   local colors = { clean = { 0.32, 1, 0.72 }, alpha = { 1, 0.37, 0.37 },
     color = { 1, 0.78, 0.28 }, unknown = { 0.68, 0.72, 0.8 } }
-  local g, horizontal = love.graphics, strip.axis == "x"
+  local g, horizontal = evol.graphics, strip.axis == "x"
   g.push("all")
   g.setLineWidth(1)
   for _, seam in ipairs(strip.seams) do

@@ -1,6 +1,7 @@
 -- Renderizador del mundo: culling -> agrupación por capa/material -> SpriteBatch
 -- en las tres pasadas del G-buffer -> luces visibles -> escena lineal HDR ->
 -- posproceso (bloom, distorsión y pase final) -> presentación.
+local evol = require("src.engine.evol")
 local Deferred = require("src.engine.deferred")
 local TopDown = require("src.engine.topdown")
 local Radiance = require("src.engine.radiance_cascades")
@@ -14,8 +15,8 @@ local RADIANCE_STRENGTH = 0.22
 function Renderer.new(width, height, opts)
   return setmetatable({
     deferred = Deferred.new(width, height, opts),
-    normalShader = love.graphics.newShader("shaders/sprite_normal.glsl"),
-    emissionShader = love.graphics.newShader("shaders/sprite_emission.glsl"),
+    normalShader = evol.graphics.newShader("shaders/sprite_normal.glsl"),
+    emissionShader = evol.graphics.newShader("shaders/sprite_emission.glsl"),
     batches = {},
     visible = {},
     groups = {},
@@ -63,7 +64,7 @@ end
 
 function Renderer:renderRadiance(camera, lights, walls)
   local field = self.radiance
-  local g = love.graphics
+  local g = evol.graphics
   local vw = camera.viewportWidth or self.deferred.width
   local vh = camera.viewportHeight or self.deferred.height
   local sx, sy = field.w / vw, field.h / vh
@@ -114,7 +115,7 @@ end
 function Renderer:_getBatch(key, texture, count)
   local b = self.batches[key]
   if not b then
-    b = love.graphics.newSpriteBatch(texture, math.max(count, 16), "dynamic")
+    b = evol.graphics.newSpriteBatch(texture, math.max(count, 16), "dynamic")
     self.batches[key] = b
   else
     b:clear()
@@ -146,7 +147,7 @@ local function drawDiffuseGroups(self, groups, stats)
         batch:add(m.quad, e.x, e.y, e.rotation, e.scaleX or e.scale, e.scaleY or e.scale, hw, hh)
       end
     end
-    love.graphics.draw(batch)
+    evol.graphics.draw(batch)
     stats.drawCalls = stats.drawCalls + 1
     stats.batches = stats.batches + 1
   end
@@ -158,12 +159,12 @@ local function drawContactShadows(self, visible)
   for _, e in ipairs(visible) do
     if e.contactShadow then
       if not batch then
-        local data = love.image.newImageData(32, 32)
+        local data = evol.image.newImageData(32, 32)
         data:mapPixel(function(x, y)
           local d = math.sqrt((x - 15.5)^2 + (y - 15.5)^2) / 15.5
           return 0, 0, 0, math.min(1, math.max(0, (1 - d) * 2.8)) * 0.53
         end)
-        batch = love.graphics.newSpriteBatch(love.graphics.newImage(data), 24, "stream")
+        batch = evol.graphics.newSpriteBatch(evol.graphics.newImage(data), 24, "stream")
         self.contactShadows = batch
       end
       batch:add(e.x, e.y + e.collisionOffsetY + 3, 0,
@@ -171,13 +172,13 @@ local function drawContactShadows(self, visible)
     end
   end
   if not batch or batch:getCount() == 0 then return 0 end
-  love.graphics.draw(batch)
+  evol.graphics.draw(batch)
   return 1
 end
 
 local function drawNormalGroups(self, groups, stats)
   local shader = self.normalShader
-  love.graphics.setShader(shader)
+  evol.graphics.setShader(shader)
   for gi = 1, #groups do
     local g = groups[gi]
     local m = g.material
@@ -193,11 +194,11 @@ local function drawNormalGroups(self, groups, stats)
         0, e.color and (e.color[4] or 1) or 1)
       batch:add(nq, e.x, e.y, e.rotation, e.scaleX or e.scale, e.scaleY or e.scale, hw, hh)
     end
-    love.graphics.draw(batch)
+    evol.graphics.draw(batch)
     stats.drawCalls = stats.drawCalls + 1
     stats.batches = stats.batches + 1
   end
-  love.graphics.setShader()
+  evol.graphics.setShader()
 end
 
 local function drawOwnerGroups(self, groups, stats)
@@ -211,14 +212,14 @@ local function drawOwnerGroups(self, groups, stats)
         e.color and (e.color[4] or 1) or 1)
       batch:add(m.quad, e.x, e.y, e.rotation, e.scaleX or e.scale, e.scaleY or e.scale, hw, hh)
     end
-    love.graphics.draw(batch)
+    evol.graphics.draw(batch)
     stats.drawCalls = stats.drawCalls + 1
     stats.batches = stats.batches + 1
   end
 end
 
 local function drawSortedEmission(self, groups, stats)
-  local graphics, shader = love.graphics, self.emissionShader
+  local graphics, shader = evol.graphics, self.emissionShader
   for _, group in ipairs(groups) do
     local m = group.material
     if group.additive then
@@ -344,7 +345,7 @@ local function drawEmissionGroups(self, groups, stats)
           end
         end
         batch:setColor(1, 1, 1, 1)
-        love.graphics.draw(batch)
+        evol.graphics.draw(batch)
         stats.drawCalls = stats.drawCalls + 1
         stats.batches = stats.batches + 1
       end
@@ -383,7 +384,7 @@ function Renderer:render(scene, camera, frame)
   stats.batches = 0
   local cpu = stats.cpuMs or {}
   stats.cpuMs = cpu
-  local now = love.timer.getTime
+  local now = evol.timer.getTime
   local started = now()
 
   local bounds = camera:getVisibleBounds(VIEW_PADDING)
@@ -412,44 +413,56 @@ function Renderer:render(scene, camera, frame)
   local selfRef = self
 
   local function drawDiffuse()
+    if frame.terrainSplat then
+      frame.terrainSplat:drawAlbedo()
+      stats.drawCalls = stats.drawCalls + 1
+    end
     if floor then
       local col = floor.color or { 1, 1, 1, 1 }
-      love.graphics.setColor(col[1], col[2], col[3], col[4] or 1)
-      love.graphics.draw(floor.material.texture, floor.quad, floor.x or 0, floor.y or 0)
-      love.graphics.setColor(1, 1, 1, 1)
+      evol.graphics.setColor(col[1], col[2], col[3], col[4] or 1)
+      evol.graphics.draw(floor.material.texture, floor.quad, floor.x or 0, floor.y or 0)
+      evol.graphics.setColor(1, 1, 1, 1)
       stats.drawCalls = stats.drawCalls + 1
     end
     if frame.vfx then stats.drawCalls = stats.drawCalls + frame.vfx:draw("ground") end
     stats.drawCalls = stats.drawCalls + drawContactShadows(selfRef, visible)
     drawDiffuseGroups(selfRef, groups, stats)
     if frame.walls and not frame.wallSprites then
-      love.graphics.setColor(0.26, 0.30, 0.38, 1)
+      evol.graphics.setColor(0.26, 0.30, 0.38, 1)
       for _, wall in ipairs(frame.walls) do
-        love.graphics.rectangle("fill", wall[1], wall[2], wall[3] - wall[1], wall[4] - wall[2])
+        evol.graphics.rectangle("fill", wall[1], wall[2], wall[3] - wall[1], wall[4] - wall[2])
       end
       stats.drawCalls = stats.drawCalls + #frame.walls
-      love.graphics.setColor(1, 1, 1, 1)
+      evol.graphics.setColor(1, 1, 1, 1)
     end
   end
 
   local function drawNormal()
+    if frame.terrainSplat then
+      frame.terrainSplat:drawNormal()
+      stats.drawCalls = stats.drawCalls + 1
+    end
     if floor and floor.material.normal then
-      love.graphics.setColor(1, 1, 1, 1)
-      love.graphics.draw(floor.material.normal, floor.quad, floor.x or 0, floor.y or 0)
+      evol.graphics.setColor(1, 1, 1, 1)
+      evol.graphics.draw(floor.material.normal, floor.quad, floor.x or 0, floor.y or 0)
       stats.drawCalls = stats.drawCalls + 1
     end
     drawNormalGroups(selfRef, groups, stats)
     if frame.walls and not frame.wallSprites then
-      love.graphics.setColor(0.5, 0.5, 1, 1)
+      evol.graphics.setColor(0.5, 0.5, 1, 1)
       for _, wall in ipairs(frame.walls) do
-        love.graphics.rectangle("fill", wall[1], wall[2], wall[3] - wall[1], wall[4] - wall[2])
+        evol.graphics.rectangle("fill", wall[1], wall[2], wall[3] - wall[1], wall[4] - wall[2])
       end
       stats.drawCalls = stats.drawCalls + #frame.walls
-      love.graphics.setColor(1, 1, 1, 1)
+      evol.graphics.setColor(1, 1, 1, 1)
     end
   end
 
   local function drawEmission()
+    if frame.terrainSplat and frame.terrainSplat.drawEmission then
+      frame.terrainSplat:drawEmission()
+      stats.drawCalls = stats.drawCalls + 1
+    end
     if frame.depthSorted then
       drawSortedEmission(selfRef, groups, stats)
     else
@@ -468,10 +481,10 @@ function Renderer:render(scene, camera, frame)
   if frame.spriteShadows and self.deferred:renderOwners(camera, function()
     drawOwnerGroups(self, groups, stats)
     if frame.walls and not frame.wallSprites then
-      love.graphics.setShader()
-      love.graphics.setColor(0, 0, 0, 1)
+      evol.graphics.setShader()
+      evol.graphics.setColor(0, 0, 0, 1)
       for _, wall in ipairs(frame.walls) do
-        love.graphics.rectangle("fill", wall[1], wall[2], wall[3] - wall[1], wall[4] - wall[2])
+        evol.graphics.rectangle("fill", wall[1], wall[2], wall[3] - wall[1], wall[4] - wall[2])
       end
       stats.drawCalls = stats.drawCalls + #frame.walls
     end
@@ -579,7 +592,7 @@ function Renderer:render(scene, camera, frame)
 end
 
 function Renderer:drawDepthPivots(camera, player)
-  local g = love.graphics
+  local g = evol.graphics
   local py = TopDown.depthY(player)
   g.push("all")
   for _, e in ipairs(self.visible) do

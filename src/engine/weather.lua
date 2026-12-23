@@ -1,3 +1,4 @@
+local evol = require("src.engine.evol")
 local Effects = require("src.engine.ambient_effects")
 local Profile = require("src.engine.weather_profile")
 local Environment = require("src.engine.environment")
@@ -77,7 +78,7 @@ function Weather:update(dt, camera, environment)
 end
 
 function Weather:draw(environment, layer)
-  local g = love.graphics
+  local g = evol.graphics
   g.push("all")
   for _, name in ipairs(ORDER) do
     local weight = environment and environment.weights[name]

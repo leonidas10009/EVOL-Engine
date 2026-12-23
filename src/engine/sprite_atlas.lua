@@ -1,3 +1,4 @@
+local evol = require("src.engine.evol")
 local Atlas = {}
 
 local function number(value, field, row)
@@ -34,7 +35,7 @@ function Atlas.parse(image, manifest)
       clip[#clip + 1] = {
         asset = { image = image, bounds = {
           x = x, y = y, w = w, h = h,
-          quad = love.graphics.newQuad(x, y, w, h, width, height),
+          quad = evol.graphics.newQuad(x, y, w, h, width, height),
         } },
         pivotX = px ~= "" and x + number(px, "pivot X", row) or nil,
         pivotY = py ~= "" and y + number(py, "pivot Y", row) or nil,
@@ -48,8 +49,8 @@ function Atlas.parse(image, manifest)
 end
 
 function Atlas.load(imagePath, manifestPath)
-  local manifest = assert(love.filesystem.read(manifestPath))
-  return Atlas.parse(love.graphics.newImage(imagePath), manifest)
+  local manifest = assert(evol.filesystem.read(manifestPath))
+  return Atlas.parse(evol.graphics.newImage(imagePath), manifest)
 end
 
 return Atlas

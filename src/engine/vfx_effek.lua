@@ -4,6 +4,7 @@
 --   2) Primitivas nativas estilo Effekseer:
 --      - Ribbons (cintas/estelas luminosas dinámicas con grosor y alfa degradados)
 --      - Rings (anillos energéticos animados con shaders/vfx_ring.glsl)
+local evol = require("src.engine.evol")
 local VfxEffek = {}
 VfxEffek.__index = VfxEffek
 
@@ -12,12 +13,12 @@ local ringShader, whitePixel
 
 local function ensureRingAssets()
   if not ringShader then
-    ringShader = love.graphics.newShader("shaders/vfx_ring.glsl")
+    ringShader = evol.graphics.newShader("shaders/vfx_ring.glsl")
   end
   if not whitePixel then
-    local d = love.image.newImageData(1, 1)
+    local d = evol.image.newImageData(1, 1)
     d:setPixel(0, 0, 1, 1, 1, 1)
-    whitePixel = love.graphics.newImage(d)
+    whitePixel = evol.graphics.newImage(d)
     d:release()
   end
 end
@@ -32,7 +33,7 @@ function VfxEffek.loadSheet(pathOrImage, opts)
   local key = type(pathOrImage) == "string" and (pathOrImage .. ":" .. cols .. "x" .. rows .. ":" .. count) or nil
   if key and sheetCache[key] then return sheetCache[key] end
 
-  local img = type(pathOrImage) == "string" and love.graphics.newImage(pathOrImage) or pathOrImage
+  local img = type(pathOrImage) == "string" and evol.graphics.newImage(pathOrImage) or pathOrImage
   img:setFilter("linear", "linear")
   local iw, ih = img:getDimensions()
   local fw, fh = iw / cols, ih / rows
@@ -40,7 +41,7 @@ function VfxEffek.loadSheet(pathOrImage, opts)
   for i = 0, count - 1 do
     local c = i % cols
     local r = math.floor(i / cols)
-    quads[#quads + 1] = love.graphics.newQuad(c * fw, r * fh, fw, fh, iw, ih)
+    quads[#quads + 1] = evol.graphics.newQuad(c * fw, r * fh, fw, fh, iw, ih)
   end
   local sheet = {
     image = img, quads = quads, fw = fw, fh = fh, count = #quads,
@@ -159,7 +160,7 @@ function VfxEffek:update(dt)
 end
 
 function VfxEffek:draw(camera)
-  local g = love.graphics
+  local g = evol.graphics
   local z = camera and camera.zoom or 1
   local function toScr(x, y)
     if camera then return camera:toScreen(x, y) end

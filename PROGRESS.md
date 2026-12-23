@@ -54,3 +54,20 @@ Registro de intentos, resultados y lecciones. Se relee al inicio de cada iteraci
 - **Demo técnica RPG `--ruins` (`src/demo/ruins/`):**
   - Nivel 1 de **3072 × 2048** en **6 zonas** con climas automáticos, banners, muros continuos de mazmorra, 7 arquetipos de enemigos con frames separados e IA FSM, 5 habilidades de Linterna Mágica (`1`–`5` con auto-aim), interacciones `[F]`, progresión RPG (XP/niveles) y HUD de fantasía con proporciones 1:1.
 - **Pruebas:** suite ampliada a **85 pruebas** (`Ruins`, `TerrainBlend`, `VfxEffek`, `PbrMaps`, `SdfJfa`, `UIToolkit` en verde).
+
+## Sesión 23-12-2026 (Parte 2) — Terreno PBR 6 Capas + Editor F8, Atmósfera Orgánica, SceneAudit y MCP (17 integraciones)
+
+- **UI y Muros:**
+  - `UI.detectFillRect` en `src/engine/ui_toolkit.lua`: auto-detección del canal transparente interior en marcos de barras + centrado automático de texto en `fillRect`. Recorte de márgenes de halo en `hp_fill.png` y `lantern_fill.png`.
+  - Recorte de márgenes transparentes en `wall_h.png` y `wall_v.png` → muros de mazmorra 100% continuos sin huecos en `--ruins`.
+- **Auditoría automática y MCP:**
+  - `src/util/scene_audit.lua` (`--audit-scene=ruins`): valida relación de aspecto UI, contención de barras/slots y solapamientos de props sólidos (`AUDIT_SUMMARY ruins ok 16 179 0`).
+  - `tools/lumen_mcp/`: catálogo ampliado a **17 integraciones** (`pbr_lighting`, `terrain_blend`, `vfx_effek`, `ui_toolkit`, `scene_audit`, `ruins_demo`, `atmosphere`) y nuevas herramientas `audit_scene_layout` y `capture_ruins`.
+- **Terreno PBR de 6 Capas y Editor en vivo (`F8`):**
+  - `TerrainBlend.buildMegaTile` (2×2 = 24 texturas únicas) + Dual-Splatmap (`terrain_splat.glsl` + `terrain_splat_normal.glsl`) con *Domain Warping FBM*, *Height-Based Softmax*, *Stochastic Tiling* (Inigo Quilez 2-Fetch), *Seam AO + Color Bleed*, humedad dinámica con *rain ripples* y *Splines Catmull-Rom*.
+  - `src/engine/terrain_painter.lua`: editor en vivo con `F8` (capas `1`–`6`, pincel libre, modo Spline `P`, guardado PNG `G`).
+- **Sistema de Atmósfera Orgánica (`src/engine/atmosphere.lua`):**
+  - `shaders/volumetric_fog.glsl`: niebla volumétrica FBM en espacio de mundo + estela del jugador + *Light Scattering* (8 luces).
+  - `shaders/cloud_godrays.glsl`: sombras de nubes + *God Rays* acoplados en espacio de mundo.
+  - Micro-vida con *Curl Noise* (luciérnagas, esporas, polvo), brasas de hogueras, viento orgánico en vegetación, interpolación por bioma y ciclo día/noche.
+- **Pruebas:** suite ampliada a **87 pruebas** (`SceneAudit:` y `Atmosphere:` en verde).

@@ -5,6 +5,7 @@ local UI = require("src.engine.ui_toolkit")
 
 local HudUI = {}
 local imgCache = {}
+local fillRectCache = {}
 
 local function loadImg(relPath)
   local path = "assets/ruins/ui/" .. relPath
@@ -16,6 +17,15 @@ local function loadImg(relPath)
   return imgCache[path]
 end
 
+local function detectChannel(relPath, fallback)
+  if fillRectCache[relPath] then return fillRectCache[relPath] end
+  local ok, data = pcall(love.image.newImageData, "assets/ruins/ui/" .. relPath)
+  local rect = ok and data and UI.detectFillRect(data, { sampleX = 0.55, bleed = 0.014 }) or fallback
+  if ok and data then data:release() end
+  fillRectCache[relPath] = rect or fallback
+  return fillRectCache[relPath]
+end
+
 -- Calcula altura exacta manteniendo la relación de aspecto nativa de la imagen
 local function heightForWidth(img, w)
   local iw, ih = img:getDimensions()
@@ -24,8 +34,8 @@ end
 
 local STYLESHEET = {
   [".hud-stack"] = {
-    position = "absolute", left = 14, top = 10, width = 280, height = 310,
-    direction = "column", gap = 2,
+    position = "absolute", left = 14, top = 10, width = 280, height = 240,
+    direction = "column", gap = 6,
   },
   [".bar-label"] = {
     fontSize = 11, textAlign = "center", textAlignV = "center",
@@ -115,10 +125,11 @@ function HudUI.new(world)
           type = "box", classes = { "hud-stack" },
           children = {
             UI.Element({
+              id = "hud_hp_bar",
               type = "bar", classes = { "bar-label" },
-              style = { width = hpW, height = hpH, textPadding = { 36, 22, 36, 92 } },
+              style = { width = hpW, height = hpH },
               frameImage = hpFrame, fillImage = hpFill, overlayImage = portrait,
-              fillRect = { x = 0.34, y = 0.37, w = 0.58, h = 0.24 },
+              fillRect = { x = 0.312, y = 0.354, w = 0.622, h = 0.166 },
               overlayRect = { x = 0.068, y = 0.12, w = 0.275, h = 0.73 },
               bind = {
                 value = function() return world.hp / math.max(1, world.maxHp) end,
@@ -126,32 +137,13 @@ function HudUI.new(world)
               },
             }),
             UI.Element({
-              type = "bar", classes = { "bar-label" },
-              style = { width = lanW, height = lanH, textPadding = { 26, 18, 30, 62 } },
-              frameImage = lanternFrame, fillImage = lanternFill, overlayImage = lanternIcon,
-              fillRect = { x = 0.27, y = 0.34, w = 0.64, h = 0.28 },
-              overlayRect = { x = 0.02, y = 0.05, w = 0.27, h = 0.86 },
-              bind = {
-                value = function() return world.lanternEnergy / math.max(1, world.maxEnergy) end,
-                text = function() return string.format("%d / %d", math.floor(world.lanternEnergy), world.maxEnergy) end,
-              },
-            }),
-            UI.Element({
-              type = "bar", classes = { "bar-label" },
-              style = { width = xpW, height = xpH, textPadding = { 0, 12, 0, 12 } },
-              frameImage = xpFrame, fillImage = xpFill, value = 0,
-              fillRect = { x = 0.07, y = 0.24, w = 0.86, h = 0.52 },
-              bind = {
-                value = function() return (world.xp or 0) / math.max(1, world.xpToNext or 80) end,
-                text = function() return string.format("NV. %d  ·  XP %d/%d", world.level or 1, world.xp or 0, world.xpToNext or 80) end,
-              },
-            }),
-            UI.Element({
               type = "label", classes = { "status-pill" },
               bind = {
                 text = function()
-                  if world.sanctuaryActive then return "Derrota al Gólem en el Santuario" end
-                  return string.format("Cristales: %d / %d   ·   Bajas: %d", world.shrinesActivated, #world.shrines, world.kills)
+                  if world.victory then return "Jefe Derrotado · Portal al Siguiente Nivel" end
+                  if world.inBossArena then return "JEFE: " .. (world.bossTitle or "Guardián") end
+                  if world.sanctuaryActive then return "¡Portal Abierto! Entra al Templo" end
+                  return string.format("%s: %d / %d   ·   Bajas: %d", world.objectiveLabel or "Llamas", world.shrinesActivated, #world.shrines, world.kills)
                 end,
               },
             }),
@@ -165,10 +157,37 @@ function HudUI.new(world)
           },
         }),
 
+        -- Esquina inferior izquierda: Barra de Linterna Mágica (despejada y separada del bloque superior)
+        UI.Element({
+          id = "hud_lantern_bar",
+          type = "bar", classes = { "bar-label" },
+          style = { position = "absolute", left = 16, bottom = 14, width = lanW, height = lanH },
+          frameImage = lanternFrame, fillImage = lanternFill, fillUnderFrame = true, overlayImage = lanternIcon,
+          fillRect = detectChannel("lantern_frame.png", { x = 0.228, y = 0.408, w = 0.674, h = 0.258 }),
+          overlayRect = { x = -0.02, y = -0.02, w = 0.30, h = 1.02 },
+          bind = {
+            value = function() return world.lanternEnergy / math.max(1, world.maxEnergy) end,
+            text = function() return string.format("%d / %d", math.floor(world.lanternEnergy), world.maxEnergy) end,
+          },
+        }),
+
+        -- Parte superior central: Barra de Experiencia
+        UI.Element({
+          id = "hud_xp_bar",
+          type = "bar", classes = { "bar-label" },
+          style = { position = "absolute", top = 10, centerX = true, width = xpW, height = xpH },
+          frameImage = xpFrame, fillImage = xpFill, value = 0,
+          fillRect = { x = 0.07, y = 0.24, w = 0.86, h = 0.52 },
+          bind = {
+            value = function() return (world.xp or 0) / math.max(1, world.xpToNext or 80) end,
+            text = function() return string.format("NV. %d  ·  XP %d/%d", world.level or 1, world.xp or 0, world.xpToNext or 80) end,
+          },
+        }),
+
         -- Esquina superior derecha: Brújula con proporción exacta + Atajos de Demo Técnica
         UI.Element({
           type = "label", classes = { "tech-hint" },
-          text = "DEMO TÉCNICA · EVOL ENGINE\nF2: G-Buffer · F7: GI · F1: Stats",
+          text = "THE LAST LANTERN · EVOL ENGINE\nF8: Terreno · F9: Nivel (1-4) · F7: GI",
         }),
         UI.Element({
           type = "box", classes = { "compass-box" },

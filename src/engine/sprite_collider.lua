@@ -1,6 +1,7 @@
 -- src/engine/sprite_collider.lua
 -- Sistema de Colisión por Polígonos Convexos (Estilo Unity)
 
+local evol = require("src.engine.evol")
 local SpriteCollider = {}
 
 -- Trace directed pixel edges. Transparent holes have the opposite winding
@@ -131,7 +132,7 @@ end
 
 function SpriteCollider.attach(body, imageDataOrPath, options)
     options = options or {}
-    local data = type(imageDataOrPath) == "string" and love.image.newImageData(imageDataOrPath) or imageDataOrPath
+    local data = type(imageDataOrPath) == "string" and evol.image.newImageData(imageDataOrPath) or imageDataOrPath
     local boxes = SpriteCollider.fromImageData(data, options)
     if #boxes == 0 then return nil end
     local scale = options.scale or 1
@@ -142,8 +143,8 @@ function SpriteCollider.attach(body, imageDataOrPath, options)
     for _, box in ipairs(boxes) do
         local bx, by, bw, bh = box.x * scale + offX, box.y * scale + offY, box.w * scale, box.h * scale
         if bw > 0 and bh > 0 then
-            local fixture = love.physics.newFixture(body,
-                love.physics.newRectangleShape(bx + bw / 2, by + bh / 2, bw, bh), options.density or 1)
+            local fixture = evol.physics.newFixture(body,
+                evol.physics.newRectangleShape(bx + bw / 2, by + bh / 2, bw, bh), options.density or 1)
             if options.friction then fixture:setFriction(options.friction) end
             if options.restitution then fixture:setRestitution(options.restitution) end
             fixture:setSensor(options.sensor == true)
@@ -157,7 +158,7 @@ end
 
 function SpriteCollider.attachConvexMesh(body, imageDataOrPath, options)
     options = options or {}
-    local data = type(imageDataOrPath) == "string" and love.image.newImageData(imageDataOrPath) or imageDataOrPath
+    local data = type(imageDataOrPath) == "string" and evol.image.newImageData(imageDataOrPath) or imageDataOrPath
     local mesh = SpriteCollider.buildConvexMesh(data, options)
     local scale = options.scale or 1
     assert(scale > 0 and scale < math.huge, "Invalid collider scale")
@@ -171,11 +172,11 @@ function SpriteCollider.attachConvexMesh(body, imageDataOrPath, options)
             points[i] = piece[i] * scale + offsetX
             points[i + 1] = piece[i + 1] * scale + offsetY
         end
-        shapes[#shapes + 1] = love.physics.newPolygonShape(unpack(points))
+        shapes[#shapes + 1] = evol.physics.newPolygonShape(unpack(points))
     end
     local fixtures = {}
     for _, shape in ipairs(shapes) do
-        local fixture = love.physics.newFixture(body, shape, options.density or 1)
+        local fixture = evol.physics.newFixture(body, shape, options.density or 1)
         if options.friction then fixture:setFriction(options.friction) end
         if options.restitution then fixture:setRestitution(options.restitution) end
         fixture:setSensor(options.sensor == true)
@@ -276,7 +277,7 @@ local function sharedUnion(a, b)
                         flat[#flat + 1] = point.y
                     end
                 end
-                if #flat >= 6 and #flat <= 16 and love.math.isConvex(flat) then return flat end
+                if #flat >= 6 and #flat <= 16 and evol.math.isConvex(flat) then return flat end
                 return nil
             end
         end
@@ -317,10 +318,10 @@ function SpriteCollider.buildConvexMesh(image, options)
     for _, loop in ipairs(loops or {}) do
         local points = tolerance > 0 and simplify(loop.points, tolerance) or loop.points
         if loop.hole then fallback = true; break end
-        if #points <= 16 and love.math.isConvex(points) then
+        if #points <= 16 and evol.math.isConvex(points) then
             pieces[#pieces + 1] = points
         else
-            local ok, triangles = pcall(love.math.triangulate, points)
+            local ok, triangles = pcall(evol.math.triangulate, points)
             if not ok or #triangles ~= #points / 2 - 2 then fallback = true; break end
             for _, triangle in ipairs(triangles) do pieces[#pieces + 1] = triangle end
         end
@@ -329,7 +330,7 @@ function SpriteCollider.buildConvexMesh(image, options)
         -- Exact cover for holes and ambiguous diagonal contacts.
         local crop = image
         if x ~= 0 or y ~= 0 or w ~= imageWidth or h ~= imageHeight then
-            crop = love.image.newImageData(w, h)
+            crop = evol.image.newImageData(w, h)
             crop:paste(image, 0, 0, x, y, w, h)
         end
         pieces = {}

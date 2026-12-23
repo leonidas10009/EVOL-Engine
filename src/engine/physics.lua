@@ -1,3 +1,4 @@
+local evol = require("src.engine.evol")
 local Physics = {}
 Physics.__index = Physics
 
@@ -9,7 +10,7 @@ local function applyFixtureOptions(fixture, o)
   fixture:setUserData(o.data)
 end
 
--- Capsule (stadium / pill): love.physics has no capsule shape and its polygon
+-- Capsule (stadium / pill): evol.physics has no capsule shape and its polygon
 -- helper caps at 8 vertices, so we build a compound collider — a rectangle core
 -- capped by two equal circles — attached as sibling fixtures sharing options.
 local function addCapsuleColliders(body, o)
@@ -23,12 +24,12 @@ local function addCapsuleColliders(body, o)
   local fixtures = {}
   if length > 0 then
     -- Middle rectangle core: thickness 2*radius, span length between caps.
-    table.insert(fixtures, love.physics.newFixture(
-      body, love.physics.newRectangleShape(0, 0, length, radius * 2, angle), density))
+    table.insert(fixtures, evol.physics.newFixture(
+      body, evol.physics.newRectangleShape(0, 0, length, radius * 2, angle), density))
   end
   -- Circle caps at the rotated endpoints (degenerate length -> single circle).
-  table.insert(fixtures, love.physics.newFixture(body, love.physics.newCircleShape(-half * ca, -half * sa, radius), density))
-  table.insert(fixtures, love.physics.newFixture(body, love.physics.newCircleShape(half * ca, half * sa, radius), density))
+  table.insert(fixtures, evol.physics.newFixture(body, evol.physics.newCircleShape(-half * ca, -half * sa, radius), density))
+  table.insert(fixtures, evol.physics.newFixture(body, evol.physics.newCircleShape(half * ca, half * sa, radius), density))
   local ok, err = pcall(function()
     for i = 1, #fixtures do applyFixtureOptions(fixtures[i], o) end
   end)
@@ -41,42 +42,42 @@ end
 
 local shapes = {
   box = function(o)
-    return love.physics.newRectangleShape(o.x or 0, o.y or 0, o.width, o.height, o.angle or 0)
+    return evol.physics.newRectangleShape(o.x or 0, o.y or 0, o.width, o.height, o.angle or 0)
   end,
   circle = function(o)
-    return love.physics.newCircleShape(o.x or 0, o.y or 0, o.radius)
+    return evol.physics.newCircleShape(o.x or 0, o.y or 0, o.radius)
   end,
-  polygon = function(o) return love.physics.newPolygonShape(unpack(o.points)) end,
-  edge = function(o) return love.physics.newEdgeShape(unpack(o.points)) end,
-  chain = function(o) return love.physics.newChainShape(o.loop == true, unpack(o.points)) end,
+  polygon = function(o) return evol.physics.newPolygonShape(unpack(o.points)) end,
+  edge = function(o) return evol.physics.newEdgeShape(unpack(o.points)) end,
+  chain = function(o) return evol.physics.newChainShape(o.loop == true, unpack(o.points)) end,
 }
 
 local joints = {
   hinge = function(a, b, o, collide)
-    return love.physics.newRevoluteJoint(a, b, o.x, o.y, collide)
+    return evol.physics.newRevoluteJoint(a, b, o.x, o.y, collide)
   end,
   distance = function(a, b, o, collide)
-    return love.physics.newDistanceJoint(a, b, o.ax, o.ay, o.bx, o.by, collide)
+    return evol.physics.newDistanceJoint(a, b, o.ax, o.ay, o.bx, o.by, collide)
   end,
   spring = function(a, b, o, collide)
     local frequency, damping = o.frequency or 3, o.dampingRatio or 0.4
     assert(frequency > 0 and frequency < math.huge, "Spring frequency must be positive and finite")
     assert(damping >= 0 and damping <= 1, "Spring damping ratio must be between zero and one")
     assert(o.length == nil or (o.length > 0 and o.length < math.huge), "Invalid spring length")
-    local joint = love.physics.newDistanceJoint(a, b, o.ax, o.ay, o.bx, o.by, collide)
+    local joint = evol.physics.newDistanceJoint(a, b, o.ax, o.ay, o.bx, o.by, collide)
     joint:setFrequency(frequency)
     joint:setDampingRatio(damping)
     if o.length then joint:setLength(o.length) end
     return joint
   end,
   slider = function(a, b, o, collide)
-    return love.physics.newPrismaticJoint(a, b, o.x, o.y, o.axisX, o.axisY, collide)
+    return evol.physics.newPrismaticJoint(a, b, o.x, o.y, o.axisX, o.axisY, collide)
   end,
   weld = function(a, b, o, collide)
-    return love.physics.newWeldJoint(a, b, o.x, o.y, collide)
+    return evol.physics.newWeldJoint(a, b, o.x, o.y, collide)
   end,
   rope = function(a, b, o, collide)
-    return love.physics.newRopeJoint(a, b, o.ax, o.ay, o.bx, o.by, o.maxLength, collide)
+    return evol.physics.newRopeJoint(a, b, o.ax, o.ay, o.bx, o.by, o.maxLength, collide)
   end,
 }
 
@@ -87,7 +88,7 @@ function Physics.new(options)
   assert(maxSteps >= 1 and maxSteps < math.huge and maxSteps % 1 == 0, "Invalid physics step limit")
 
   local self = setmetatable({
-    world = love.physics.newWorld(o.gravityX or 0, o.gravityY or 0, o.sleep ~= false),
+    world = evol.physics.newWorld(o.gravityX or 0, o.gravityY or 0, o.sleep ~= false),
     step = step,
     maxSteps = maxSteps,
     accumulator = 0,
@@ -107,7 +108,7 @@ end
 
 function Physics:addBody(options)
   local o = options or {}
-  local body = love.physics.newBody(self.world, o.x or 0, o.y or 0, o.type or "static")
+  local body = evol.physics.newBody(self.world, o.x or 0, o.y or 0, o.type or "static")
   local ok, err = pcall(function()
     body:setAngle(o.angle or 0)
     body:setFixedRotation(o.fixedRotation == true)
@@ -128,7 +129,7 @@ function Physics:addCollider(body, kind, options)
   local o = options or {}
   if kind == "capsule" then return addCapsuleColliders(body, o) end
   local makeShape = assert(shapes[kind], "Unknown collider: " .. tostring(kind))
-  local fixture = love.physics.newFixture(body, makeShape(o), o.density or 1)
+  local fixture = evol.physics.newFixture(body, makeShape(o), o.density or 1)
   local ok, err = pcall(function()
     applyFixtureOptions(fixture, o)
   end)

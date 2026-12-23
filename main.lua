@@ -1,20 +1,21 @@
--- Punto de entrada de Lumen 2D (motor 2D con iluminación diferida sobre LÖVE 11.5).
+-- Punto de entrada de EVOL Engine (motor 2D con iluminación diferida sobre backend LÖVE 11.5).
+local evol = require("src.engine.evol")
 local CLI = require("src.util.cli")
 
 local app, editorLevel = nil, nil
 
-function love.load(argv)
+function evol.load(argv)
   local opts, err = CLI.parse(CLI.collect(argv))
   if not opts then
     print("Error de argumentos: " .. tostring(err))
     print(CLI.usage())
-    love.event.quit(2)
+    evol.event.quit(2)
     return
   end
 
   if opts.help then
     print(CLI.usage())
-    love.event.quit(0)
+    evol.event.quit(0)
     return
   end
 
@@ -24,12 +25,12 @@ function love.load(argv)
     end, debug.traceback)
     if not ok then
       print("ERROR_CATALOGO " .. tostring(text))
-      love.event.quit(3)
+      evol.event.quit(3)
       return
     end
     io.write(text)
     io.stdout:flush()
-    love.event.quit(0)
+    evol.event.quit(0)
     return
   end
 
@@ -37,11 +38,11 @@ function love.load(argv)
     local ok, runner = pcall(require, "tests.run")
     if not ok then
       print("No se pudieron cargar las pruebas: " .. tostring(runner))
-      love.event.quit(2)
+      evol.event.quit(2)
       return
     end
     local failures = runner.run(opts)
-    love.event.quit(failures == 0 and 0 or 1)
+    evol.event.quit(failures == 0 and 0 or 1)
     return
   end
 
@@ -50,7 +51,16 @@ function love.load(argv)
       require("src.demo.collider_review").audit(type(opts.auditColliders) == "number" and opts.auditColliders or nil)
     end, debug.traceback)
     if not ok then print(failure) end
-    love.event.quit(ok and 0 or 1)
+    evol.event.quit(ok and 0 or 1)
+    return
+  end
+
+  if opts.auditScene then
+    local ok, res = xpcall(function()
+      return require("src.util.scene_audit").auditCLI(opts.auditScene)
+    end, debug.traceback)
+    if not ok then print(res) end
+    evol.event.quit((ok and res) and 0 or 1)
     return
   end
 
@@ -59,7 +69,7 @@ function love.load(argv)
       require("src.util.collider_benchmark").run(opts.benchmarkColliders)
     end, debug.traceback)
     if not ok then print(failure) end
-    love.event.quit(ok and 0 or 1)
+    evol.event.quit(ok and 0 or 1)
     return
   end
 
@@ -86,29 +96,29 @@ function love.load(argv)
   end, debug.traceback)
   if not ok then
     print("ERROR_INICIO " .. tostring(result))
-    love.event.quit(3)
+    evol.event.quit(3)
     return
   end
   app = result
 end
 
-function love.update(dt)
+function evol.update(dt)
   if app then app:update(dt) end
 end
 
-function love.draw()
+function evol.draw()
   if app then app:draw() end
 end
 
-function love.resize(w, h)
+function evol.resize(w, h)
   if app then app:resize(w, h) end
 end
 
-function love.keypressed(key)
+function evol.keypressed(key)
   if editorLevel and (key == "f5" or key == "f6") then
     app:release()
     app, editorLevel = editorLevel, nil
-    app:resize(love.graphics.getDimensions())
+    app:resize(evol.graphics.getDimensions())
     return
   end
   if app and app.editor and key == "f5" then
@@ -137,19 +147,19 @@ function love.keypressed(key)
   if app then app:keypressed(key) end
 end
 
-function love.keyreleased(key)
+function evol.keyreleased(key)
   if app and app.keyreleased then app:keyreleased(key) end
 end
 
-function love.wheelmoved(dx, dy)
+function evol.wheelmoved(dx, dy)
   if app and app.wheelmoved then app:wheelmoved(dx, dy) end
 end
 
-function love.mousepressed(x, y, button)
+function evol.mousepressed(x, y, button)
   if app and app.mousepressed then app:mousepressed(x, y, button) end
 end
 
-function love.quit()
+function evol.quit()
   if app and app.release then app:release() end
   if editorLevel then editorLevel:release() end
 end

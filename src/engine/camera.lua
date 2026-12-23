@@ -1,4 +1,5 @@
 -- Cámara 2-D ortográfica con seguimiento suave, zoom anclado y límites de mundo.
+local evol = require("src.engine.evol")
 local Camera = {}
 Camera.__index = Camera
 
@@ -14,8 +15,8 @@ function Camera.new(opts)
     zoom = opts.zoom or 1,
     minZoom = opts.minZoom or 0.5,
     maxZoom = opts.maxZoom or 2.0,
-    viewportWidth = opts.width or love.graphics.getWidth(),
-    viewportHeight = opts.height or love.graphics.getHeight(),
+    viewportWidth = opts.width or evol.graphics.getWidth(),
+    viewportHeight = opts.height or evol.graphics.getHeight(),
     bounds = nil, -- { x, y, w, h }
     followSpeed = opts.followSpeed or 0,
     _shakeTime = 0,
@@ -61,14 +62,14 @@ function Camera:clampToBounds()
 end
 
 function Camera:attach()
-  love.graphics.push()
-  love.graphics.translate(self.viewportWidth * 0.5 + self._shakeX, self.viewportHeight * 0.5 + self._shakeY)
-  love.graphics.scale(self.zoom, self.zoom)
-  love.graphics.translate(-self.x, -self.y)
+  evol.graphics.push()
+  evol.graphics.translate(self.viewportWidth * 0.5 + self._shakeX, self.viewportHeight * 0.5 + self._shakeY)
+  evol.graphics.scale(self.zoom, self.zoom)
+  evol.graphics.translate(-self.x, -self.y)
 end
 
 function Camera:detach()
-  love.graphics.pop()
+  evol.graphics.pop()
 end
 
 -- Rectángulo del mundo visible, opcionalmente ampliado por `padding` (unidades del mundo).

@@ -356,6 +356,14 @@ function Combat.castNova(world)
       end
     end
   end
+  for _, pb in ipairs(world.puzzleBraziers or {}) do
+    if not pb.lit then
+      local dx, dy = pb.x - world.feetX, pb.y - world.feetY
+      if dx * dx + dy * dy <= (radius + 32) * (radius + 32) then
+        world:igniteBrazier(pb)
+      end
+    end
+  end
   return true
 end
 
@@ -403,6 +411,15 @@ function Combat.castBeam(world, dx, dy)
       local proj = px * dx + py * dy
       if proj >= 0 and proj <= maxLen + 26 and math.abs(px * (-dy) + py * dx) <= 34 then
         damageBreakable(world, b, 54)
+      end
+    end
+  end
+  for _, pb in ipairs(world.puzzleBraziers or {}) do
+    if not pb.lit then
+      local px, py = pb.x - sx, (pb.y - 10) - sy
+      local proj = px * dx + py * dy
+      if proj >= 0 and proj <= maxLen + 34 and math.abs(px * (-dy) + py * dx) <= 42 then
+        world:igniteBrazier(pb)
       end
     end
   end

@@ -1,9 +1,10 @@
 -- Efectos ambientales ligeros para vista cenital (LÖVE 11.x).
 -- local fx = cenital.new("niebla")
 -- fx:update(dt, camX, camY)      fx:draw(jugadorX, jugadorY)  -- coords. de pantalla
-local G = love.graphics
+local evol = require("src.engine.evol")
+local G = evol.graphics
 local floor, sin, pi = math.floor, math.sin, math.pi
-local noiseRandom = love.math.newRandomGenerator(437)
+local noiseRandom = evol.math.newRandomGenerator(437)
 local C = {}
 local cache = {}
 
@@ -12,7 +13,7 @@ local function suave(t) return t * t * (3 - 2 * t) end
 -- Textura generada UNA vez: fn(x, y) devuelve la opacidad (0..1) de cada píxel
 local function textura(nombre, w, h, fn, wrap)
   if not cache[nombre] then
-    local d = love.image.newImageData(w, h)
+    local d = evol.image.newImageData(w, h)
     d:mapPixel(function(x, y) return 1, 1, 1, math.max(0, math.min(1, fn(x, y))) end)
     local img = G.newImage(d)
     d:release()
@@ -215,7 +216,7 @@ C.nombres = { "niebla", "sombras", "lluvia", "nieve", "arena", "hojas", "noche" 
 function C.new(nombre, width, height, seed)
   local f = { t = 0, cx = 0, cy = 0, width = width, height = height,
     alpha = 0, targetAlpha = 1, fadeSpeed = 0.85,
-    rng = love.math.newRandomGenerator(seed or 5) }
+    rng = evol.math.newRandomGenerator(seed or 5) }
   function f:setEnabled(on)
     self.targetAlpha = on and 1 or 0
   end

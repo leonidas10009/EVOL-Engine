@@ -1,3 +1,4 @@
+local evol = require("src.engine.evol")
 local Animator = {}
 Animator.__index = Animator
 
@@ -104,7 +105,7 @@ function Animator:draw(x, y, scale, facing)
   local pivotX = frame.pivotX and frame.pivotX - bounds.x or bounds.w / 2
   local pivotY = frame.pivotY and frame.pivotY - bounds.y or bounds.h
   scale = (scale or 1) * (frame.scale or 1)
-  love.graphics.draw(asset.image, bounds.quad, x, y, 0, scale * (facing or 1), scale, pivotX, pivotY)
+  evol.graphics.draw(asset.image, bounds.quad, x, y, 0, scale * (facing or 1), scale, pivotX, pivotY)
 end
 
 return Animator

@@ -3,10 +3,12 @@
 import asyncio
 import csv
 import hashlib
+import importlib.util
 import io
 import json
 import re
 import subprocess
+import sys
 import tempfile
 import threading
 from pathlib import Path
@@ -30,7 +32,7 @@ EDIT_LOCK = threading.Lock()
 
 server = FastMCP(
     "EVOL Engine",
-    instructions="Consulta plantillas de plataformas, valida niveles CSV y prueba las demos de EVOL Engine.",
+    instructions="Consulta módulos del motor (PBR, JFA/SDF, TerrainBlend, VfxEffek, UI Toolkit), audita escenas y UI, valida niveles CSV y prueba las demos de EVOL Engine.",
 )
 
 
@@ -60,8 +62,11 @@ def validate_integration_suite(name: str) -> dict[str, Any]:
 
 @server.tool(structured_output=True)
 async def validate_engine_integration(
-    integration: Literal["view_profiles", "environment", "vfx", "weather", "reactive_mist", "topdown_weather",
-    "lighting", "colliders", "animation", "scene_editor"],
+    integration: Literal[
+        "view_profiles", "environment", "vfx", "weather", "reactive_mist", "topdown_weather",
+        "lighting", "colliders", "animation", "scene_editor",
+        "pbr_lighting", "terrain_blend", "vfx_effek", "ui_toolkit", "scene_audit", "ruins_demo", "atmosphere", "water", "trigger_zone",
+    ],
 ) -> dict[str, Any]:
     """Ejecuta los controles del módulo. Una suite vacía no cuenta como válida."""
     return await asyncio.to_thread(validate_integration_suite, integration)
@@ -368,13 +373,17 @@ async def save_canopy_map(
 
 
 @server.tool(structured_output=True)
-async def run_game_tests(suite: Literal["all", "platformer", "canopy"] = "platformer") -> dict[str, Any]:
-    """Ejecuta la suite completa o las pruebas jugables de Estación de salto o Ruinas del Dosel."""
+async def run_game_tests(suite: Literal["all", "platformer", "canopy", "ruins", "engine"] = "platformer") -> dict[str, Any]:
+    """Ejecuta la suite completa o las pruebas de Estación de salto, Ruinas del Dosel, Demo Ruinas RPG o auditoría."""
     args = ["--test", "--verbose"]
     if suite == "platformer":
         args.append("--test-filter=Platformer:")
     elif suite == "canopy":
         args.append("--test-filter=Canopy")
+    elif suite == "ruins":
+        args.append("--test-filter=Ruins:")
+    elif suite == "engine":
+        args.append("--test-filter=SceneAudit:")
     result = await asyncio.to_thread(run_love, *args)
     match = SUMMARY.search(result.stdout)
     response = {
@@ -544,6 +553,128 @@ async def audit_sprite_collider(
         "sprite": sprite, "minimum_area": minimum_area, "max_pieces": max_pieces,
         "status": "accepted" if best and best["passes_budget"] else "needs_review",
         "best_candidate": best, "candidates": candidates,
+    }
+
+
+@server.tool(structured_output=True)
+async def audit_scene_layout(scene: Literal["ruins"] = "ruins") -> dict[str, Any]:
+    """Audita automáticamente relación de aspecto UI, contención de barras, slots y solapamientos de props sólidos."""
+    process = await asyncio.to_thread(run_love, f"--audit-scene={scene}")
+    summary = None
+    issues = []
+    for line in process.stdout.splitlines():
+        fields = line.split("\t")
+        if fields[0] == "AUDIT_SUMMARY" and len(fields) >= 6:
+            summary = {
+                "scene": fields[1],
+                "status": fields[2],
+                "ui_checked": int(fields[3]),
+                "props_checked": int(fields[4]),
+                "issue_count": int(fields[5]),
+            }
+        elif fields[0] == "AUDIT_ISSUE" and len(fields) >= 4:
+            issues.append({"kind": fields[1], "element": fields[2], "detail": fields[3]})
+    if summary is None:
+        raise RuntimeError(f"La auditoría no devolvió resumen: {process.stdout}{process.stderr}")
+    return {
+        "ok": process.returncode == 0 and summary["issue_count"] == 0,
+        **summary,
+        "issues": issues,
+    }
+
+
+@server.tool()
+async def capture_ruins(
+    frames: int = Field(default=24, ge=2, le=120),
+    hud: bool = False,
+) -> Image:
+    """Captura un fotograma PNG de la demo técnica RPG cenital (--ruins) con PBR, AgX y EVOL UI Toolkit."""
+    with tempfile.TemporaryDirectory(prefix="evol-ruins-") as directory:
+        path = Path(directory) / "ruins.png"
+        result = await asyncio.to_thread(
+            run_love, "--ruins", "--size=1280x720", "--vsync=0",
+            f"--frames={frames}", f"--hud={1 if hud else 0}", f"--screenshot={path}",
+        )
+        if result.returncode != 0 or not path.is_file():
+            raise RuntimeError(f"Falló la captura de Ruinas ({result.returncode}): {result.stdout}{result.stderr}")
+        return Image(data=path.read_bytes(), format="png")
+
+
+def _load_cs2lua():
+    spec = importlib.util.spec_from_file_location("evol_cs2lua", ROOT / "tools/cs2lua/cs2lua.py")
+    if spec is None or spec.loader is None:
+        raise RuntimeError("No se encontró tools/cs2lua/cs2lua.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@server.tool(structured_output=True)
+def compile_csharp_scripts(
+    input_path: str = "scripts_cs",
+    output_path: str = "scripts_gen",
+) -> dict[str, Any]:
+    """Transpila scripts C# estilo Unity (.cs) a Lua para EVOL Engine usando tools/cs2lua/cs2lua.py."""
+    src = (ROOT / input_path).resolve()
+    dst = (ROOT / output_path).resolve()
+    if ROOT not in src.parents and src != ROOT:
+        raise ValueError("input_path debe estar dentro del repositorio.")
+    if ROOT not in dst.parents and dst != ROOT:
+        raise ValueError("output_path debe estar dentro del repositorio.")
+    if not src.exists():
+        return {"ok": False, "compiled": [], "error": f"No existe la ruta: {input_path}"}
+
+    cs2lua = _load_cs2lua()
+    try:
+        pairs = cs2lua.transpile_path(src, dst)
+        return {
+            "ok": True,
+            "count": len(pairs),
+            "compiled": [
+                {
+                    "source": str(s.relative_to(ROOT)).replace("\\", "/"),
+                    "output": str(d.relative_to(ROOT)).replace("\\", "/"),
+                }
+                for s, d in pairs
+            ],
+            "error": None,
+        }
+    except cs2lua.ParseError as exc:
+        return {
+            "ok": False,
+            "count": 0,
+            "compiled": [],
+            "error": str(exc),
+            "line": exc.line,
+            "col": exc.col,
+        }
+
+
+@server.tool(structured_output=True)
+def list_unity_api() -> dict[str, Any]:
+    """Devuelve el catálogo de módulos y firmas disponibles en EVOL Unity API (Lua y stubs C#)."""
+    return {
+        "facade": "src.engine.evol (global `evol`)",
+        "lua_runtime": "src.engine.unity_api",
+        "csharp_stubs": "sdk/csharp/EvolEngine.Stubs/EvolEngine.cs",
+        "transpiler": "tools/cs2lua/cs2lua.py",
+        "coordinate_convention": "+X right, +Y down (Vector2.up = (0, -1), Vector2.down = (0, 1))",
+        "modules": {
+            "Mathf": ["PI", "Deg2Rad", "Rad2Deg", "Clamp", "Clamp01", "Lerp", "LerpUnclamped", "LerpAngle", "InverseLerp", "MoveTowards", "MoveTowardsAngle", "SmoothStep", "SmoothDamp", "SmoothDampAngle", "Repeat", "PingPong", "DeltaAngle", "Approximately", "PerlinNoise"],
+            "Vector2": ["zero", "one", "up", "down", "left", "right", "magnitude", "sqrMagnitude", "normalized", "Distance", "Dot", "Angle", "SignedAngle", "Perpendicular", "Reflect", "ClampMagnitude", "Lerp", "LerpUnclamped", "MoveTowards", "SmoothDamp", "Scale", "FromAngle"],
+            "Time": ["deltaTime", "unscaledDeltaTime", "fixedDeltaTime", "time", "unscaledTime", "timeScale", "frameCount"],
+            "Color": ["white", "black", "red", "green", "blue", "yellow", "cyan", "magenta", "gray", "clear", "Lerp", "FromHex"],
+            "Random": ["InitState", "value", "Range", "RangeInt", "insideUnitCircle", "onUnitCircle"],
+            "Transform": ["position", "localPosition", "rotation", "eulerAngles", "localScale", "parent", "Translate", "Rotate", "LookAt2D", "SetParent"],
+            "GameObject": ["name", "tag", "layer", "activeSelf", "SetActive", "AddComponent", "GetComponent", "TryGetComponent", "Find", "FindWithTag", "FindGameObjectsWithTag", "Instantiate", "Destroy"],
+            "MonoBehaviour": ["Awake", "OnEnable", "Start", "FixedUpdate", "OnTriggerEnter2D", "OnTriggerStay2D", "OnTriggerExit2D", "Update", "LateUpdate", "OnDisable", "OnDestroy", "StartCoroutine", "StopCoroutine", "Invoke", "CancelInvoke"],
+            "Coroutines": ["WaitForSeconds", "WaitForSecondsRealtime", "WaitUntil", "WaitWhile"],
+            "HotReload": ["watch", "reload", "poll"],
+            "Input": ["GetKey", "GetKeyDown", "GetKeyUp", "GetAxis", "GetAxisRaw", "GetMouseButton", "GetMousePosition", "GetMouseWorldPosition"],
+            "Physics2D": ["OverlapCircle", "OverlapCircleAll", "Raycast"],
+            "Debug": ["Log", "LogWarning", "LogError", "DrawLine"],
+        },
     }
 
 

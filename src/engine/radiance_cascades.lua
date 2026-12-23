@@ -1,6 +1,7 @@
 -- Iluminación global 2D (LÖVE 11.x): campo de distancias (Jump Flood),
 -- trazado de rayos con Radiance Cascades y rebote de luz.
-local G = love.graphics
+local evol = require("src.engine.evol")
+local G = evol.graphics
 local M = {}
 M.__index = M
 
@@ -185,7 +186,7 @@ function M.new(ancho, alto)
   s.campo = lienzo(w, h, "rgba16f", "nearest")
   s.cA, s.cB = lienzo(w, h, "rgba16f", "linear"), lienzo(w, h, "rgba16f", "linear")
   s.luz = lienzo(w, h, "rgba16f", "linear")
-  local d = love.image.newImageData(1, 1)
+  local d = evol.image.newImageData(1, 1)
   d:setPixel(0, 0, 1, 1, 1, 1)
   s.blanco = G.newImage(d)
   d:release()

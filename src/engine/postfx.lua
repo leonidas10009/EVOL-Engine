@@ -10,10 +10,11 @@
 --
 -- El pase de composición de la escena (scene_hdr.glsl) sigue viviendo en
 -- Deferred; este módulo solo consume su canvas lineal.
+local evol = require("src.engine.evol")
 local PostFX = {}
 PostFX.__index = PostFX
 
-local lg = love.graphics
+local lg = evol.graphics
 local MAX_LEVELS = 6
 
 local function newCanvas(w, h, format, filter)
@@ -101,7 +102,7 @@ end
 -- La imagen creada pertenece a quien llama: libérala con `image:release()`.
 function PostFX.makeLUT(fn)
   assert(type(fn) == "function", "PostFX.makeLUT necesita una función (r, g, b) -> r, g, b")
-  local data = love.image.newImageData(1024, 32)
+  local data = evol.image.newImageData(1024, 32)
   data:mapPixel(function(x, y)
     local r, g, b = fn((x % 32) / 31, y / 31, math.floor(x / 32) / 31)
     return clamp01(r), clamp01(g), clamp01(b), 1
@@ -192,7 +193,7 @@ function PostFX:present(scene, bloomTexture, bloomLevels, opts)
   if lutMix == nil then lutMix = lut and (self.lutMix or 1) or 0 end
   local vignette = opts.vignette or 0
   local time = opts.time
-  if time == nil then time = love.timer.getTime() end
+  if time == nil then time = evol.timer.getTime() end
   time = time % 64
 
   g.push("all")

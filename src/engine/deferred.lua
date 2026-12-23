@@ -7,6 +7,7 @@
 -- Pasada 4 (posproceso): bloom multinivel, LUT, distorsión, ACES, viñeta y grano
 --                       (src/engine/postfx.lua) -> pantalla. Las vistas de
 --                       depuración (debugMode > 0) usan combine.glsl directamente.
+local evol = require("src.engine.evol")
 local DeferredShaders = require("shaders.deferred")
 local PostFX = require("src.engine.postfx")
 
@@ -17,7 +18,7 @@ local MAX_OCCLUDERS = 12
 local function newCanvas(width, height, format)
   local settings = {}
   if format then settings.format = format end
-  local ok, canvas = pcall(love.graphics.newCanvas, width, height, settings)
+  local ok, canvas = pcall(evol.graphics.newCanvas, width, height, settings)
   if ok then
     canvas:setFilter("linear", "linear")
     return canvas
@@ -105,7 +106,7 @@ function Deferred:release()
 end
 
 function Deferred:renderOwners(camera, draw)
-  local c, g = self.canvases, love.graphics
+  local c, g = self.canvases, evol.graphics
   if not c.owner then
     c.owner = newCanvas(self.width, self.height, "rgba8")
     if not c.owner then return false end
@@ -128,37 +129,37 @@ end
 function Deferred:renderGeometry(camera, drawDiffuse, drawNormal, drawEmission)
   local c = self.canvases
 
-  love.graphics.push("all")
-  love.graphics.setShader(nil)
-  love.graphics.setColor(1, 1, 1, 1)
+  evol.graphics.push("all")
+  evol.graphics.setShader(nil)
+  evol.graphics.setColor(1, 1, 1, 1)
 
   -- 1a. Albedo / color base.
-  love.graphics.setCanvas(c.diffuse)
-  love.graphics.setBlendMode("alpha")
-  love.graphics.clear(0.015, 0.018, 0.028, 1)
+  evol.graphics.setCanvas(c.diffuse)
+  evol.graphics.setBlendMode("alpha")
+  evol.graphics.clear(0.015, 0.018, 0.028, 1)
   camera:attach()
   drawDiffuse()
   camera:detach()
 
   -- 1b. Normales (fondo plano: 0.5, 0.5, 1.0).
-  love.graphics.setCanvas(c.normal)
-  love.graphics.setBlendMode("alpha")
-  love.graphics.clear(0.5, 0.5, 1.0, 1)
+  evol.graphics.setCanvas(c.normal)
+  evol.graphics.setBlendMode("alpha")
+  evol.graphics.clear(0.5, 0.5, 1.0, 1)
   camera:attach()
   drawNormal()
   camera:detach()
 
   -- 1c. Emisión (aditiva: los píxeles negros de las texturas de emisión no tapan
   -- los halos ni las luces de otros sprites).
-  love.graphics.setCanvas(c.emission)
-  love.graphics.setBlendMode("add")
-  love.graphics.clear(0.0, 0.0, 0.0, 0.0)
+  evol.graphics.setCanvas(c.emission)
+  evol.graphics.setBlendMode("add")
+  evol.graphics.clear(0.0, 0.0, 0.0, 0.0)
   camera:attach()
   drawEmission()
   camera:detach()
 
-  love.graphics.setCanvas()
-  love.graphics.pop()
+  evol.graphics.setCanvas()
+  evol.graphics.pop()
 end
 
 --- Acumula luces aditivamente en lightCanvas.
@@ -192,11 +193,11 @@ function Deferred:renderLights(camera, lights, walls, spriteOccluders)
   local c = self.canvases
   local shader = self.shaders.light
 
-  love.graphics.push("all")
-  love.graphics.setCanvas(c.light)
-  love.graphics.clear(0.0, 0.0, 0.0, 0.0)
-  love.graphics.setBlendMode("add", "premultiplied")
-  love.graphics.setShader(shader)
+  evol.graphics.push("all")
+  evol.graphics.setCanvas(c.light)
+  evol.graphics.clear(0.0, 0.0, 0.0, 0.0)
+  evol.graphics.setBlendMode("add", "premultiplied")
+  evol.graphics.setShader(shader)
   shader:send("u_normalTex", c.normal)
   shader:send("u_normalSize", { self.width, self.height })
   shader:send("u_ownerTex", spriteOccluders and c.owner or c.normal)
@@ -239,13 +240,13 @@ function Deferred:renderLights(camera, lights, walls, spriteOccluders)
     end
     shadowPairs = shadowPairs + count
     omittedPairs = omittedPairs + omitted
-    love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.rectangle("fill", l.x - l.radius, l.y - l.radius, l.radius * 2, l.radius * 2)
+    evol.graphics.setColor(1, 1, 1, 1)
+    evol.graphics.rectangle("fill", l.x - l.radius, l.y - l.radius, l.radius * 2, l.radius * 2)
   end
   camera:detach()
 
-  love.graphics.setCanvas()
-  love.graphics.pop()
+  evol.graphics.setCanvas()
+  evol.graphics.pop()
   return shadowPairs, omittedPairs
 end
 
@@ -254,7 +255,7 @@ end
 function Deferred:composeScene(opts)
   opts = opts or {}
   local c, shader = self.canvases, self.shaders.scene
-  local g = love.graphics
+  local g = evol.graphics
   g.push("all")
   g.setCanvas(c.scene)
   g.setBlendMode("replace", "premultiplied")
@@ -302,7 +303,7 @@ end
 function Deferred:present(opts)
   opts = opts or {}
   local c = self.canvases
-  local g = love.graphics
+  local g = evol.graphics
   local debugMode = opts.debugMode or 0
 
   -- Vistas de depuración (F2) o respaldo sin PostFX: ruta directa clásica.

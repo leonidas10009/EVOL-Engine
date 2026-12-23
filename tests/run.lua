@@ -2931,16 +2931,35 @@ test("TerrainBlend: height-blending por vecinos y shader GLSL splatmap", functio
   expect(g0 > g1 + 0.1, "el borde oeste mezcla el césped del vecino")
   expect(math.abs(r1 - 0.35) < 0.05, "el borde opuesto conserva la piedra base")
   blended:release()
-  -- Opción 2: Shader GLSL de Terrain Splatting en tiempo real
+  -- Opción 2: Shader GLSL de Terrain Splatting + Normal Blending + Splines + Pincel F8
+  local TerrainPainter = require("src.engine.terrain_painter")
   local t1, t2 = love.graphics.newImage(d1), love.graphics.newImage(d2)
-  local splat = TerrainBlend.newSplatRenderer({ textures = { t1, t2, t1, t2 }, splatWidth = 16, splatHeight = 16 })
+  local splat = TerrainBlend.newSplatRenderer({
+    textures = { t1, t2, t1, t2 },
+    worldWidth = 1024, worldHeight = 1024,
+    splatWidth = 32, splatHeight = 32,
+  })
   splat:paint(0.5, 0.5, 0.35, 2, 0.9)
-  local _, gp = splat.splatData:getPixel(8, 8)
-  expect(gp > 0.4, "splatmap registra peso pintado en canal G")
+  splat:paintRect(0, 0, 256, 256, 3, 0.9, 64)
+  splat:paintSpline({ { 100, 512 }, { 512, 480 }, { 900, 540 } }, 96, 4, 0.95)
+  local _, gp, _, ap = splat.splatData:getPixel(16, 16)
+  expect(gp > 0.2 or ap > 0.2, "splatmap registra peso pintado en canales G/A")
+  local painter = TerrainPainter.new(splat)
+  expect(painter:keypressed("f8") == true and painter.active == true, "F8 activa el pincel de terreno")
+  expect(painter:keypressed("3") == true and painter.channel == 3, "tecla 3 selecciona capa 3")
+  expect(painter:keypressed("tab") == true, "Tab cambia la textura de la capa desde TerrainLibrary (28)")
+  expect(painter:keypressed("p") == true and painter.splineMode == true, "tecla P activa modo Spline")
+  local TerrainLibrary = require("src.engine.terrain_library")
+  eq(#TerrainLibrary.list(), 44, "TerrainLibrary expone 44 materiales PBR de terreno y líquidos")
   local canvas = love.graphics.newCanvas(64, 64)
   love.graphics.setCanvas(canvas)
-  splat:draw(0, 0, 64, 64)
+  splat:setLayerType(4, "lava")
+  splat:drawAlbedo(0, 0, 64, 64)
+  splat:drawNormal(0, 0, 64, 64)
+  splat:drawEmission(0, 0, 64, 64)
   love.graphics.setCanvas()
+  local idx, ftype = splat:sampleLayerAt(512, 512)
+  expect(idx >= 1 and idx <= 6 and type(ftype) == "string", "sampleLayerAt devuelve capa y tipo jugable")
   canvas:release(); splat:release(); t1:release(); t2:release(); d1:release(); d2:release()
 end)
 
@@ -3044,14 +3063,392 @@ test("UIToolkit: Flexbox layout, USS :hover, data binding y 9-slice", function()
   canvas:release(); img:release(); d:release()
 end)
 
+test("SceneAudit: sin solapamientos ni deformaciones UI en Ruinas", function()
+  local SceneAudit = require("src.util.scene_audit")
+  local UI = require("src.engine.ui_toolkit")
+  -- Verifica auto-detección de canal transparente en lantern_frame.png
+  local lData = love.image.newImageData("assets/ruins/ui/lantern_frame.png")
+  local rect = UI.detectFillRect(lData, { sampleX = 0.55, bleed = 0.014 })
+  lData:release()
+  expect(rect ~= nil, "UI.detectFillRect detecta canal transparente de lantern_frame")
+  expect(rect.y > 0.35 and rect.y < 0.48, "canal vertical detectado en banda correcta")
+  expect(rect.w > 0.55 and rect.h > 0.18, "canal con dimensiones válidas")
+
+  -- Audita la escena completa de Ruinas (HUD + props estáticos)
+  local report = SceneAudit.runRuins({ width = 1280, height = 720 })
+  expect(report.ui.checked >= 10, "UI auditada (" .. report.ui.checked .. " elementos)")
+  expect(report.props.checked >= 20, "props auditados (" .. report.props.checked .. " sólidos)")
+  if not report.ok then
+    local lines = {}
+    for _, it in ipairs(report.issues) do
+      lines[#lines + 1] = it.kind .. " [" .. it.element .. "] " .. it.detail
+    end
+    error("SceneAudit detectó incidencias:\n  " .. table.concat(lines, "\n  "))
+  end
+end)
+
+test("Atmosphere: niebla volumétrica GPU, god rays, curl noise, viento y humedad", function()
+  local Atmosphere = require("src.engine.atmosphere")
+  local Camera = require("src.engine.camera")
+  local atm = Atmosphere.new({ biome = "camp", worldW = 1024, worldH = 1024, moteCount = 16 })
+  local tree = { x = 300, y = 400, rotation = 0, scale = 1 }
+  atm:registerWindNode(tree, 0.05, 2.0)
+  atm:registerEmberSource(320, 420)
+  atm:setBiome("wolves") -- lluvia alta -> humedad y viento elevados
+  local mockSplat = { wetness = 0, time = 0 }
+  local mockFrame = { ambient = { 0.1, 0.1, 0.1 } }
+  local mx0, my0 = atm.motes[1].x, atm.motes[1].y
+  for _ = 1, 20 do
+    atm:update(0.05, 310, 410, mockSplat, mockFrame)
+  end
+  expect(mockSplat.wetness > 0.5, "humedad dinámica aumenta al entrar en bioma lluvioso (" .. mockSplat.wetness .. ")")
+  expect(math.abs(tree.rotation) > 1e-4, "viento orgánico oscila la rotación de la vegetación")
+  expect(atm.motes[1].x ~= mx0 or atm.motes[1].y ~= my0, "partículas Curl Noise se desplazan orgánicamente")
+  local cam = Camera.new({ x = 310, y = 410, width = 320, height = 180, zoom = 1 })
+  local canvas = love.graphics.newCanvas(320, 180)
+  love.graphics.setCanvas(canvas)
+  atm:draw(cam, 310, 410, { { x = 320, y = 420, radius = 200, intensity = 1, color = { 1, 0.6, 0.2 } } }, 220)
+  love.graphics.setCanvas()
+  canvas:release(); atm:release()
+end)
+
+test("Ruins: sello de 3 cristales y teletransporte a la Sala del Jefe", function()
+  local RuinsWorld = require("src.demo.ruins_world")
+  local w = RuinsWorld.new({ width = 1280, height = 720 })
+  expect(w.portal.active == false, "el portal comienza sellado")
+  expect(w.inBossArena == false, "el jugador comienza fuera de la sala del jefe")
+  expect(w.boss and w.boss.y > 2200, "el Gólem Jefe espera dentro de su Cámara sellada")
+
+  -- Sintoniza los 3 cristales rúnicos con [F]
+  for _, s in ipairs(w.shrines) do
+    w.feetX, w.feetY = s.x, s.y + 40
+    expect(w:interact() == true, "cristal sintonizado: " .. s.name)
+  end
+  expect(w.shrinesActivated == 3 and w.portal.active == true, "los 3 cristales abren el Portal del Santuario")
+
+  -- Cruza el Portal del Santuario hacia la Cámara del Gólem
+  w.feetX, w.feetY = w.portal.x, w.portal.y + 50
+  expect(w:interact() == true, "interacción con el portal activo")
+  expect(w.inBossArena == true and w.feetY > 2400, "teletransportado dentro de la Cámara del Gólem Rúnico")
+  -- Puzle de Linterna: encender un brasero apagado suma luz y XP
+  expect(#w.puzzleBraziers == 3, "3 braseros de puzle de Linterna presentes")
+  expect(w:igniteBrazier(w.puzzleBraziers[1]) == true and w.puzzleBraziers[1].lit == true, "brasero encendido por Linterna")
+
+  -- Cambio entre los 4 niveles diferenciados (Templo, Bosque Niebla, Cumbres Nieve, Pantano Lluvia)
+  for _, lvl in ipairs({ "forest", "snow", "swamp", "temple" }) do
+    w:loadLevel(lvl)
+    eq(w.levelId, lvl, "nivel cargado: " .. lvl)
+    expect(#w.shrines == 3 and w.portal ~= nil and w.boss ~= nil, "nivel " .. lvl .. " tiene 3 objetivos, portal y jefe")
+  end
+  w:release()
+end)
+
+test("Water: shader dedicado, caústicas, reflejos y ondas interactivas", function()
+  local Water = require("src.engine.water")
+  local Camera = require("src.engine.camera")
+  local d = love.image.newImageData(64, 64)
+  d:mapPixel(function(x, y)
+    local dist = math.sqrt((x - 31.5) ^ 2 + (y - 31.5) ^ 2) / 28
+    return 0.35, 0.55, 0.72, dist < 1 and 1 or 0
+  end)
+  local sprite = love.graphics.newImage(d)
+  local water = Water.new()
+  water:addBody({ x = 200, y = 200, sprite = sprite, scale = 1.5, caustics = 0.5 })
+  water:update(0.05, 200, 200) -- pisada dentro del charco -> genera onda interactiva
+  expect(#water.ripples >= 1, "pisar un cuerpo de agua genera onda interactiva")
+  local cam = Camera.new({ x = 200, y = 200, width = 320, height = 180, zoom = 1 })
+  local canvas = love.graphics.newCanvas(320, 180)
+  love.graphics.setCanvas(canvas)
+  water:draw(cam, { { x = 210, y = 190, radius = 180, intensity = 1, color = { 1, 0.65, 0.25 } } }, 0.6)
+  love.graphics.setCanvas()
+  canvas:release(); water:release(); sprite:release(); d:release()
+end)
+
+test("TriggerZone: onEnter, onStay, onExit, histéresis y prioridad", function()
+  local TriggerZone = require("src.engine.trigger_zone")
+  local tz = TriggerZone.new()
+  local log = {}
+  tz:add({
+    id = "forest", tag = "biome", x1 = 0, y1 = 0, x2 = 100, y2 = 100, priority = 1, hysteresis = 10,
+    onEnter = function() log[#log + 1] = "enter:forest" end,
+    onExit = function() log[#log + 1] = "exit:forest" end,
+  })
+  tz:add({
+    id = "shrine", tag = "biome", shape = "circle", x = 50, y = 50, radius = 20, priority = 5,
+    onEnter = function() log[#log + 1] = "enter:shrine" end,
+    onExit = function() log[#log + 1] = "exit:shrine" end,
+  })
+  tz:update(50, 50, 0.016)
+  eq(tz:getActiveByTag("biome").id, "shrine", "prioridad más alta prevalece en zonas anidadas")
+  -- Salir a x=105 sigue dentro de forest gracias a histéresis=10, pero sale de shrine
+  tz:update(105, 50, 0.016)
+  eq(tz:getActiveByTag("biome").id, "forest", "histéresis evita parpadeo en borde")
+  -- Salir más allá de la histéresis dispara onExit
+  tz:update(120, 50, 0.016)
+  eq(tz:getActiveByTag("biome"), nil, "salir completamente desactiva el trigger")
+  expect(log[#log] == "exit:forest", "onExit disparado al abandonar la zona")
+end)
+
+test("UnityAPI.Mathf: Lerp, LerpAngle, MoveTowards, SmoothDamp, PingPong y Repeat", function()
+  local Evol = require("src.engine.unity_api")
+  local Mathf = Evol.Mathf
+  eq(Mathf.Clamp(15, 0, 10), 10)
+  eq(Mathf.Clamp01(-0.5), 0)
+  near(Mathf.Lerp(10, 20, 0.5), 15, 1e-4)
+  near(Mathf.Lerp(10, 20, 2.0), 20, 1e-4)
+  near(Mathf.LerpUnclamped(10, 20, 2.0), 30, 1e-4)
+  near(Mathf.InverseLerp(10, 20, 15), 0.5, 1e-4)
+  near(Mathf.LerpAngle(350, 10, 0.5), 360, 1e-3)
+  near(Mathf.DeltaAngle(350, 10), 20, 1e-3)
+  near(Mathf.MoveTowards(0, 10, 3), 3, 1e-4)
+  near(Mathf.MoveTowards(9, 10, 3), 10, 1e-4)
+  near(Mathf.SmoothStep(0, 10, 0.5), 5, 1e-4)
+  near(Mathf.Repeat(3.5, 2.0), 1.5, 1e-4)
+  near(Mathf.PingPong(3.0, 2.0), 1.0, 1e-4)
+  expect(Mathf.Approximately(0.1 + 0.2, 0.3), "Approximately tolera error flotante")
+
+  -- SmoothDamp converge hacia target tanto con retorno múltiple como con tabla ref
+  local velRef = { value = 0 }
+  local val = 0
+  for _ = 1, 120 do
+    val = Mathf.SmoothDamp(val, 100, velRef, 0.15, Mathf.Infinity, 1 / 60)
+  end
+  near(val, 100, 0.5, "SmoothDamp converge al objetivo")
+  local noise = Mathf.PerlinNoise(1.23, 4.56)
+  expect(noise >= 0 and noise <= 1, "PerlinNoise en [0, 1]")
+end)
+
+test("UnityAPI.Vector2: direcciones, operadores, Reflect, MoveTowards y SmoothDamp", function()
+  local Evol = require("src.engine.unity_api")
+  local Vector2 = Evol.Vector2
+  local a = Vector2(3, 4)
+  near(a.magnitude, 5, 1e-4)
+  eq(a.sqrMagnitude, 25)
+  near(a.normalized.magnitude, 1, 1e-4)
+
+  -- Las constantes devuelven instancias frescas (mutar una no corrompe Vector2.up)
+  local u = Vector2.up
+  eq(u.x, 0); eq(u.y, -1)
+  u.x = 99
+  eq(Vector2.up.x, 0, "constantes de Vector2 son inmutables")
+
+  expect((Vector2(1, 2) + Vector2(3, 4)) == Vector2(4, 6))
+  expect((Vector2(2, 3) * 2) == Vector2(4, 6))
+  near(Vector2.Distance(Vector2.zero, a), 5, 1e-4)
+  near(Vector2.Dot(Vector2.right, Vector2.down), 0, 1e-4)
+  near(Vector2.Angle(Vector2.right, Vector2.down), 90, 1e-3)
+  near(Vector2.SignedAngle(Vector2.right, Vector2.down), 90, 1e-3)
+  near(Vector2.SignedAngle(Vector2.right, Vector2.up), -90, 1e-3)
+  expect(Vector2.Perpendicular(Vector2.right) == Vector2.down)
+  expect(Vector2.Reflect(Vector2(1, 1), Vector2.up) == Vector2(1, -1))
+  near(Vector2.ClampMagnitude(Vector2(10, 0), 4).magnitude, 4, 1e-4)
+  expect(Vector2.MoveTowards(Vector2.zero, Vector2(10, 0), 3) == Vector2(3, 0))
+
+  local cur, vel = Vector2.zero, Vector2.zero
+  for _ = 1, 120 do
+    cur, vel = Vector2.SmoothDamp(cur, Vector2(50, -30), vel, 0.15, math.huge, 1 / 60)
+  end
+  near(cur.x, 50, 0.5)
+  near(cur.y, -30, 0.5)
+end)
+
+test("UnityAPI.Transform, Color, Random y Time: jerarquía y utilidades", function()
+  local Evol = require("src.engine.unity_api")
+  local world = Evol.World.new()
+  local parent = Evol.GameObject.new("Parent", { world = world, x = 100, y = 50 })
+  local child = Evol.GameObject.new("Child", { world = world, x = 10, y = 0 })
+  child.transform:SetParent(parent.transform, false)
+  near(child.transform.position.x, 110, 1e-3)
+  parent.transform:Rotate(90)
+  near(child.transform.position.x, 100, 1e-2)
+  near(child.transform.position.y, 60, 1e-2)
+
+  local c = Evol.Color.FromHex("#FF8000")
+  near(c.r, 1, 1e-2); near(c.g, 128 / 255, 1e-2); near(c.b, 0, 1e-2)
+
+  Evol.Random.InitState(42)
+  local p = Evol.Random.insideUnitCircle()
+  expect(p.magnitude <= 1.0001, "insideUnitCircle dentro del radio 1")
+
+  Evol.Time.reset()
+  Evol.Time.timeScale = 0.5
+  Evol.Time.step(0.02)
+  near(Evol.Time.deltaTime, 0.01, 1e-5)
+  near(Evol.Time.unscaledDeltaTime, 0.02, 1e-5)
+  Evol.Time.reset()
+end)
+
+test("UnityAPI.MonoBehaviour: ciclo de vida, Coroutines, TriggerZone y Physics2D", function()
+  local Evol = require("src.engine.unity_api")
+  local TriggerZone = require("src.engine.trigger_zone")
+  Evol.Time.reset()
+  local world = Evol.World.new()
+  local trace = {}
+
+  local Hero = Evol.MonoBehaviour.define("Hero", { speed = 100 })
+  function Hero:Awake()       trace[#trace + 1] = "Awake" end
+  function Hero:OnEnable()    trace[#trace + 1] = "OnEnable" end
+  function Hero:Start()
+    trace[#trace + 1] = "Start"
+    self:StartCoroutine(function()
+      trace[#trace + 1] = "CoStart"
+      coroutine.yield(Evol.WaitForSeconds(0.05))
+      trace[#trace + 1] = "CoDone"
+    end)
+  end
+  function Hero:FixedUpdate() trace[#trace + 1] = "FixedUpdate" end
+  function Hero:Update()      trace[#trace + 1] = "Update" end
+  function Hero:LateUpdate()  trace[#trace + 1] = "LateUpdate" end
+  function Hero:OnTriggerEnter2D(zone) trace[#trace + 1] = "TriggerEnter:" .. zone.id end
+  function Hero:OnTriggerExit2D(zone)  trace[#trace + 1] = "TriggerExit:" .. zone.id end
+  function Hero:OnDisable()   trace[#trace + 1] = "OnDisable" end
+  function Hero:OnDestroy()   trace[#trace + 1] = "OnDestroy" end
+
+  local player = Evol.GameObject.new("Lumen", { world = world, tag = "Player", x = 50, y = 50 })
+  player.colliderRadius = 16
+  local comp = player:AddComponent(Hero)
+  eq(Evol.GameObject.FindWithTag("Player", world), player)
+  eq(player:GetComponent("Hero"), comp)
+
+  -- Puente TriggerZone -> OnTriggerEnter2D / OnTriggerExit2D
+  local tz = TriggerZone.new()
+  tz:add({ id = "altar", shape = "circle", x = 50, y = 50, radius = 30 })
+  world:bindTriggerZone(tz, player)
+
+  -- Frame 1: Awake/OnEnable ya ocurrieron en AddComponent; Start -> FixedUpdate -> TriggerEnter -> Update -> LateUpdate
+  world:step(0.02)
+  eq(trace[1], "Awake")
+  eq(trace[2], "OnEnable")
+  eq(trace[3], "Start")
+  eq(trace[4], "CoStart")
+  expect(table.concat(trace, ","):find("TriggerEnter:altar", 1, true) ~= nil, "OnTriggerEnter2D disparado")
+
+  -- Avanzar tiempo para completar WaitForSeconds(0.05) y salir del trigger
+  player.transform.position = Evol.Vector2(200, 200)
+  world:step(0.03)
+  world:step(0.03)
+  local joined = table.concat(trace, ",")
+  expect(joined:find("CoDone", 1, true) ~= nil, "Coroutine completada tras WaitForSeconds")
+  expect(joined:find("TriggerExit:altar", 1, true) ~= nil, "OnTriggerExit2D disparado al salir")
+
+  -- Physics2D.OverlapCircle y Raycast
+  local hit = Evol.Physics2D.OverlapCircle(Evol.Vector2(205, 200), 10, nil, world)
+  eq(hit, player)
+  local ray = Evol.Physics2D.Raycast(Evol.Vector2(100, 200), Evol.Vector2.right, 200, { world = world })
+  expect(ray and ray.gameObject == player, "Raycast golpea al jugador")
+
+  -- Destrucción diferida dispara OnDisable -> OnDestroy
+  Evol.GameObject.Destroy(player, 0, world)
+  world:step(0.016)
+  local finalJoined = table.concat(trace, ",")
+  expect(finalJoined:find("OnDisable,OnDestroy", 1, true) ~= nil, "Destroy ejecuta OnDisable y OnDestroy")
+  eq(Evol.GameObject.FindWithTag("Player", world), nil)
+  Evol.Time.reset()
+end)
+
+test("UnityAPI.cs2lua: ShadowStalker.cs transpilado patrulla, persigue y se aturde", function()
+  local Evol = require("src.engine.unity_api")
+  local TriggerZone = require("src.engine.trigger_zone")
+  local ShadowStalker = require("scripts_gen.ShadowStalker")
+  Evol.Time.reset()
+  local world = Evol.World.new()
+
+  -- Jugador lejos (fuera de aggroRadius=260) -> el enemigo debe patrullar sus waypoints
+  local player = Evol.GameObject.new("Lumen", { world = world, tag = "Player", x = 800, y = 0 })
+  local enemy = Evol.GameObject.new("Stalker", { world = world, tag = "Enemy", x = 0, y = 0 })
+  local ai = enemy:AddComponent(ShadowStalker)
+
+  local tz = TriggerZone.new()
+  tz:add({ id = "burst", tag = "LanternBurst", shape = "circle", x = 300, y = 0, radius = 40 })
+  world:bindTriggerZone(tz, enemy)
+
+  -- Frame 1: en waypoint 0 (0,0) -> cambia a waypoint 1 (100,0)
+  world:step(0.05)
+  eq(ai.isChasing, false)
+  eq(ai.currentWaypoint, 1, "patrulla avanza al siguiente waypoint")
+
+  -- Frame 2: avanza hacia (100,0)
+  world:step(0.05)
+  expect(enemy.transform.position.x > 0, "enemigo se desplaza patrullando")
+
+  -- Acercamos al jugador dentro de aggroRadius -> entra en modo persecución
+  player.transform.position = Evol.Vector2(150, 0)
+  world:step(0.05)
+  eq(ai.isChasing, true, "entra en persecución cuando el jugador está en rango")
+
+  -- Metemos al enemigo en el trigger LanternBurst -> dispara StartCoroutine(StunRoutine(0.1f))
+  enemy.transform.position = Evol.Vector2(300, 0)
+  world:step(0.02)
+  eq(ai.isStunned, true, "OnTriggerEnter2D activa la corrutina de aturdimiento")
+  local posWhileStunned = enemy.transform.position.x
+  world:step(0.04)
+  eq(enemy.transform.position.x, posWhileStunned, "no se mueve mientras está aturdido")
+
+  -- Al pasar > 0.1s de WaitForSeconds se recupera del aturdimiento
+  world:step(0.05)
+  world:step(0.05)
+  eq(ai.isStunned, false, "recupera el control al finalizar WaitForSeconds")
+  Evol.Time.reset()
+end)
+
+test("EVOL Facade: evol expone backend, UnityAPI y puente de callbacks", function()
+  local evolMod = require("src.engine.evol")
+  eq(evolMod, _G.evol, "evol está registrado globalmente")
+  eq(evolMod.name, "EVOL Engine")
+  eq(evolMod.graphics, love.graphics, "evol.graphics apunta al backend nativo")
+  eq(evolMod.physics, love.physics, "evol.physics apunta al backend nativo")
+  eq(evolMod.audio, love.audio, "evol.audio apunta al backend nativo")
+  eq(evolMod.Vector2.up.y, -1, "evol expone Vector2 directamente")
+  near(evolMod.Mathf.Lerp(0, 10, 0.5), 5, 1e-4, "evol expone Mathf directamente")
+  expect(type(evolMod.MonoBehaviour.define) == "function", "evol expone MonoBehaviour")
+end)
+
+test("UnityAPI.HotReload: actualiza métodos y campos nuevos conservando estado", function()
+  local Evol = require("src.engine.unity_api")
+  Evol.Time.reset()
+  local world = Evol.World.new()
+  local hr = Evol.HotReload.new(world)
+
+  local BotV1 = Evol.MonoBehaviour.define("HotBot", { stepSize = 10, score = 0 })
+  function BotV1:Update()
+    self.score = self.score + self.stepSize
+  end
+
+  local go = Evol.GameObject.new("Bot", { world = world })
+  local comp = go:AddComponent(BotV1)
+  world:step(0.016)
+  eq(comp.score, 10)
+
+  -- Simulamos recarga en caliente con nueva versión de la clase
+  local reloadedCalled = false
+  local BotV2 = Evol.MonoBehaviour.define("HotBot", { stepSize = 10, score = 0, bonus = 5 })
+  function BotV2:Update()
+    self.score = self.score + self.stepSize + self.bonus
+  end
+  function BotV2:OnHotReload()
+    reloadedCalled = true
+  end
+
+  local ok, count = hr:reload("virtual.HotBot", BotV2)
+  expect(ok and count == 1, "HotReload actualiza 1 instancia viva")
+  expect(reloadedCalled, "OnHotReload invocado en la instancia")
+  eq(comp.score, 10, "conserva estado previo tras la recarga")
+  eq(comp.bonus, 5, "inyecta nuevos campos por defecto")
+
+  world:step(0.016)
+  eq(comp.score, 25, "usa el nuevo método Update() tras HotReload")
+  package.loaded["virtual.HotBot"] = nil
+  Evol.Time.reset()
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}
   local verbose = opts.verbose or false
   local passed, failed = 0, 0
   local failedNames = {}
-  local t0 = love.timer.getTime()
-  print("== Lumen 2D · pruebas automatizadas ==")
+  local t0 = evol and evol.timer and evol.timer.getTime() or love.timer.getTime()
+  print("== EVOL Engine · pruebas automatizadas ==")
   local selected = {}
   for _, t in ipairs(tests) do
     if not opts.testFilter or t.name:lower():find(opts.testFilter:lower(), 1, true) then

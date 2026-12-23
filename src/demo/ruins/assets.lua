@@ -169,6 +169,28 @@ function Assets.dungeonTile(r, c)
   return Assets.materialFromPath(path, string.format("Ruins · dtile %d,%d", r, c), 2.3)
 end
 
+function Assets.biomeProp(biome, name, normalStrength)
+  local path = string.format("assets/biomes/%s/props/%s.png", biome, name)
+  return Assets.materialFromPath(path, "Biome · " .. biome .. " " .. name, normalStrength or 1.8)
+end
+
+local biomeTileCache = {}
+function Assets.biomeTile(biome, r, c, normalStrength)
+  local key = string.format("%s:%d:%d", biome, r, c)
+  if not biomeTileCache[key] then
+    local path = string.format("assets/biomes/%s/tiles/t_%d_%d.png", biome, r, c)
+    local data = love.image.newImageData(path)
+    local tex = love.graphics.newImage(data)
+    tex:setFilter("linear", "linear")
+    tex:setWrap("repeat", "repeat")
+    local norm = PbrMaps.normalFromImageData(data, normalStrength or 2.0)
+    norm:setWrap("repeat", "repeat")
+    data:release()
+    biomeTileCache[key] = { texture = tex, normal = norm }
+  end
+  return biomeTileCache[key]
+end
+
 local tileDataCache = {}
 function Assets.dungeonTileData(r, c)
   local path = string.format("%sdungeon_tiles/tile_r%d_c%d.png", ROOT, r, c)
@@ -207,6 +229,48 @@ function Assets.loadLanternVfx()
   end
   lanternVfxCache = out
   return out
+end
+
+local rainCache = nil
+function Assets.loadRainAssets()
+  if rainCache then return rainCache end
+  local out = {}
+  for _, name in ipairs({ "splash", "ripple", "puddle_static", "puddle_rain" }) do
+    local frames = {}
+    for i = 1, 8 do
+      local path = string.format("%srain/%s_%02d.png", ROOT, name, i)
+      local img = love.graphics.newImage(path)
+      img:setFilter("linear", "linear")
+      frames[i] = img
+    end
+    out[name] = frames
+  end
+  rainCache = out
+  return out
+end
+
+local pickupCache = nil
+function Assets.loadPickups()
+  if pickupCache then return pickupCache end
+  local function loadOne(name)
+    local img = love.graphics.newImage(ROOT .. "pickups/" .. name .. ".png")
+    img:setFilter("linear", "linear")
+    return img
+  end
+  local vfxHeal, vfxXp = {}, {}
+  for i = 1, 6 do
+    vfxHeal[i] = loadOne(string.format("vfx_heal_%02d", i))
+    vfxXp[i] = loadOne(string.format("vfx_xp_%02d", i))
+  end
+  pickupCache = {
+    heal = loadOne("hp_heart_bottle"),
+    potion = loadOne("hp_potion_small"),
+    energy = loadOne("xp_orb_small"),
+    xp = loadOne("xp_crystal"),
+    vfxHeal = vfxHeal,
+    vfxXp = vfxXp,
+  }
+  return pickupCache
 end
 
 return Assets

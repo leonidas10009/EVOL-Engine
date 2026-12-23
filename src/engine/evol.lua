@@ -1,0 +1,117 @@
+-- EVOL Engine — Fachada oficial del runtime (`evol`)
+-- Abstrae el backend nativo (LÖVE 11.5 / LuaJIT / OpenGL 3.3) bajo la nomenclatura propia
+-- del motor (`evol.graphics`, `evol.physics`, `evol.audio`, `evol.load`, `evol.update`, `evol.draw`, ...),
+-- además de exponer la API de gameplay estilo Unity (`evol.Vector2`, `evol.Mathf`, `evol.MonoBehaviour`, ...).
+--
+-- Mantener el puente con `love` encapsulado en este único archivo permite:
+--   1. Escribir todo el código del motor y los juegos usando `evol.*`.
+--   2. Conservar 100 % de compatibilidad con el ejecutable LÖVE 11.5 sin recompilar C++.
+--   3. Facilitar una futura migración de backend sin reescribir el código de los juegos.
+
+local BACKEND_MODULES = {
+  graphics   = true,
+  audio      = true,
+  physics    = true,
+  keyboard   = true,
+  mouse      = true,
+  window     = true,
+  timer      = true,
+  filesystem = true,
+  math       = true,
+  image      = true,
+  data       = true,
+  event      = true,
+  system     = true,
+  font       = true,
+  sound      = true,
+  thread     = true,
+}
+
+local CALLBACK_KEYS = {
+  load          = true,
+  update        = true,
+  draw          = true,
+  resize        = true,
+  keypressed    = true,
+  keyreleased   = true,
+  mousepressed  = true,
+  mousereleased = true,
+  mousemoved    = true,
+  wheelmoved    = true,
+  textinput     = true,
+  focus         = true,
+  visible       = true,
+  quit          = true,
+  errorhandler  = true,
+}
+
+local UNITY_EXPORTS = {
+  Mathf                  = true,
+  Vector2                = true,
+  Time                   = true,
+  Color                  = true,
+  Random                 = true,
+  Transform              = true,
+  MonoBehaviour          = true,
+  GameObject             = true,
+  World                  = true,
+  HotReload              = true,
+  CoroutineRunner        = true,
+  WaitForSeconds         = true,
+  WaitForSecondsRealtime = true,
+  WaitUntil              = true,
+  WaitWhile              = true,
+  Input                  = true,
+  Physics2D              = true,
+  Debug                  = true,
+}
+
+local unityApiCache = nil
+local function getUnityApi()
+  if not unityApiCache then
+    unityApiCache = require("src.engine.unity_api")
+  end
+  return unityApiCache
+end
+
+local evol = {
+  name    = "EVOL Engine",
+  version = "1.0",
+  backend = "LÖVE 11.5",
+}
+
+function evol.getBackend()
+  return _G.love
+end
+
+function evol.isAvailable()
+  return _G.love ~= nil
+end
+
+setmetatable(evol, {
+  __index = function(_, key)
+    if BACKEND_MODULES[key] then
+      local backend = _G.love
+      return backend and backend[key] or nil
+    end
+    if key == "unity" then
+      return getUnityApi()
+    end
+    if UNITY_EXPORTS[key] then
+      return getUnityApi()[key]
+    end
+    return nil
+  end,
+
+  __newindex = function(self, key, value)
+    rawset(self, key, value)
+    if CALLBACK_KEYS[key] and _G.love then
+      _G.love[key] = value
+    end
+  end,
+})
+
+-- Registra `evol` globalmente para uso directo en cualquier módulo del motor o juego.
+_G.evol = evol
+
+return evol

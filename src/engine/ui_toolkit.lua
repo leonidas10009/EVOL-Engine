@@ -6,6 +6,7 @@
 --   * Escalado 9-Slice (9-Patch) sin deformar esquinas ornamentales
 --   * Data Binding reactivo (bind = { value, text, visible, disabled, cooldown, maxCooldown })
 --   * Barras multicapa con clipping exacto + damage trail y Slots de habilidad con cooldown radial
+local evol = require("src.engine.evol")
 local UI = {}
 UI.__index = UI
 
@@ -14,7 +15,7 @@ local fontCache = {}
 
 local function getFont(size)
   size = size or 13
-  if not fontCache[size] then fontCache[size] = love.graphics.newFont(size) end
+  if not fontCache[size] then fontCache[size] = evol.graphics.newFont(size) end
   return fontCache[size]
 end
 
@@ -35,6 +36,49 @@ local function parsePadding(p)
   return 0, 0, 0, 0
 end
 
+-- Auto-detecta el canal transparente interior de un marco de barra (ej. lantern_frame.png)
+-- para calcular fillRect automáticamente sin adivinar coordenadas a mano.
+function UI.detectFillRect(imageData, opts)
+  opts = opts or {}
+  local w, h = imageData:getDimensions()
+  local sampleX = math.floor(w * (opts.sampleX or 0.55))
+  local alphaThresh = opts.alphaThreshold or 0.5
+  local bleed = opts.bleed or 0.012
+  local inOpaque, lastOpaque = false, nil
+  local bestY0, bestY1, bestSpan = nil, nil, 0
+  for y = 0, h - 1 do
+    local _, _, _, a = imageData:getPixel(sampleX, y)
+    if a >= alphaThresh then
+      if not inOpaque and lastOpaque and (y - lastOpaque) > bestSpan and (y - lastOpaque) >= h * 0.08 then
+        bestY0, bestY1, bestSpan = lastOpaque + 1, y - 1, y - lastOpaque
+      end
+      inOpaque = true
+      lastOpaque = y
+    else
+      inOpaque = false
+    end
+  end
+  if not bestY0 then return nil end
+  local midY = math.floor((bestY0 + bestY1) * 0.5)
+  local x0, x1 = sampleX, sampleX
+  while x0 > 0 do
+    local _, _, _, a = imageData:getPixel(x0, midY)
+    if a >= alphaThresh then break end
+    x0 = x0 - 1
+  end
+  while x1 < w - 1 do
+    local _, _, _, a = imageData:getPixel(x1, midY)
+    if a >= alphaThresh then break end
+    x1 = x1 + 1
+  end
+  return {
+    x = math.max(0, (x0 + 1) / w - bleed),
+    y = math.max(0, bestY0 / h - bleed),
+    w = math.min(1, (x1 - x0 - 1) / w + bleed * 2),
+    h = math.min(1, (bestY1 - bestY0 + 1) / h + bleed * 2),
+  }
+end
+
 local function drawNineSlice(spec, x, y, w, h, color)
   local img = spec.image
   local l, r, t, b = spec.left or 12, spec.right or 12, spec.top or 12, spec.bottom or 12
@@ -44,19 +88,19 @@ local function drawNineSlice(spec, x, y, w, h, color)
   if not quads then
     local cw, ch = math.max(1, iw - l - r), math.max(1, ih - t - b)
     quads = {
-      love.graphics.newQuad(0, 0, l, t, iw, ih),
-      love.graphics.newQuad(l, 0, cw, t, iw, ih),
-      love.graphics.newQuad(iw - r, 0, r, t, iw, ih),
-      love.graphics.newQuad(0, t, l, ch, iw, ih),
-      love.graphics.newQuad(l, t, cw, ch, iw, ih),
-      love.graphics.newQuad(iw - r, t, r, ch, iw, ih),
-      love.graphics.newQuad(0, ih - b, l, b, iw, ih),
-      love.graphics.newQuad(l, ih - b, cw, b, iw, ih),
-      love.graphics.newQuad(iw - r, ih - b, r, b, iw, ih),
+      evol.graphics.newQuad(0, 0, l, t, iw, ih),
+      evol.graphics.newQuad(l, 0, cw, t, iw, ih),
+      evol.graphics.newQuad(iw - r, 0, r, t, iw, ih),
+      evol.graphics.newQuad(0, t, l, ch, iw, ih),
+      evol.graphics.newQuad(l, t, cw, ch, iw, ih),
+      evol.graphics.newQuad(iw - r, t, r, ch, iw, ih),
+      evol.graphics.newQuad(0, ih - b, l, b, iw, ih),
+      evol.graphics.newQuad(l, ih - b, cw, b, iw, ih),
+      evol.graphics.newQuad(iw - r, ih - b, r, b, iw, ih),
     }
     nineSliceCache[key] = quads
   end
-  local g = love.graphics
+  local g = evol.graphics
   local cw, ch = math.max(1, iw - l - r), math.max(1, ih - t - b)
   local midW = math.max(0, w - l - r)
   local midH = math.max(0, h - t - b)
@@ -97,6 +141,7 @@ function UI.Element(spec)
     -- Propiedades de barra multicapa
     frameImage = spec.frameImage,
     fillImage = spec.fillImage,
+    fillUnderFrame = spec.fillUnderFrame == true,
     overlayImage = spec.overlayImage,
     overlayRect = spec.overlayRect,
     fillRect = spec.fillRect or { x = 0.05, y = 0.15, w = 0.90, h = 0.70 },
@@ -151,8 +196,8 @@ function UI.Document(opts)
   return setmetatable({
     stylesheet = opts.stylesheet or {},
     root = root or UI.Element({ type = "box", style = { width = "100%", height = "100%" } }),
-    width = opts.width or love.graphics.getWidth(),
-    height = opts.height or love.graphics.getHeight(),
+    width = opts.width or evol.graphics.getWidth(),
+    height = opts.height or evol.graphics.getHeight(),
   }, Document)
 end
 
@@ -276,12 +321,12 @@ function Document:layout(w, h)
 end
 
 function Document:update(dt, mx, my, mouseDown)
-  if mx == nil and love.mouse then
-    mx, my = love.mouse.getPosition()
-    mouseDown = love.mouse.isDown(1)
+  if mx == nil and evol.mouse then
+    mx, my = evol.mouse.getPosition()
+    mouseDown = evol.mouse.isDown(1)
   end
   updateNode(self.root, dt, mx, my, mouseDown)
-  self:layout(love.graphics.getWidth(), love.graphics.getHeight())
+  self:layout(evol.graphics.getWidth(), evol.graphics.getHeight())
 end
 
 local function clickNode(node, x, y, button)
@@ -303,7 +348,7 @@ end
 
 local function drawNode(node)
   if not node.visible then return end
-  local g = love.graphics
+  local g = evol.graphics
   local st = node._st or {}
   local r = node.rect
   local alpha = st.opacity or 1
@@ -323,25 +368,38 @@ local function drawNode(node)
     g.draw(node.image, r.x, r.y, 0, r.w / node.image:getWidth(), r.h / node.image:getHeight())
   end
 
-  -- Widget: LayeredBar (marco + damage trail + relleno recortado + overlay)
+  -- Widget: LayeredBar (soporta relleno debajo o encima del marco + damage trail + overlay)
   if node.type == "bar" then
-    if node.frameImage then
-      g.setColor(1, 1, 1, alpha)
-      g.draw(node.frameImage, r.x, r.y, 0, r.w / node.frameImage:getWidth(), r.h / node.frameImage:getHeight())
-    end
     local fr = node.fillRect
     local fx, fy, fw, fh = r.x + r.w * fr.x, r.y + r.h * fr.y, r.w * fr.w, r.h * fr.h
-    if node.trailValue > node.value + 0.005 then
-      g.setColor(1.0, 0.94, 0.72, 0.75 * alpha)
-      g.rectangle("fill", fx, fy + fh * 0.15, fw * node.trailValue, fh * 0.70, 3, 3)
+    local function drawFill()
+      if node.trailValue > node.value + 0.005 then
+        g.setColor(1.0, 0.94, 0.72, 0.75 * alpha)
+        g.rectangle("fill", fx, fy + fh * 0.15, fw * node.trailValue, fh * 0.70, 3, 3)
+      end
+      if node.fillImage and node.value > 0.001 then
+        local clipW = math.max(1, math.floor(fw * node.value))
+        g.push("all")
+        g.intersectScissor(fx, fy, clipW, fh)
+        g.setColor(1, 1, 1, alpha)
+        g.draw(node.fillImage, fx, fy, 0, fw / node.fillImage:getWidth(), fh / node.fillImage:getHeight())
+        g.pop()
+      end
     end
-    if node.fillImage and node.value > 0.001 then
-      local clipW = math.max(1, math.floor(fw * node.value))
-      g.push("all")
-      g.intersectScissor(fx, fy, clipW, fh)
-      g.setColor(1, 1, 1, alpha)
-      g.draw(node.fillImage, fx, fy, 0, fw / node.fillImage:getWidth(), fh / node.fillImage:getHeight())
-      g.pop()
+    local function drawFrame()
+      if node.frameImage then
+        g.setColor(1, 1, 1, alpha)
+        g.draw(node.frameImage, r.x, r.y, 0, r.w / node.frameImage:getWidth(), r.h / node.frameImage:getHeight())
+      end
+    end
+    if node.fillUnderFrame then
+      g.setColor(0.08, 0.07, 0.06, 0.90 * alpha)
+      g.rectangle("fill", fx, fy, fw, fh, 4, 4)
+      drawFill()
+      drawFrame()
+    else
+      drawFrame()
+      drawFill()
     end
     if node.overlayImage and node.overlayRect then
       local ov = node.overlayRect
@@ -400,10 +458,19 @@ local function drawNode(node)
     g.setFont(font)
     local tc = st.color or { 0.96, 0.94, 0.88, 1 }
     local pt, pr, pb, pl = parsePadding(st.textPadding or st.padding)
-    local tx, ty = r.x + pl, r.y + pt
-    local tw = math.max(10, r.w - pl - pr)
-    if st.textAlignV == "center" then
-      ty = r.y + (r.h - font:getHeight()) * 0.5
+    local tx, ty, tw
+    if node.type == "bar" and node.fillRect and not st.textPadding then
+      local fr = node.fillRect
+      tx = r.x + r.w * fr.x
+      tw = math.max(10, r.w * fr.w)
+      ty = r.y + r.h * fr.y + (r.h * fr.h - font:getHeight()) * 0.5
+    else
+      tx = r.x + pl
+      ty = r.y + pt
+      tw = math.max(10, r.w - pl - pr)
+      if st.textAlignV == "center" then
+        ty = r.y + pt + (r.h - pt - pb - font:getHeight()) * 0.5
+      end
     end
     g.setColor(0, 0, 0, 0.72 * alpha)
     g.printf(tostring(node.text), tx + 1, ty + 1, tw, st.textAlign or "left")

@@ -37,7 +37,7 @@ El cliente inicia el proceso cuando necesita conectarse. Usa rutas absolutas si 
 | --- | --- |
 | `inspect_platformer` | Terreno, posiciones, dimensiones e identificadores de los objetos de Estación de salto. Los datos se leen de los CSV del nivel. |
 | `list_example_assets` | Categorías y archivos leídos de los manifiestos de sprites. |
-| `run_game_tests` | Pruebas de Estación de salto con `suite: "platformer"`, de Ruinas del Dosel con `suite: "canopy"` o suite completa con `suite: "all"`. |
+| `run_game_tests` | Pruebas de Estación de salto (`"platformer"`), Ruinas del Dosel (`"canopy"`), Demo Ruinas RPG (`"ruins"`), auditoría (`"engine"`) o suite completa (`"all"`). |
 | `list_platformer_presets` | Plantillas que consume el motor, dimensiones por defecto, punto de anclaje, recompensa y ejemplos del nivel de referencia. |
 | `validate_platformer_map` | Recibe `level_csv`, abre el candidato en LÖVE y verifica que se pueda dibujar. Devuelve los errores de carga sobre una copia temporal. |
 | `capture_platformer` | PNG incrustado de la escena al inicio, a 960×540. El archivo temporal se elimina tras leerlo. |
@@ -51,7 +51,11 @@ El cliente inicia el proceso cuando necesita conectarse. Usa rutas absolutas si 
 | `review_scene_lighting` / `review_radiance_lighting` | Capturas de la escena cenital con y sin luz indirecta (`indirect`) y del laboratorio de radiancia con `bounce` (0–0,9). |
 | `review_topdown_weather` / `review_environment` | Capturas de una combinación de efectos cenitales o de un perfil ambiental (`side` o `topdown`) con hora. |
 | `audit_sprite_collider` | Audita un sprite irregular (34, 79, 83 o 91), sus sondas y tolerancias y recomienda la malla más ligera. |
-| `list_engine_integrations` / `validate_engine_integration` | Descubre módulos, vistas, parámetros y herramientas; ejecuta los filtros de pruebas del módulo elegido y devuelve el recuento y el registro. |
+| `audit_scene_layout` | Ejecuta `--audit-scene=ruins` y devuelve un JSON estructurado (`ok`, `ui_checked`, `props_checked`, `issue_count`, `issues`) verificando deformación UI, barras/slots y solapamientos de props sólidos. |
+| `capture_ruins` | Captura PNG (1280×720) de la demo técnica RPG cenital (`--ruins`) con PBR, terreno de 6 capas, atmósfera volumétrica y EVOL UI Toolkit. |
+| `compile_csharp_scripts` | Transpila scripts C# estilo Unity (`scripts_cs/` → `scripts_gen/`) mediante `tools/cs2lua/cs2lua.py` y devuelve el listado compilado o errores con línea y columna. |
+| `list_unity_api` | Devuelve todas las firmas y módulos disponibles en la API estilo Unity de EVOL (`evol.*`, `Mathf`, `Vector2`, `MonoBehaviour`, `Coroutines`, `HotReload`, `Physics2D`, `Input`). |
+| `list_engine_integrations` / `validate_engine_integration` | Descubre las **22 integraciones** del motor (`view_profiles`, `environment`, `vfx`, `weather`, `reactive_mist`, `topdown_weather`, `lighting`, `colliders`, `animation`, `scene_editor`, `pbr_lighting`, `terrain_blend`, `vfx_effek`, `ui_toolkit`, `scene_audit`, `ruins_demo`, `atmosphere`, `water`, `trigger_zone`, `evol_facade`, `unity_api`, `cs2lua`) y ejecuta sus filtros de aceptación en LÖVE. |
 
 Los recursos `lumen://docs/physics` y `lumen://docs/roadmap` exponen documentación y contexto para el asistente.
 

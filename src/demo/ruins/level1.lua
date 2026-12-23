@@ -9,31 +9,39 @@
 --   6. Claustro Arcano (Este)       -> Sombras místicas, braseros azules, Magos Oscuros -> Cristal Este
 local TopDown = require("src.engine.topdown")
 local TerrainBlend = require("src.engine.terrain_blend")
+local TerrainLibrary = require("src.engine.terrain_library")
 local Assets = require("src.demo.ruins.assets")
 
 local Level1 = {
   W = 3072,
-  H = 2048,
+  H = 2944,
+  MAIN_H = 2048,
   TILE = 128,
   CENTER_X = 1536,
   CENTER_Y = 1088,
   START_X = 1536,
   START_Y = 1760,
+  BOSS_X = 1536,
+  BOSS_Y = 2528,
+  BOSS_SPAWN_Y = 2700,
+  BOSS_RETURN_Y = 2776,
 }
 
 Level1.ZONES = {
-  { id = "camp", name = "ATRIO DEL CAMPAMENTO", subtitle = "Zona Segura · Fogatas Curativas", weather = nil,
+  { id = "camp", name = "ALDEA DEL ALBA", subtitle = "Refugio de Lumen · Mientras quede una llama", weather = nil,
     x1 = 960, y1 = 1472, x2 = 2112, y2 = 2048 },
-  { id = "sanctuary", name = "SANTUARIO CENTRAL", subtitle = "Altar del Gólem Rúnico", weather = nil,
+  { id = "sanctuary", name = "SANTUARIO DEL CUSTODIO", subtitle = "Sello de las Llamas Ancestrales", weather = nil,
     x1 = 960, y1 = 704, x2 = 2112, y2 = 1472 },
-  { id = "wolves", name = "SENDA DE LOS LOBOS", subtitle = "Lluvia · Territorio de Lobos Oscuros", weather = "lluvia",
+  { id = "wolves", name = "SENDA DE ACECHADORES", subtitle = "Lluvia · Sombras de la Noche", weather = "lluvia",
     x1 = 0, y1 = 0, x2 = 960, y2 = 960 },
-  { id = "spores", name = "BOSQUE DE ESPORAS", subtitle = "Niebla · Claro de Setas Mágicas", weather = "niebla",
+  { id = "spores", name = "BOSQUE DEL SILENCIO", subtitle = "Niebla del Vacío · Llama de las Raíces", weather = nil,
     x1 = 0, y1 = 960, x2 = 960, y2 = 2048 },
-  { id = "watch", name = "RUINAS DEL VIGÍA", subtitle = "Nieve · Cripta de los Sarcófagos", weather = "nieve",
+  { id = "watch", name = "MINAS DEL ECO", subtitle = "Nieve · Llama de los Recuerdos", weather = "nieve",
     x1 = 960, y1 = 0, x2 = 2112, y2 = 704 },
-  { id = "cloister", name = "CLAUSTRO ARCANO", subtitle = "Sombras · Dominio del Mago Oscuro", weather = "sombras",
+  { id = "cloister", name = "ABADÍA DE CENIZA", subtitle = "Corrupción · Llama de la Voluntad", weather = nil,
     x1 = 2112, y1 = 0, x2 = 3072, y2 = 2048 },
+  { id = "boss_arena", name = "CÁMARA DEL GUARDIÁN", subtitle = "Sello de Valtherion · Sala del Jefe", weather = nil,
+    x1 = 960, y1 = 2112, x2 = 2112, y2 = 2944 },
 }
 
 function Level1.zoneAt(x, y)
@@ -64,72 +72,114 @@ local function addProp(scene, mat, x, y, opts)
   }, x, y, opts.pivot or 0, opts.rise or 0))
 end
 
-local function buildFloor(scene)
-  local cols = Level1.W / Level1.TILE
-  local rows = Level1.H / Level1.TILE
-  local grassMats = {}
-  local templeStone = {
-    { mat = Assets.dungeonTile(0, 1), data = Assets.dungeonTileData(0, 1), key = "dt01" },
-    { mat = Assets.dungeonTile(0, 2), data = Assets.dungeonTileData(0, 2), key = "dt02" },
-    { mat = Assets.dungeonTile(0, 3), data = Assets.dungeonTileData(0, 3), key = "dt03" },
-    { mat = Assets.dungeonTile(0, 4), data = Assets.dungeonTileData(0, 4), key = "dt04" },
-  }
-  local templeOrnate = {
-    { mat = Assets.dungeonTile(0, 0), data = Assets.dungeonTileData(0, 0), key = "dt00" },
-    { mat = Assets.dungeonTile(0, 5), data = Assets.dungeonTileData(0, 5), key = "dt05" },
-    { mat = Assets.dungeonTile(0, 6), data = Assets.dungeonTileData(0, 6), key = "dt06" },
-    { mat = Assets.dungeonTile(0, 7), data = Assets.dungeonTileData(0, 7), key = "dt07" },
-  }
+-- Construye el terreno PBR 3072x2944 de 6 Capas limpias y coherentes usando TerrainLibrary (44 materiales disponibles en F8).
+-- Cada capa usa una textura base limpia para máxima legibilidad de combate, fusionada con doble suavizado Gaussiano.
+local function buildTerrainSplat()
+  local mStone = TerrainLibrary.load("temple_stone", 2.0)
+  local mGrass = TerrainLibrary.load("forest_grass", 1.8)
+  local mPath = TerrainLibrary.load("gravel_dirt", 1.9)
+  local mRoots = TerrainLibrary.load("forest_roots", 1.8)
+  local mSanctuary = TerrainLibrary.load("gold_sanctuary", 2.1)
+  local mSnow = TerrainLibrary.load("snow_drifts", 1.6)
 
-  local biomeGrid = {}
-  for row = 0, rows - 1 do
-    biomeGrid[row] = {}
-    for col = 0, cols - 1 do
-      local x = col * Level1.TILE + 64
-      local y = row * Level1.TILE + 64
-      biomeGrid[row][col] = (x < 960 and y > 128 and y < Level1.H - 128) and "grass" or "stone"
-    end
-  end
+  local splat = TerrainBlend.newSplatRenderer({
+    textures = { mStone.texture, mGrass.texture, mPath.texture, mRoots.texture, mSanctuary.texture, mSnow.texture },
+    normals = { mStone.normal, mGrass.normal, mPath.normal, mRoots.normal, mSanctuary.normal, mSnow.normal },
+    layerNames = { "Piedra Templo", "Césped Bosque", "Sendero Grava", "Raíces/Tierra", "Santuario Oro", "Nieve" },
+    worldWidth = Level1.W,
+    worldHeight = Level1.H,
+    splatWidth = 240,
+    splatHeight = 230,
+    tileScale = { Level1.W / 192, Level1.H / 192 },
+    depth = 0.28,
+    macroStrength = 0.10,
+  })
 
-  local blender = TerrainBlend.newTileBlender({
-    stone = { data = templeStone[1].data, priority = 1 },
-    grass = { data = Assets.groundTileData(10), priority = 2 },
-  }, { feather = 0.46, noiseAmp = 0.24, heightBias = 0.38 })
+  -- 1. Bioma Oeste: Bosque de Esporas y Senda de los Lobos (Césped + claros de Tierra batida)
+  splat:paintRect(0, 0, 940, Level1.MAIN_H, 2, 0.96, 220)
+  splat:paintWorld(460, 480, 230, 4, 0.58)  -- Claro embarrado en Senda de los Lobos
+  splat:paintWorld(515, 760, 175, 4, 0.65)  -- Tierra junto a la hoguera de los Lobos
+  splat:paintWorld(420, 1420, 210, 4, 0.45) -- Suelo terroso del Bosque de Esporas
 
-  for row = 0, rows - 1 do
-    for col = 0, cols - 1 do
-      local x = col * Level1.TILE + 64
-      local y = row * Level1.TILE + 64
-      local mat, sx, sy
-      if biomeGrid[row][col] == "grass" then
-        local order = 8 + ((col * 3 + row * 5) % 8)
-        if not grassMats[order] then grassMats[order] = Assets.floorMaterial(order) end
-        mat, sx, sy = grassMats[order], 128 / 140, 128 / 140
-      else
-        local dx, dy = x - Level1.CENTER_X, y - Level1.CENTER_Y
-        local isHubBorder = math.abs(dx) < 340 and math.abs(dy) < 270 and ((col + row) % 3 == 0)
-        local set = isHubBorder and templeOrnate or templeStone
-        local entry = set[((col * 5 + row * 3) % #set) + 1]
-        mat = blender:getMaterial(biomeGrid, row, col, entry.key, entry.mat, entry.data)
-        sx, sy = 128 / mat.width, 128 / mat.height
-      end
-      scene:add({
-        material = mat, x = x, y = y,
-        layer = 0, depthPlane = TopDown.PLANE.ground,
-        scale = 1, scaleX = sx, scaleY = sy,
-        boundRadius = 96, collisionRadius = 1,
-      })
-    end
-  end
+  -- 2. Bordes naturales exteriores con degradado amplio de Césped y Musgo
+  splat:paintRect(0, Level1.MAIN_H - 135, Level1.W, Level1.MAIN_H + 60, 2, 0.88, 210)
+  splat:paintRect(0, 0, Level1.W, 110, 2, 0.76, 180)
+  splat:paintRect(Level1.W - 150, 0, Level1.W, Level1.MAIN_H, 2, 0.78, 190)
+
+  -- 3. Santuario Central, Ruinas del Vigía (Norte - escarcha), Claustro Arcano y Sala del Jefe
+  splat:paintWorld(Level1.CENTER_X, Level1.CENTER_Y, 410, 6, 0.82)
+  splat:paintRect(1020, 120, 2060, 620, 6, 0.68, 200) -- Escarcha arcana en Ruinas del Vigía
+  splat:paintRect(2160, 680, 2860, 1480, 5, 0.72, 190)
+  splat:paintWorld(2520, 1088, 290, 6, 0.65)
+  -- Suelo rúnico y agrietado de la Cámara del Gólem Rúnico (Sala del Jefe)
+  splat:paintRect(1020, 2180, 2052, 2876, 6, 0.88, 140)
+  splat:paintWorld(Level1.BOSS_X, Level1.BOSS_Y, 240, 5, 0.62)
+  splat:paintSpline({ { Level1.BOSS_X, 2810 }, { Level1.BOSS_X, Level1.BOSS_Y } }, 150, 3, 0.68)
+
+  -- 4. Caminos suaves con Splines Catmull-Rom + bordes orgánicos de Tierra y Musgo
+  -- Calzada principal del Atrio al Santuario: Adoquín central sobre lecho de Tierra y bordes de Musgo
+  splat:paintSpline({
+    { Level1.START_X, 1980 },
+    { Level1.START_X - 18, 1780 },
+    { Level1.START_X + 12, 1610 },
+    { Level1.START_X, 1472 },
+    { Level1.CENTER_X, 1240 },
+  }, 215, 4, 0.56, { edgeChannel = 2, edgeWidth = 195, edgeStrength = 0.34 })
+  splat:paintSpline({
+    { Level1.START_X, 1980 },
+    { Level1.START_X - 18, 1780 },
+    { Level1.START_X + 12, 1610 },
+    { Level1.START_X, 1472 },
+    { Level1.CENTER_X, 1240 },
+  }, 148, 3, 0.72)
+
+  -- Senda orgánica del Santuario Oeste -> Bosque de Esporas -> Senda de los Lobos
+  splat:paintSpline({
+    { 1180, Level1.CENTER_Y },
+    { 950, Level1.CENTER_Y },
+    { 640, 1320 },
+    { 480, 1120 },
+    { 515, 954 },
+    { 515, 680 },
+    { 460, 340 },
+  }, 160, 4, 0.76)
+
+  -- Caminos del Santuario hacia Norte (Vigía) y Este (Claustro)
+  splat:paintSpline({
+    { Level1.CENTER_X, 820 },
+    { Level1.CENTER_X, 698 },
+    { Level1.CENTER_X, 420 },
+    { Level1.CENTER_X, 240 },
+  }, 160, 3, 0.70, { edgeChannel = 4, edgeWidth = 145, edgeStrength = 0.34 })
+
+  splat:paintSpline({
+    { 1860, Level1.CENTER_Y },
+    { 2112, Level1.CENTER_Y },
+    { 2440, Level1.CENTER_Y },
+    { 2640, Level1.CENTER_Y },
+  }, 155, 3, 0.68, { edgeChannel = 5, edgeWidth = 140, edgeStrength = 0.35 })
+
+  -- 5. Detalles sutiles y limpios en el Atrio del Campamento (alta legibilidad):
+  -- Tierra cálida suave solo bajo las hogueras y suministros
+  splat:paintWorld(Level1.START_X - 185, Level1.START_Y + 32, 130, 4, 0.48)
+  splat:paintWorld(Level1.START_X + 185, Level1.START_Y + 32, 130, 4, 0.48)
+  -- Musgo suave en las esquinas exteriores del Atrio
+  splat:paintWorld(1140, 1890, 185, 2, 0.60)
+  splat:paintWorld(1920, 1885, 190, 2, 0.60)
+
+  -- Suavizado Gaussiano separable sobre el Dual-Splatmap para transiciones sedosas entre las 6 capas
+  splat:gaussianBlur(2)
+
+  return splat
 end
 
--- Muro horizontal 100% continuo usando el ancho exacto de wall_h.png (226 * 0.50 = 113px)
--- con 5px de solapamiento (paso = 108px) para que no exista ningún hueco entre bloques.
+-- Muro horizontal 100% continuo (wall_h.png recortado a bordes opacos exactos)
+-- con 6px de solapamiento para que no exista ningún espacio entre bloques ni con las puertas.
 local function addDungeonWallH(scene, x1, x2, y)
   local wH = Assets.dungeonWall("wall_h")
   local scale = 0.50
   local tileW = wH.width * scale
-  local step = tileW - 5
+  local step = tileW - 6
   local leftX, rightX = math.min(x1, x2), math.max(x1, x2)
   local x = leftX + tileW * 0.5
   while x - tileW * 0.5 < rightX do
@@ -140,12 +190,12 @@ local function addDungeonWallH(scene, x1, x2, y)
   end
 end
 
--- Muro vertical 100% continuo usando la altura exacta de wall_v.png (221 * 0.50 = 110.5px)
+-- Muro vertical 100% continuo (wall_v.png recortado a bordes opacos exactos)
 local function addDungeonWallV(scene, x, y1, y2)
   local wV = Assets.dungeonWall("wall_v")
   local scale = 0.50
   local tileH = wV.height * scale
-  local step = tileH - 12
+  local step = tileH - 10
   local topY, botY = math.min(y1, y2), math.max(y1, y2)
   local y = topY + tileH * 0.5
   while y - tileH * 0.5 < botY do
@@ -157,9 +207,9 @@ local function addDungeonWallV(scene, x, y1, y2)
 end
 
 function Level1.build(scene, env)
-  buildFloor(scene)
+  local terrainSplat = buildTerrainSplat()
 
-  local fires, lights, shrines, safeCampfires, breakables, chests, interactables = {}, {}, {}, {}, {}, {}, {}
+  local fires, lights, shrines, safeCampfires, breakables, chests, interactables, windNodes = {}, {}, {}, {}, {}, {}, {}, {}
   local prop = Assets.prop
   local dprop = Assets.dungeonProp
   local dwall = Assets.dungeonWall
@@ -245,20 +295,20 @@ function Level1.build(scene, env)
     height = 0.44, specular = 0.75, specPower = 30, flicker = 0.03, fSpeed = 3.5, phase = 0,
   }
 
-  -- 2. Perímetro natural exterior (3072 x 2048)
+  -- 2. Perímetro natural exterior (3072 x 2048) con viento orgánico en árboles y arbustos
   local idx = 1
   for x = 64, Level1.W - 64, 140 do
     local matT = (idx % 3 == 0) and env.bushes[(idx % #env.bushes) + 1] or env.trees[(idx % #env.trees) + 1]
     local matB = (idx % 3 == 1) and env.bushes[(idx % #env.bushes) + 1] or env.trees[((idx + 1) % #env.trees) + 1]
-    addProp(scene, matT, x, 56 + (idx % 2) * 14, { scale = 0.72, solid = true, radius = 42, offsetY = 20, height = 74 })
-    addProp(scene, matB, x, Level1.H - 56 - (idx % 2) * 14, { scale = 0.72, solid = true, radius = 42, offsetY = 20, height = 74 })
+    windNodes[#windNodes + 1] = addProp(scene, matT, x, 56 + (idx % 2) * 14, { scale = 0.72, solid = true, radius = 42, offsetY = 20, height = 74 })
+    windNodes[#windNodes + 1] = addProp(scene, matB, x, Level1.MAIN_H - 56 - (idx % 2) * 14, { scale = 0.72, solid = true, radius = 42, offsetY = 20, height = 74 })
     idx = idx + 1
   end
-  for y = 180, Level1.H - 180, 140 do
+  for y = 180, Level1.MAIN_H - 180, 140 do
     local matL = (idx % 3 == 0) and env.bushes[(idx % #env.bushes) + 1] or env.trees[(idx % #env.trees) + 1]
     local matR = (idx % 3 == 1) and env.bushes[(idx % #env.bushes) + 1] or env.trees[((idx + 1) % #env.trees) + 1]
-    addProp(scene, matL, 60 + (idx % 2) * 14, y, { scale = 0.72, solid = true, radius = 42, offsetY = 20, height = 74 })
-    addProp(scene, matR, Level1.W - 60 - (idx % 2) * 14, y, { scale = 0.72, solid = true, radius = 42, offsetY = 20, height = 74 })
+    windNodes[#windNodes + 1] = addProp(scene, matL, 60 + (idx % 2) * 14, y, { scale = 0.72, solid = true, radius = 42, offsetY = 20, height = 74 })
+    windNodes[#windNodes + 1] = addProp(scene, matR, Level1.W - 60 - (idx % 2) * 14, y, { scale = 0.72, solid = true, radius = 42, offsetY = 20, height = 74 })
     idx = idx + 1
   end
 
@@ -286,36 +336,36 @@ function Level1.build(scene, env)
     { 2088, 1195, 2136, 1450 },
   }
 
-  -- 4. ZONA 1: ATRIO DEL CAMPAMENTO (Sur)
-  addFire("campfire", Level1.START_X - 165, Level1.START_Y + 20, 0.48, 285, 0.94, true)
-  addFire("campfire", Level1.START_X + 165, Level1.START_Y + 20, 0.48, 285, 0.94, true)
-  addProp(scene, prop("campfire_cauldron"), Level1.START_X - 255, Level1.START_Y + 80, { scale = 0.68, solid = true, radius = 22, height = 42, emission = { 1.0, 0.46, 0.16, 0.85 } })
-  addLamp("lamp_post_1", Level1.START_X - 115, Level1.START_Y - 135, 235, 0.88)
-  addLamp("lamp_post_1", Level1.START_X + 115, Level1.START_Y - 135, 235, 0.88)
-  addProp(scene, prop("signpost"), Level1.START_X + 205, Level1.START_Y - 85, { scale = 0.68, solid = true, radius = 14, height = 48 })
-  addProp(scene, prop("cart_crystals"), Level1.START_X - 290, Level1.START_Y - 60, { scale = 0.72, solid = true, radius = 18, offsetY = 4, height = 42, emission = { 0.30, 0.80, 1.0, 0.72 } })
-  addProp(scene, prop("barrels_stack"), Level1.START_X - 335, Level1.START_Y + 15, { scale = 0.68, solid = true, radius = 24, height = 40 })
-  addProp(scene, prop("barrow_empty"), Level1.START_X + 295, Level1.START_Y + 60, { scale = 0.70, solid = true, radius = 24, height = 34 })
-  addProp(scene, prop("well_stone"), Level1.START_X + 335, Level1.START_Y - 55, { scale = 0.74, solid = true, radius = 28, height = 40 })
+  -- 4. ZONA 1: ATRIO DEL CAMPAMENTO (Sur) — distribución simétrica y clara
+  addFire("campfire", Level1.START_X - 185, Level1.START_Y + 28, 0.48, 285, 0.94, true)
+  addFire("campfire", Level1.START_X + 185, Level1.START_Y + 28, 0.48, 285, 0.94, true)
+  addProp(scene, prop("campfire_cauldron"), Level1.START_X - 285, Level1.START_Y + 86, { scale = 0.66, solid = true, radius = 22, height = 42, emission = { 1.0, 0.46, 0.16, 0.85 } })
+  addLamp("lamp_post_1", Level1.START_X - 130, Level1.START_Y - 135, 240, 0.88)
+  addLamp("lamp_post_1", Level1.START_X + 130, Level1.START_Y - 135, 240, 0.88)
+  addProp(scene, prop("signpost"), Level1.START_X + 235, Level1.START_Y - 105, { scale = 0.68, solid = true, radius = 14, height = 48 })
+  addProp(scene, prop("cart_crystals"), Level1.START_X - 325, Level1.START_Y - 75, { scale = 0.70, solid = true, radius = 18, offsetY = 4, height = 42, emission = { 0.30, 0.80, 1.0, 0.72 } })
+  addProp(scene, prop("barrels_stack"), Level1.START_X - 365, Level1.START_Y + 18, { scale = 0.66, solid = true, radius = 24, height = 40 })
+  addProp(scene, prop("barrow_empty"), Level1.START_X + 390, Level1.START_Y + 58, { scale = 0.68, solid = true, radius = 24, height = 34 })
+  addProp(scene, prop("well_stone"), Level1.START_X + 350, Level1.START_Y - 68, { scale = 0.74, solid = true, radius = 28, height = 40 })
   interactables[#interactables + 1] = {
-    kind = "well", x = Level1.START_X + 335, y = Level1.START_Y - 55, radius = 85, used = false,
+    kind = "well", x = Level1.START_X + 350, y = Level1.START_Y - 68, radius = 85, used = false,
     prompt = "[F] Beber agua rúnica (+Velocidad y Luz)",
   }
   interactables[#interactables + 1] = {
-    kind = "lore", x = Level1.START_X + 205, y = Level1.START_Y - 85, radius = 82,
-    prompt = "[F] Leer señal de caminos",
-    title = "MAPA DEL SANTUARIO",
-    text = "Oeste: Bosque de Esporas (Niebla) -> Norte: Senda de los Lobos (Lluvia) · Norte Centro: Ruinas del Vigía (Nieve) · Este: Claustro Arcano (Sombras).",
+    kind = "lore", x = Level1.START_X + 235, y = Level1.START_Y - 105, radius = 82,
+    prompt = "[F] Leer crónica de Asteria",
+    title = "THE LAST LANTERN · EL PRIMER CUSTODIO",
+    text = "Eres Lumen, aprendiz de farolero. Enciende las 3 Llamas Ancestrales (Bosque del Silencio, Minas del Eco y Abadía de Ceniza) para despertar el Portal.",
   }
   interactables[#interactables + 1] = {
-    kind = "rest", x = Level1.START_X - 255, y = Level1.START_Y + 80, radius = 92,
+    kind = "rest", x = Level1.START_X - 285, y = Level1.START_Y + 86, radius = 92,
     prompt = "[F] Descansar en la fogata (Cura 100%)",
   }
-  addBreakableCrate(1305, 1720, 1)
-  addBreakablePot(1355, 1795)
-  addBreakableCrate(1765, 1720, 3)
-  addBreakablePot(1715, 1795)
-  addChest(1835, 1835, false)
+  addBreakableCrate(1250, 1690, 1)
+  addBreakablePot(1205, 1850)
+  addBreakableCrate(1815, 1690, 3)
+  addBreakablePot(1825, 1815)
+  addChest(1885, 1895, false)
 
   -- Entradas monumentales
   addProp(scene, dwall("grand_gate_banner"), Level1.CENTER_X, 1466, { scale = 0.64, layer = 5, solid = false, shadow = false, emission = { 1.0, 0.56, 0.20, 0.45 } })
@@ -363,7 +413,7 @@ function Level1.build(scene, env)
 
   -- 6. ZONA 3: BOSQUE DE ESPORAS (Oeste-Sur -> Niebla)
   for i, p in ipairs({ {230, 1180}, {240, 1520}, {380, 1750}, {720, 1680}, {750, 1280} }) do
-    addProp(scene, (i % 2 == 0) and env.bushes[i] or env.trees[(i % #env.trees) + 1], p[1], p[2], { scale = 0.68, solid = true, radius = 32, offsetY = 16, height = 64 })
+    windNodes[#windNodes + 1] = addProp(scene, (i % 2 == 0) and env.bushes[i] or env.trees[(i % #env.trees) + 1], p[1], p[2], { scale = 0.68, solid = true, radius = 32, offsetY = 16, height = 64 })
   end
   addProp(scene, prop("mushroom_cyan"), 560, 1240, { scale = 0.74, solid = true, radius = 16, height = 38, emission = { 0.22, 0.92, 0.86, 0.75 } })
   addProp(scene, prop("mushroom_purple"), 560, 1520, { scale = 0.74, solid = true, radius = 16, height = 38, emission = { 0.72, 0.32, 1.0, 0.75 } })
@@ -376,7 +426,7 @@ function Level1.build(scene, env)
 
   -- 7. ZONA 4: SENDA DE LOS LOBOS (Noroeste -> Lluvia, territorio de Lobos Oscuros)
   for i, p in ipairs({ {220, 260}, {460, 210}, {760, 250}, {210, 620}, {790, 640} }) do
-    addProp(scene, env.trees[(i % #env.trees) + 1], p[1], p[2], { scale = 0.70, solid = true, radius = 32, offsetY = 16, height = 68 })
+    windNodes[#windNodes + 1] = addProp(scene, env.trees[(i % #env.trees) + 1], p[1], p[2], { scale = 0.70, solid = true, radius = 32, offsetY = 16, height = 68 })
   end
   addProp(scene, prop("log_moss"), 380, 480, { scale = 0.80, solid = true, radius = 24, height = 28 })
   addProp(scene, prop("log_moss"), 660, 440, { scale = 0.80, solid = true, radius = 24, height = 28 })
@@ -418,12 +468,48 @@ function Level1.build(scene, env)
   addProp(scene, prop("barrels_broken"), 2640, 1215, { scale = 0.68, solid = true, radius = 20, height = 36 })
   addChest(2740, 1340, false)
 
-  -- 10. 3 CRISTALES RÚNICOS (objetivos repartidos en las zonas exteriores)
+  -- 10. 3 LLAMAS ANCESTRALES DEL SELLO (objetivos principales de The Last Lantern)
   local shrineSpecs = {
-    { x = 385, y = 1380, name = "Cristal del Bosque (Oeste)", color = { 0.30, 0.88, 1.0 } },
-    { x = Level1.CENTER_X, y = 265, name = "Cristal del Vigía (Norte)", color = { 0.30, 0.88, 1.0 } },
-    { x = 2640, y = 1088, name = "Cristal del Claustro (Este)", color = { 0.64, 0.42, 1.0 } },
+    { x = 385, y = 1380, name = "Llama de las Raíces (Oeste)", color = { 0.34, 0.94, 0.72 } },
+    { x = Level1.CENTER_X, y = 265, name = "Llama de los Recuerdos (Norte)", color = { 0.36, 0.88, 1.0 } },
+    { x = 2640, y = 1088, name = "Llama de la Voluntad (Este)", color = { 0.98, 0.78, 0.34 } },
   }
+  -- Ecos de Recuerdo de Asteria (narrativa ambiental legible con [F])
+  interactables[#interactables + 1] = {
+    kind = "lore", x = 360, y = 1540, radius = 92,
+    prompt = "[F] Escuchar Recuerdo de Asteria",
+    title = "RECUERDO I · LA NIEBLA DEL VACÍO",
+    text = "La niebla primero borra recuerdos, después emociones y al final la identidad. La luz ancestral de tu linterna separa la corrupción de las almas recuperables.",
+  }
+  interactables[#interactables + 1] = {
+    kind = "lore", x = 1175, y = 495, radius = 92,
+    prompt = "[F] Escuchar Recuerdo de Valtherion",
+    title = "RECUERDO II · EL REY VALTHERION",
+    text = "Temiendo a la muerte, Valtherion halló el Vacío bajo su castillo y extrajo la voluntad de Asteria. Siete llamas ancestrales lo sellaron... pero el sello cede.",
+  }
+  interactables[#interactables + 1] = {
+    kind = "lore", x = 2490, y = 740, radius = 96,
+    prompt = "[F] Escuchar Recuerdo del Custodio",
+    title = "RECUERDO III · EL SELLO INCOMPLETO",
+    text = "Matar a Valtherion sin restaurar el sello liberaría al Vacío. Solo las llamas reunidas permiten separar al rey de la sombra eterna.",
+  }
+  -- Atajo desbloqueable de 1 sentido (Soulsborne loop: Senda de Acechadores -> Santuario)
+  interactables[#interactables + 1] = {
+    kind = "shortcut", x = 835, y = 460, radius = 92,
+    prompt = "[F] Activar Runa de Atajo -> Santuario",
+    destX = Level1.CENTER_X - 240, destY = Level1.CENTER_Y,
+  }
+  -- Puzles ambientales de Linterna (Kishōtenketsu): 3 braseros apagados encendibles con Orbe (1) o Rayo (3)
+  local puzzleBraziers = {}
+  for i, pos in ipairs({ { 640, 1210 }, { 1340, 560 }, { 2290, 1260 } }) do
+    local ent = addProp(scene, dprop("brazier_blue_1"), pos[1], pos[2], {
+      scale = 0.42, solid = true, radius = 20, offsetY = 4, height = 44,
+      emission = { 0.12, 0.14, 0.22, 0.15 },
+    })
+    puzzleBraziers[#puzzleBraziers + 1] = {
+      id = i, x = pos[1], y = pos[2], entity = ent, lit = false,
+    }
+  end
   for i, sp in ipairs(shrineSpecs) do
     local mat = (i == 3) and env.crystalPurple or env.crystalCyan
     local ent = addProp(scene, mat, sp.x, sp.y, {
@@ -439,11 +525,46 @@ function Level1.build(scene, env)
     shrines[#shrines + 1] = { x = sp.x, y = sp.y, name = sp.name, entity = ent, light = light, color = sp.color, active = false, pulse = 0 }
   end
 
-  -- 11. Enemigos temáticos bien espaciados por zona (9 en total sobre un mapa 3072 x 2048)
+  -- 10b. ZONA 7: SALA DEL JEFE — CÁMARA DEL GÓLEM RÚNICO (solo accesible por el Portal del Santuario)
+  addDungeonWallH(scene, 1040, 2032, 2200)
+  addDungeonWallH(scene, 1040, 2032, 2856)
+  addDungeonWallV(scene, 1040, 2200, 2856)
+  addDungeonWallV(scene, 2032, 2200, 2856)
+  occluders[#occluders + 1] = { 1040, 2176, 2032, 2224 }
+  occluders[#occluders + 1] = { 1040, 2832, 2032, 2880 }
+  occluders[#occluders + 1] = { 1016, 2200, 1064, 2856 }
+  occluders[#occluders + 1] = { 2008, 2200, 2056, 2856 }
+
+  addProp(scene, dwall("grand_runic_circle"), Level1.BOSS_X, Level1.BOSS_Y, {
+    scale = 1.05, layer = 1, plane = TopDown.PLANE.ground, solid = false, shadow = false,
+    emission = { 0.24, 0.86, 1.0, 0.72 },
+  })
+  addBlueBrazier(1220, 2340)
+  addBlueBrazier(1852, 2340)
+  addBlueBrazier(1220, 2710)
+  addBlueBrazier(1852, 2710)
+  addProp(scene, prop("statue_gargoyle"), 1360, 2290, { scale = 0.82, solid = true, radius = 22, height = 66 })
+  addProp(scene, prop("statue_gargoyle_alt"), 1712, 2290, { scale = 0.82, solid = true, radius = 22, height = 66 })
+  local retPortalEnt = addProp(scene, dwall("portal_runic"), Level1.BOSS_X, Level1.BOSS_RETURN_Y, {
+    scale = 0.48, layer = 3, solid = true, radius = 28, offsetY = 8, height = 76,
+    emission = { 0.22, 0.85, 1.0, 0.20 },
+  })
+  local retPortalLight = {
+    name = "Portal de Retorno", kind = "crystal", x = Level1.BOSS_X, y = Level1.BOSS_RETURN_Y,
+    radius = 200, color = { 0.24, 0.88, 1.0 }, intensity = 0.50,
+    height = 0.48, specular = 0.78, specPower = 30, flicker = 0.05, fSpeed = 5, phase = 1.2,
+  }
+  lights[#lights + 1] = retPortalLight
+  local returnPortal = {
+    x = Level1.BOSS_X, y = Level1.BOSS_RETURN_Y,
+    entity = retPortalEnt, light = retPortalLight, active = false,
+  }
+
+  -- 11. Enemigos temáticos bien espaciados por zona (el Jefe espera en su propia Cámara)
   local enemySpawns = {
     -- Atrio Sur (tutorial)
     { kind = "slime", x = 1536, y = 1560, patrol = { {1450, 1560}, {1620, 1560} } },
-    -- Bosque de Esporas (Oeste - Niebla)
+    -- Bosque de Esporas (Oeste - Niebla Densa)
     { kind = "fungic", x = 580, y = 1380, patrol = { {520, 1300}, {650, 1460} } },
     { kind = "slime", x = 420, y = 1230, patrol = { {380, 1210}, {480, 1260} } },
     -- Senda de los Lobos (Noroeste - Lluvia): ¡manada de Lobos Oscuros!
@@ -452,17 +573,19 @@ function Level1.build(scene, env)
     -- Ruinas del Vigía (Norte - Nieve)
     { kind = "centinel", x = 1536, y = 445, patrol = { {1380, 445}, {1690, 445} } },
     { kind = "wildfire", x = 1536, y = 320, patrol = { {1400, 320}, {1670, 320} } },
-    -- Claustro Arcano (Este - Sombras)
+    -- Claustro Arcano (Este - Sombras Densas)
     { kind = "dark wizard", x = 2475, y = 1088, patrol = { {2450, 980}, {2510, 1200} } },
-    -- Jefe: Gólem Rúnico en el Santuario Central
-    { kind = "golem", boss = true, x = Level1.CENTER_X, y = Level1.CENTER_Y - 45,
-      patrol = { {Level1.CENTER_X - 85, Level1.CENTER_Y - 45}, {Level1.CENTER_X + 85, Level1.CENTER_Y - 45} } },
+    -- Jefe: Gólem Rúnico dentro de su propia Sala del Jefe (accesible por el Portal)
+    { kind = "golem", boss = true, x = Level1.BOSS_X, y = Level1.BOSS_Y - 70,
+      patrol = { {Level1.BOSS_X - 110, Level1.BOSS_Y - 70}, {Level1.BOSS_X + 110, Level1.BOSS_Y - 70} } },
   }
 
   return {
     fires = fires, lights = lights, shrines = shrines, safeCampfires = safeCampfires,
     breakables = breakables, chests = chests, interactables = interactables,
-    portal = portal, occluders = occluders, enemySpawns = enemySpawns,
+    puzzleBraziers = puzzleBraziers,
+    portal = portal, returnPortal = returnPortal, occluders = occluders, enemySpawns = enemySpawns,
+    terrainSplat = terrainSplat, windNodes = windNodes,
   }
 end
 

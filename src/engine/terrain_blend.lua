@@ -2,6 +2,7 @@
 -- Incluye las dos técnicas complementarias:
 --   1) Height-Based Blending pre-horneado por vecinos (CPU ImageData -> Material cacheado, 0 coste por frame).
 --   2) Terrain Splatting en GPU en tiempo real (shaders/terrain_splat.glsl con splatmap RGBA pintable).
+local evol = require("src.engine.evol")
 local Materials = require("src.engine.materials")
 local PbrMaps = require("src.engine.pbr_maps")
 
@@ -49,7 +50,7 @@ function TerrainBlend.blendImageData(baseData, neighborData, mask, opts)
   local feather = opts.feather or 0.44
   local noiseAmp = opts.noiseAmp or 0.24
   local heightBias = opts.heightBias or 0.34
-  local out = love.image.newImageData(w, h)
+  local out = evol.image.newImageData(w, h)
 
   local hasN, hasS, hasW, hasE = mask.n, mask.s, mask.w, mask.e
   local hasNW, hasNE, hasSW, hasSE = mask.nw, mask.ne, mask.sw, mask.se
@@ -141,7 +142,7 @@ function TerrainBlend.newTileBlender(biomeSources, opts)
     if cache[key] then return cache[key] end
 
     local blendedData = TerrainBlend.blendImageData(baseData or mySrc.data, self.sources[overlayBiome].data, mask, self.opts)
-    local img = love.graphics.newImage(blendedData)
+    local img = evol.graphics.newImage(blendedData)
     img:setFilter("linear", "linear")
     local norm = PbrMaps.normalFromImageData(blendedData, self.opts.normalStrength or 2.2)
     blendedData:release()
@@ -153,76 +154,402 @@ function TerrainBlend.newTileBlender(biomeSources, opts)
   return blender
 end
 
---- OPCIÓN 2: Renderizador de Terrain Splatting en GPU en tiempo real (shaders/terrain_splat.glsl).
--- Permite pintar pesos RGBA dinámicamente y mezclar 4 texturas repetibles con height-blending en 1 draw call.
+--- Empaqueta 4 ImageData distintos en un Mega-Tile 2x2 repetible (con su Normal Map Sobel)
+-- para que cada capa del splatmap contenga 4 variantes reales y nunca parezca un sello repetitivo.
+function TerrainBlend.buildMegaTile(dataList, opts)
+  assert(dataList and #dataList >= 4, "buildMegaTile requiere 4 ImageData")
+  opts = opts or {}
+  local cell = opts.cellSize or 128
+  local out = evol.image.newImageData(cell * 2, cell * 2)
+  local coords = { { 0, 0 }, { cell, 0 }, { 0, cell }, { cell, cell } }
+  for idx = 1, 4 do
+    local src = dataList[idx]
+    local sw, sh = src:getDimensions()
+    local ox, oy = coords[idx][1], coords[idx][2]
+    for y = 0, cell - 1 do
+      local sy = math.floor(y * (sh - 1) / math.max(1, cell - 1) + 0.5)
+      for x = 0, cell - 1 do
+        local sx = math.floor(x * (sw - 1) / math.max(1, cell - 1) + 0.5)
+        out:setPixel(ox + x, oy + y, src:getPixel(sx, sy))
+      end
+    end
+  end
+  local tex = evol.graphics.newImage(out)
+  tex:setFilter("linear", "linear")
+  tex:setWrap("repeat", "repeat")
+  local norm = PbrMaps.normalFromImageData(out, opts.normalStrength or 2.1)
+  norm:setWrap("repeat", "repeat")
+  out:release()
+  return tex, norm
+end
+
+--- OPCIÓN 2: Renderizador de Terrain Splatting en GPU de hasta 6 Capas (Dual-Splatmap + Normal Blending + Splines).
+-- Permite pintar 6 capas PBR (24 texturas únicas usando Mega-Tiles 2x2) en 1 draw call de Albedo + 1 de Normales.
 function TerrainBlend.newSplatRenderer(opts)
-  assert(opts and opts.textures and #opts.textures == 4, "newSplatRenderer requiere 4 texturas")
-  local sw, sh = opts.splatWidth or 64, opts.splatHeight or 64
-  local splatData = love.image.newImageData(sw, sh)
+  assert(opts and opts.textures and (#opts.textures == 4 or #opts.textures == 6), "newSplatRenderer requiere 4 o 6 texturas")
+  local sw, sh = opts.splatWidth or 192, opts.splatHeight or 128
+  local worldW = opts.worldWidth or 3072
+  local worldH = opts.worldHeight or 2048
+  local splatData = evol.image.newImageData(sw, sh)
   splatData:mapPixel(function() return 1, 0, 0, 0 end)
-  local splatImg = love.graphics.newImage(splatData)
+  local splatImg = evol.graphics.newImage(splatData)
   splatImg:setFilter("linear", "linear")
   splatImg:setWrap("clamp", "clamp")
 
-  for _, tex in ipairs(opts.textures) do
-    tex:setWrap("repeat", "repeat")
+  local splatData2 = evol.image.newImageData(sw, sh)
+  splatData2:mapPixel(function() return 0, 0, 0, 1 end)
+  local splatImg2 = evol.graphics.newImage(splatData2)
+  splatImg2:setFilter("linear", "linear")
+  splatImg2:setWrap("clamp", "clamp")
+
+  local textures = {}
+  for i = 1, 6 do
+    textures[i] = opts.textures[i] or opts.textures[#opts.textures]
+    textures[i]:setWrap("mirroredrepeat", "mirroredrepeat")
   end
 
-  local shader = love.graphics.newShader("shaders/terrain_splat.glsl")
+  local normals = {}
+  local ownedNormals = {}
+  if not opts.normals or #opts.normals < 4 then
+    local flatData = evol.image.newImageData(2, 2)
+    flatData:mapPixel(function() return 0.5, 0.5, 1.0, 1.0 end)
+    local flatNorm = evol.graphics.newImage(flatData)
+    flatNorm:setWrap("mirroredrepeat", "mirroredrepeat")
+    flatData:release()
+    ownedNormals[#ownedNormals + 1] = flatNorm
+    for i = 1, 6 do normals[i] = flatNorm end
+  else
+    for i = 1, 6 do
+      normals[i] = opts.normals[i] or opts.normals[#opts.normals]
+      normals[i]:setWrap("mirroredrepeat", "mirroredrepeat")
+    end
+  end
+
+  local shader = evol.graphics.newShader("shaders/terrain_splat.glsl")
+  local normalShader = evol.graphics.newShader("shaders/terrain_splat_normal.glsl")
+  local emissionShader = evol.graphics.newShader("shaders/terrain_splat_emission.glsl")
+  local FLOW_CODE = { static = 0, water = 1, lava = 2, poison = 3, arcane = 4 }
+  local layerTypes = {}
+  for i = 1, 6 do
+    layerTypes[i] = (opts.layerTypes and opts.layerTypes[i]) or "static"
+  end
   local self = {
     shader = shader,
-    textures = opts.textures,
+    normalShader = normalShader,
+    emissionShader = emissionShader,
+    textures = textures,
+    normals = normals,
+    ownedNormals = ownedNormals,
+    layerCount = #opts.textures,
+    layerTypes = layerTypes,
+    layerNames = opts.layerNames or { "Piedra", "Césped / Musgo", "Adoquín", "Tierra", "Ruinas", "Rúnica" },
     splatData = splatData,
     splatImg = splatImg,
+    splatData2 = splatData2,
+    splatImg2 = splatImg2,
     sw = sw, sh = sh,
-    tileScale = opts.tileScale or { 12, 8 },
-    depth = opts.depth or 0.18,
+    worldW = worldW, worldH = worldH,
+    tileScale = opts.tileScale or { worldW / 256, worldH / 256 },
+    depth = opts.depth or 0.24,
+    macroStrength = opts.macroStrength or 0.14,
+    wetness = opts.wetness or 0,
+    time = 0,
+    dirty = false,
   }
 
-  -- Pinta un pincel suave en el splatmap (channel: 1=R, 2=G, 3=B, 4=A) en coords normalizadas (0..1)
-  function self:paint(nx, ny, radiusNorm, channel, strength)
+  local function blendPixel(x, y, channel, weight)
+    if x < 0 or y < 0 or x >= self.sw or y >= self.sh or weight <= 0.0001 then return end
+    local r1, g1, b1, a1 = self.splatData:getPixel(x, y)
+    local r2, g2 = self.splatData2:getPixel(x, y)
+    local c = { r1, g1, b1, a1, r2, g2 }
+    for i = 1, 6 do
+      c[i] = i == channel and clamp(c[i] + weight, 0, 1) or clamp(c[i] * (1 - weight * 0.88), 0, 1)
+    end
+    local sum = math.max(0.0001, c[1] + c[2] + c[3] + c[4] + c[5] + c[6])
+    self.splatData:setPixel(x, y, c[1] / sum, c[2] / sum, c[3] / sum, c[4] / sum)
+    self.splatData2:setPixel(x, y, c[5] / sum, c[6] / sum, 0, 1)
+  end
+
+  function self:flush()
+    if self.dirty then
+      self.splatImg:replacePixels(self.splatData)
+      self.splatImg2:replacePixels(self.splatData2)
+      self.dirty = false
+    end
+  end
+
+  -- Pinta un pincel suave en el splatmap (channel: 1..6) en coords normalizadas (0..1)
+  function self:paint(nx, ny, radiusNorm, channel, strength, optsPaint)
+    optsPaint = optsPaint or {}
     strength = clamp(strength or 1, 0, 1)
+    local organic = optsPaint.organic ~= false
     local cx, cy = nx * (self.sw - 1), ny * (self.sh - 1)
     local rx, ry = math.max(1, radiusNorm * self.sw), math.max(1, radiusNorm * self.sh)
-    local x0, x1 = math.max(0, math.floor(cx - rx)), math.min(self.sw - 1, math.ceil(cx + rx))
-    local y0, y1 = math.max(0, math.floor(cy - ry)), math.min(self.sh - 1, math.ceil(cy + ry))
+    local x0, x1 = math.max(0, math.floor(cx - rx - 1)), math.min(self.sw - 1, math.ceil(cx + rx + 1))
+    local y0, y1 = math.max(0, math.floor(cy - ry - 1)), math.min(self.sh - 1, math.ceil(cy + ry + 1))
     for y = y0, y1 do
       for x = x0, x1 do
         local d = math.sqrt(((x - cx) / rx) ^ 2 + ((y - cy) / ry) ^ 2)
+        if organic then
+          d = d + (fbm(x * 0.22, y * 0.22) - 0.5) * 0.26
+        end
         if d < 1 then
-          local w = (1 - d * d) * strength
-          local r, g, b, a = self.splatData:getPixel(x, y)
-          local c = { r, g, b, a }
-          for i = 1, 4 do
-            c[i] = i == channel and clamp(c[i] + w, 0, 1) or clamp(c[i] * (1 - w * 0.85), 0, 1)
-          end
-          local sum = math.max(0.0001, c[1] + c[2] + c[3] + c[4])
-          self.splatData:setPixel(x, y, c[1] / sum, c[2] / sum, c[3] / sum, c[4] / sum)
+          local falloff = smoothstep(1.0, 0.0, d)
+          blendPixel(x, y, channel, falloff * strength)
+        end
+      end
+    end
+    if optsPaint.deferFlush then
+      self.dirty = true
+    else
+      self.splatImg:replacePixels(self.splatData)
+      self.splatImg2:replacePixels(self.splatData2)
+      self.dirty = false
+    end
+  end
+
+  -- Pinta en coordenadas del mundo (píxeles)
+  function self:paintWorld(wx, wy, radiusPx, channel, strength, optsPaint)
+    local nx = clamp(wx / self.worldW, 0, 1)
+    local ny = clamp(wy / self.worldH, 0, 1)
+    local rNorm = radiusPx / math.max(1, math.min(self.worldW, self.worldH))
+    self:paint(nx, ny, rNorm, channel, strength, optsPaint)
+  end
+
+  -- Pinta un bioma rectangular con borde orgánico suavizado
+  function self:paintRect(x1, y1, x2, y2, channel, strength, featherPx)
+    strength = clamp(strength or 1, 0, 1)
+    featherPx = math.max(16, featherPx or 140)
+    local px0 = math.max(0, math.floor((x1 - featherPx) / self.worldW * self.sw))
+    local px1 = math.min(self.sw - 1, math.ceil((x2 + featherPx) / self.worldW * self.sw))
+    local py0 = math.max(0, math.floor((y1 - featherPx) / self.worldH * self.sh))
+    local py1 = math.min(self.sh - 1, math.ceil((y2 + featherPx) / self.worldH * self.sh))
+    for y = py0, py1 do
+      local wy = (y / math.max(1, self.sh - 1)) * self.worldH
+      for x = px0, px1 do
+        local wx = (x / math.max(1, self.sw - 1)) * self.worldW
+        local dx = math.max(x1 - wx, 0, wx - x2)
+        local dy = math.max(y1 - wy, 0, wy - y2)
+        local dist = math.sqrt(dx * dx + dy * dy)
+        local noise = (fbm(x * 0.14, y * 0.14) - 0.5) * featherPx * 0.55
+        local t = smoothstep(featherPx, 0, dist + noise)
+        if t > 0.001 then
+          blendPixel(x, y, channel, t * strength)
         end
       end
     end
     self.splatImg:replacePixels(self.splatData)
+    self.splatImg2:replacePixels(self.splatData2)
+    self.dirty = false
   end
 
-  function self:draw(x, y, w, h)
-    local g = love.graphics
+  -- Evalúa y pinta una Spline Catmull-Rom suave (caminos, senderos, ríos) con bordes orgánicos opcionales
+  function self:paintSpline(points, widthPx, channel, strength, optsSpline)
+    if not points or #points < 2 then return end
+    optsSpline = optsSpline or {}
+    strength = clamp(strength or 0.92, 0, 1)
+    local radius = math.max(16, (widthPx or 96) * 0.5)
+    local edgeCh = optsSpline.edgeChannel
+    local edgeWidth = optsSpline.edgeWidth or (radius * 1.45)
+    local edgeStr = optsSpline.edgeStrength or (strength * 0.45)
+
+    local function catmull(p0, p1, p2, p3, t)
+      local t2, t3 = t * t, t * t * t
+      local x = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2
+        + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)
+      local y = 0.5 * ((2 * p1[2]) + (-p0[2] + p2[2]) * t + (2 * p0[2] - 5 * p1[2] + 4 * p2[2] - p3[2]) * t2
+        + (-p0[2] + 3 * p1[2] - 3 * p2[2] + p3[2]) * t3)
+      return x, y
+    end
+
+    local samples = {}
+    for i = 1, #points - 1 do
+      local p0 = points[math.max(1, i - 1)]
+      local p1 = points[i]
+      local p2 = points[i + 1]
+      local p3 = points[math.min(#points, i + 2)]
+      local segLen = math.sqrt((p2[1] - p1[1]) ^ 2 + (p2[2] - p1[2]) ^ 2)
+      local steps = math.max(4, math.ceil(segLen / math.max(12, radius * 0.35)))
+      for s = 0, steps do
+        local sx, sy = catmull(p0, p1, p2, p3, s / steps)
+        samples[#samples + 1] = { sx, sy }
+      end
+    end
+
+    if edgeCh then
+      for _, pt in ipairs(samples) do
+        self:paintWorld(pt[1], pt[2], edgeWidth, edgeCh, edgeStr, { deferFlush = true, organic = true })
+      end
+    end
+    for _, pt in ipairs(samples) do
+      self:paintWorld(pt[1], pt[2], radius, channel, strength, { deferFlush = true, organic = true })
+    end
+    self:flush()
+  end
+
+  -- Aplica N pasadas de desenfoque Gaussiano separable (5 taps) sobre ambos splatmaps
+  -- para suavizar al máximo todas las uniones entre materiales sin cortes abruptos.
+  function self:gaussianBlur(passes)
+    passes = passes or 1
+    local k = { 0.06136, 0.24477, 0.38774, 0.24477, 0.06136 }
+    local sw, sh = self.sw, self.sh
+    local function blurPass(horizontal)
+      local tmp1 = evol.image.newImageData(sw, sh)
+      local tmp2 = evol.image.newImageData(sw, sh)
+      for y = 0, sh - 1 do
+        for x = 0, sw - 1 do
+          local c1, c2, c3, c4, c5, c6 = 0, 0, 0, 0, 0, 0
+          for i = -2, 2 do
+            local sx = horizontal and clamp(x + i, 0, sw - 1) or x
+            local sy = horizontal and y or clamp(y + i, 0, sh - 1)
+            local w = k[i + 3]
+            local r1, g1, b1, a1 = self.splatData:getPixel(sx, sy)
+            local r2, g2 = self.splatData2:getPixel(sx, sy)
+            c1, c2, c3, c4 = c1 + r1 * w, c2 + g1 * w, c3 + b1 * w, c4 + a1 * w
+            c5, c6 = c5 + r2 * w, c6 + g2 * w
+          end
+          local sum = math.max(0.0001, c1 + c2 + c3 + c4 + c5 + c6)
+          tmp1:setPixel(x, y, c1 / sum, c2 / sum, c3 / sum, c4 / sum)
+          tmp2:setPixel(x, y, c5 / sum, c6 / sum, 0, 1)
+        end
+      end
+      self.splatData:release(); self.splatData2:release()
+      self.splatData, self.splatData2 = tmp1, tmp2
+    end
+    for _ = 1, passes do
+      blurPass(true)
+      blurPass(false)
+    end
+    self.splatImg:replacePixels(self.splatData)
+    self.splatImg2:replacePixels(self.splatData2)
+    self.dirty = false
+  end
+
+  function self:setLayerType(idx, flowType)
+    if idx >= 1 and idx <= 6 then
+      self.layerTypes[idx] = flowType or "static"
+    end
+  end
+
+  -- Consulta jugable del terreno en (wx, wy): devuelve índice de capa dominante (1..6), tipo ("static"/"water"/"lava"/"poison"/"arcane") y peso
+  function self:sampleLayerAt(wx, wy)
+    local px = clamp(math.floor((wx / self.worldW) * (self.sw - 1) + 0.5), 0, self.sw - 1)
+    local py = clamp(math.floor((wy / self.worldH) * (self.sh - 1) + 0.5), 0, self.sh - 1)
+    local r1, g1, b1, a1 = self.splatData:getPixel(px, py)
+    local r2, g2 = self.splatData2:getPixel(px, py)
+    local w = { r1, g1, b1, a1, r2, g2 }
+    local bestIdx, bestW = 1, w[1]
+    for i = 2, 6 do
+      if w[i] > bestW then bestIdx, bestW = i, w[i] end
+    end
+    return bestIdx, self.layerTypes[bestIdx] or "static", bestW
+  end
+
+  function self:save(filename)
+    local ok, err = pcall(function()
+      self.splatData:encode("png", filename or "evol_splatmap.png")
+    end)
+    return ok, err
+  end
+
+  function self:drawAlbedo(x, y, w, h)
+    x, y = x or 0, y or 0
+    w, h = w or self.worldW, h or self.worldH
+    local g = evol.graphics
     g.push("all")
     g.setShader(self.shader)
     self.shader:send("u_tex0", self.textures[1])
     self.shader:send("u_tex1", self.textures[2])
     self.shader:send("u_tex2", self.textures[3])
     self.shader:send("u_tex3", self.textures[4])
+    self.shader:send("u_tex4", self.textures[5])
+    self.shader:send("u_tex5", self.textures[6])
+    self.shader:send("u_splat2", self.splatImg2)
     self.shader:send("u_tileScale", self.tileScale)
     self.shader:send("u_depth", self.depth)
+    self.shader:send("u_macroStrength", self.macroStrength)
+    self.shader:send("u_wetness", self.wetness or 0)
+    self.shader:send("u_time", self.time or 0)
+    for i = 1, 6 do
+      self.shader:send("u_layerType" .. (i - 1), FLOW_CODE[self.layerTypes[i]] or 0)
+    end
     g.setColor(1, 1, 1, 1)
     g.draw(self.splatImg, x, y, 0, w / self.sw, h / self.sh)
     g.pop()
   end
 
+  function self:drawEmission(x, y, w, h)
+    local hasEmissive = false
+    for i = 1, 6 do
+      local c = FLOW_CODE[self.layerTypes[i]] or 0
+      if c >= 2 then hasEmissive = true; break end
+    end
+    if not hasEmissive then return end
+    x, y = x or 0, y or 0
+    w, h = w or self.worldW, h or self.worldH
+    local g = evol.graphics
+    g.push("all")
+    g.setBlendMode("add")
+    g.setShader(self.emissionShader)
+    self.emissionShader:send("u_tex0", self.textures[1])
+    self.emissionShader:send("u_tex1", self.textures[2])
+    self.emissionShader:send("u_tex2", self.textures[3])
+    self.emissionShader:send("u_tex3", self.textures[4])
+    self.emissionShader:send("u_tex4", self.textures[5])
+    self.emissionShader:send("u_tex5", self.textures[6])
+    self.emissionShader:send("u_splat2", self.splatImg2)
+    self.emissionShader:send("u_tileScale", self.tileScale)
+    self.emissionShader:send("u_time", self.time or 0)
+    for i = 1, 6 do
+      self.emissionShader:send("u_layerType" .. (i - 1), FLOW_CODE[self.layerTypes[i]] or 0)
+    end
+    g.setColor(1, 1, 1, 1)
+    g.draw(self.splatImg, x, y, 0, w / self.sw, h / self.sh)
+    g.pop()
+  end
+
+  function self:drawNormal(x, y, w, h)
+    x, y = x or 0, y or 0
+    w, h = w or self.worldW, h or self.worldH
+    local g = evol.graphics
+    g.push("all")
+    g.setShader(self.normalShader)
+    self.normalShader:send("u_tex0", self.textures[1])
+    self.normalShader:send("u_tex1", self.textures[2])
+    self.normalShader:send("u_tex2", self.textures[3])
+    self.normalShader:send("u_tex3", self.textures[4])
+    self.normalShader:send("u_tex4", self.textures[5])
+    self.normalShader:send("u_tex5", self.textures[6])
+    self.normalShader:send("u_norm0", self.normals[1])
+    self.normalShader:send("u_norm1", self.normals[2])
+    self.normalShader:send("u_norm2", self.normals[3])
+    self.normalShader:send("u_norm3", self.normals[4])
+    self.normalShader:send("u_norm4", self.normals[5])
+    self.normalShader:send("u_norm5", self.normals[6])
+    self.normalShader:send("u_splat2", self.splatImg2)
+    self.normalShader:send("u_tileScale", self.tileScale)
+    self.normalShader:send("u_depth", self.depth)
+    self.normalShader:send("u_wetness", self.wetness or 0)
+    g.setColor(1, 1, 1, 1)
+    g.draw(self.splatImg, x, y, 0, w / self.sw, h / self.sh)
+    g.pop()
+  end
+
+  -- Compatibilidad hacia atrás con splat:draw(...)
+  function self:draw(x, y, w, h)
+    self:drawAlbedo(x, y, w, h)
+  end
+
   function self:release()
     if self.shader then self.shader:release(); self.shader = nil end
+    if self.normalShader then self.normalShader:release(); self.normalShader = nil end
+    if self.emissionShader then self.emissionShader:release(); self.emissionShader = nil end
     if self.splatImg then self.splatImg:release(); self.splatImg = nil end
     if self.splatData then self.splatData:release(); self.splatData = nil end
+    if self.splatImg2 then self.splatImg2:release(); self.splatImg2 = nil end
+    if self.splatData2 then self.splatData2:release(); self.splatData2 = nil end
+    for _, n in ipairs(self.ownedNormals or {}) do n:release() end
+    self.ownedNormals = {}
   end
 
   return self

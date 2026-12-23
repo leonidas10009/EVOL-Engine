@@ -1,17 +1,18 @@
 -- Sistema de audio para Lumen 2D: sonidos generados proceduralmente y reproducción segura.
 --
 -- Los efectos y la música ambiental se sintetizan en tiempo de ejecución con
--- love.sound.newSoundData, sin depender de archivos externos ni assets. Cada
--- llamada a love.audio está protegida con pcall: si el dispositivo falla o no
+-- evol.sound.newSoundData, sin depender de archivos externos ni assets. Cada
+-- llamada a evol.audio está protegida con pcall: si el dispositivo falla o no
 -- existe, el motor sigue funcionando en modo silencioso sin lanzar errores.
+local evol = require("src.engine.evol")
 local Audio = {}
 Audio.__index = Audio
 
-local RATE = 44100 -- Velocidad por defecto de love.sound.newSoundData (ver código fuente LÖVE).
+local RATE = 44100 -- Velocidad por defecto de evol.sound.newSoundData (ver código fuente LÖVE).
 
 -- Crea un búfer vacío listo para rellenarse muestra a muestra.
 local function newBuffer(sampleCount)
-  return love.sound.newSoundData(sampleCount, RATE, 16, 1)
+  return evol.sound.newSoundData(sampleCount, RATE, 16, 1)
 end
 
 -- Rellena un búder con una función por muestra: fn(phase, seconds) → amplitud -1..1.
@@ -243,7 +244,7 @@ local function ensureSource(self, key)
   local def = DEFS[key]
   if not def then return nil end
   local data = synth(def.samples, def.gen)
-  local ok, source = pcall(function() return love.audio.newSource(data) end)
+  local ok, source = pcall(function() return evol.audio.newSource(data) end)
   if not ok or not source then
     self.available = false
     return nil

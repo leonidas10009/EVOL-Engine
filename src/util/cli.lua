@@ -88,6 +88,8 @@ function CLI.parse(argv)
           return nil, "--audit-colliders admite 79, 83, 91 o 34"
         end
         opts.auditColliders = body == key and true or id
+      elseif key == "audit-scene" then
+        opts.auditScene = body == key and "ruins" or val
       elseif key == "benchmark-colliders" then
         local count = body:find("=", 1, true) and tonumber(val) or (key == body and 12 or nil)
         if not count or count < 1 or count > 288 or count % 1 ~= 0 then
@@ -143,6 +145,9 @@ function CLI.parse(argv)
         opts.platformer, opts.canopy = true, true
       elseif key == "ruins" then
         opts.ruins = true
+      elseif key == "ruins-level" then
+        opts.ruins = true
+        opts.ruinsLevel = val
       elseif key == "environment" then
         if not require("src.engine.environment").presets[val] then return nil, "Perfil ambiental desconocido: " .. val end
         opts.environment = val

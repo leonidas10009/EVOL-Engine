@@ -1,8 +1,9 @@
--- Efectos ambientales 2D. Lua (5.1+ / LuaJIT), dibujo con love.graphics.
+-- Efectos ambientales 2D. Lua (5.1+ / LuaJIT), dibujo con evol.graphics.
 -- local fx = efectos.lluvia({ ancho = 960, alto = 540 })
--- fx:update(dt, viento)   fx:draw(love.graphics)
+-- fx:update(dt, viento)   fx:draw(evol.graphics)
+local evol = require("src.engine.evol")
 local sin, pi = math.sin, math.pi
-local random = love.math.newRandomGenerator(741)
+local random = evol.math.newRandomGenerator(741)
 local function rand(n) return n and random:random(n) or random:random() end
 local E = {}
 

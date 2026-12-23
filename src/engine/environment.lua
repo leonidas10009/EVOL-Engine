@@ -1,3 +1,4 @@
+local evol = require("src.engine.evol")
 local Environment = {}
 Environment.__index = Environment
 
@@ -59,7 +60,7 @@ end
 function Environment.composite(canvas, opacity, draw)
   if opacity <= 0 then return end
   if opacity >= 1 then draw(); return end
-  local g = love.graphics
+  local g = evol.graphics
   g.push("all")
   g.setCanvas(canvas)
   g.setScissor()

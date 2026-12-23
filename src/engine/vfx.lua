@@ -1,3 +1,4 @@
+local evol = require("src.engine.evol")
 local VFX = {}
 local ShaderGraph = require("src.engine.shader_graph")
 VFX.__index = VFX
@@ -29,12 +30,12 @@ end
 
 local function newBrush()
   local size = 32
-  local image = love.image.newImageData(size, size)
+  local image = evol.image.newImageData(size, size)
   image:mapPixel(function(x, y)
     local radius = math.sqrt((x - 15.5)^2 + (y - 15.5)^2) / 15.5
     return 1, 1, 1, math.max(0, 1 - radius)^2
   end)
-  local brush = love.graphics.newImage(image)
+  local brush = evol.graphics.newImage(image)
   image:release()
   return brush
 end
@@ -45,12 +46,12 @@ function VFX.new(definitions, options)
   local maxAnimations = integer(o.maxAnimations or 32, 1, 256, "animation budget")
   local seed = integer(o.seed or 1, 0, 2147483647, "seed")
   local self = setmetatable({
-    seed = seed, rng = love.math.newRandomGenerator(seed),
+    seed = seed, rng = evol.math.newRandomGenerator(seed),
     definitions = {}, particles = {}, animations = {}, emitters = {},
     maxParticles = maxParticles, maxAnimations = maxAnimations,
     brush = newBrush(), dropped = 0, time = 0, lights = {}, particleRate = 1,
   }, VFX)
-  self.batch = love.graphics.newSpriteBatch(self.brush, maxParticles, "stream")
+  self.batch = evol.graphics.newSpriteBatch(self.brush, maxParticles, "stream")
   local images = {}
   self.images = images
   for name, effect in pairs(definitions) do
@@ -75,14 +76,14 @@ function VFX.new(definitions, options)
       }
       if p.graph then
         local source = assert(ShaderGraph.compilar(p.graph))
-        def.particles.shader = love.graphics.newShader(source)
+        def.particles.shader = evol.graphics.newShader(source)
       end
     end
     if effect.flipbook then
       local f, frames = effect.flipbook, {}
       assert(#f.frames > 0, "Empty VFX flipbook: " .. name)
       for i, path in ipairs(f.frames) do
-        images[path] = images[path] or love.graphics.newImage(path)
+        images[path] = images[path] or evol.graphics.newImage(path)
         frames[i] = images[path]
       end
       local fps = number(f.fps, 1, 120, "flipbook FPS")
@@ -97,7 +98,7 @@ function VFX.new(definitions, options)
         to = number(w.to, 1, 1024, "wave end diameter"),
         color = color(w.color),
       }
-      self.waveShader = self.waveShader or love.graphics.newShader("shaders/vfx_wave.glsl")
+      self.waveShader = self.waveShader or evol.graphics.newShader("shaders/vfx_wave.glsl")
     end
     if effect.light then
       local l = effect.light
@@ -278,7 +279,7 @@ function VFX:draw(layer)
   assert(LAYERS[layer], "Unknown VFX layer: " .. tostring(layer))
   local particles, animations = self:count(layer)
   if particles == 0 and animations == 0 then return 0 end
-  local g, batch = love.graphics, self.batch
+  local g, batch = evol.graphics, self.batch
   local calls = 0
   g.push("all")
   g.setColor(1, 1, 1, 1)

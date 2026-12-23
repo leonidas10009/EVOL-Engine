@@ -7,7 +7,7 @@ local HudUI = require("src.demo.ruins.hud_ui")
 
 local Overlay = {}
 
-local fontTitle, fontBody, fontSmall, lanternVfx, portalShader, puddleShader, whitePixel
+local fontTitle, fontBody, fontSmall, lanternVfx, pickupSprites, portalShader, whitePixel
 
 local function ensureFonts()
   if not fontTitle then
@@ -18,9 +18,11 @@ local function ensureFonts()
   if not lanternVfx then
     lanternVfx = Assets.loadLanternVfx()
   end
+  if not pickupSprites then
+    pickupSprites = Assets.loadPickups()
+  end
   if not portalShader then
     portalShader = love.graphics.newShader("shaders/portal_vortex.glsl")
-    puddleShader = love.graphics.newShader("shaders/water_puddle.glsl")
     local d = love.image.newImageData(1, 1)
     d:setPixel(0, 0, 1, 1, 1, 1)
     whitePixel = love.graphics.newImage(d)
@@ -28,55 +30,70 @@ local function ensureFonts()
   end
 end
 
-local PUDDLES = {
-  { x = 1850, y = 1755, w = 130, h = 76, tint = { 1.0, 0.72, 0.34 }, rain = 0.25 }, -- Junto al pozo del Atrio
-  { x = 440, y = 510, w = 170, h = 95, tint = { 0.32, 0.76, 1.0 }, rain = 1.0 },     -- Senda de los Lobos (lluvia)
-  { x = 620, y = 630, w = 150, h = 84, tint = { 0.32, 0.76, 1.0 }, rain = 1.0 },     -- Senda de los Lobos (lluvia)
-  { x = 490, y = 1430, w = 145, h = 82, tint = { 0.24, 0.88, 0.78 }, rain = 0.35 },  -- Bosque de Esporas
-}
-
 local function drawWetPuddles(world, cam)
-  if not puddleShader or not whitePixel then return end
+  if world.water then
+    local wet = world.atmosphere and world.atmosphere.wetness or 0
+    world.water:draw(cam, world.lights, wet)
+  end
+end
+
+local function drawPortalVortex(world, cam)
+  if not portalShader or not whitePixel then return end
   local g = love.graphics
   local z = cam.zoom
   local W, H = g.getDimensions()
   g.push("all")
-  g.setBlendMode("alpha")
-  g.setShader(puddleShader)
-  puddleShader:send("u_time", world.time)
-  for _, pd in ipairs(PUDDLES) do
-    local sx, sy = cam:toScreen(pd.x, pd.y)
-    local pw, ph = pd.w * z, pd.h * z
-    if sx + pw > 0 and sx - pw < W and sy + ph > 0 and sy - ph < H then
-      puddleShader:send("u_rain", pd.rain)
-      puddleShader:send("u_lightTint", pd.tint)
-      g.setColor(1, 1, 1, 1)
-      g.draw(whitePixel, sx - pw * 0.5, sy - ph * 0.5, 0, pw, ph)
+  g.setBlendMode("add")
+  g.setShader(portalShader)
+  portalShader:send("u_time", world.time)
+  for _, p in ipairs({ world.portal, world.returnPortal }) do
+    if p then
+      local sx, sy = cam:toScreen(p.x, p.y + 4)
+      local pw, ph = 84 * z, 96 * z
+      if sx + pw > 0 and sx - pw < W and sy + ph > 0 and sy - ph < H then
+        local power = p.active and 1.0 or (0.35 + (world.shrinesActivated / math.max(1, #world.shrines)) * 0.30)
+        portalShader:send("u_power", power)
+        g.setColor(1, 1, 1, 1)
+        g.draw(whitePixel, sx - pw * 0.5, sy - ph * 0.5, 0, pw, ph)
+      end
     end
   end
   g.pop()
 end
 
-local function drawPortalVortex(world, cam)
-  if not world.portal or not portalShader or not whitePixel then return end
+-- Conductos de luz persistentes en el suelo: conectan cada Llama Ancestral activada con el Portal
+local function drawLightConduits(world, cam)
+  if not world.portal or not world.shrines then return end
   local g = love.graphics
-  local sx, sy = cam:toScreen(world.portal.x, world.portal.y + 4)
   local z = cam.zoom
-  local pw, ph = 84 * z, 96 * z
-  local power = world.portal.active and 1.0 or (0.38 + (world.shrinesActivated / math.max(1, #world.shrines)) * 0.35)
+  local px, py = cam:toScreen(world.portal.x, world.portal.y + 18)
   g.push("all")
   g.setBlendMode("add")
-  g.setShader(portalShader)
-  portalShader:send("u_time", world.time)
-  portalShader:send("u_power", power)
-  g.setColor(1, 1, 1, 1)
-  g.draw(whitePixel, sx - pw * 0.5, sy - ph * 0.5, 0, pw, ph)
+  for _, s in ipairs(world.shrines) do
+    if s.active then
+      local sx, sy = cam:toScreen(s.x, s.y)
+      local pulse = 0.55 + 0.45 * math.sin(world.time * 3.5 + s.x * 0.01)
+      g.setLineWidth(math.max(2, 5 * z))
+      g.setColor(s.color[1], s.color[2], s.color[3], 0.16 * pulse)
+      g.line(sx, sy, px, py)
+      g.setLineWidth(math.max(1, 2 * z))
+      g.setColor(s.color[1], s.color[2], s.color[3], 0.50 * pulse)
+      g.line(sx, sy, px, py)
+      -- Chispa viajera a lo largo del conducto hacia el Portal
+      local t = (world.time * 0.35 + s.y * 0.001) % 1
+      local cx, cy = sx + (px - sx) * t, sy + (py - sy) * t
+      g.setColor(1.0, 0.96, 0.80, 0.85)
+      g.circle("fill", cx, cy, 4.2 * z)
+    end
+  end
   g.pop()
 end
 
 local function drawRunicCircle(world, cam)
   local g = love.graphics
-  local sx, sy = cam:toScreen(Level1.CENTER_X, Level1.CENTER_Y)
+  local cx = world.centerX or Level1.CENTER_X
+  local cy = world.centerY or Level1.CENTER_Y
+  local sx, sy = cam:toScreen(cx, cy)
   local z = cam.zoom
   local prog = world.shrinesActivated / math.max(1, #world.shrines)
   local pulse = 0.78 + math.sin(world.time * 3.0) * 0.22
@@ -257,16 +274,24 @@ local function drawWorldEffects(world, cam)
     end
   end
 
-  -- Orbes de botín (salud / energía + XP)
+  -- Botín pintado a mano (pociones de salud / orbes y cristales de XP y Luz)
   for _, pk in ipairs(world.pickups or {}) do
-    local bob = math.sin(world.time * 5 + pk.x) * 3
-    local sx, sy = cam:toScreen(pk.x, pk.y - 10 + bob)
-    g.setColor(pk.color[1], pk.color[2], pk.color[3], 0.35)
-    g.circle("fill", sx, sy, 12 * z)
-    g.setColor(pk.color[1], pk.color[2], pk.color[3], 0.95)
-    g.circle("fill", sx, sy, 6.5 * z)
-    g.setColor(1, 1, 1, 0.9)
-    g.circle("fill", sx, sy, 3 * z)
+    local bob = math.sin(world.time * 5 + pk.x) * 3.5
+    local sx, sy = cam:toScreen(pk.x, pk.y - 12 + bob)
+    g.setColor(pk.color[1], pk.color[2], pk.color[3], 0.28)
+    g.circle("fill", sx, sy, 15 * z)
+    local img = pickupSprites and (pk.kind == "heal" and pickupSprites.heal or (pk.kind == "xp" and pickupSprites.xp or pickupSprites.energy))
+    if img then
+      g.setBlendMode("alpha")
+      local iw, ih = img:getDimensions()
+      local sc = (28 / math.max(iw, ih)) * z
+      g.setColor(1, 1, 1, 0.98)
+      g.draw(img, sx, sy, 0, sc, sc, iw * 0.5, ih * 0.5)
+      g.setBlendMode("add")
+    else
+      g.setColor(pk.color[1], pk.color[2], pk.color[3], 0.95)
+      g.circle("fill", sx, sy, 6.5 * z)
+    end
   end
 
   -- Partículas
@@ -353,16 +378,16 @@ local function drawGameHud(world, W, H)
     local bw = 380
     local bx = (W - bw) * 0.5
     g.setColor(0.02, 0.035, 0.07, 0.72 * a)
-    g.rectangle("fill", bx, 20, bw, 52, 10, 10)
+    g.rectangle("fill", bx, 74, bw, 52, 10, 10)
     g.setColor(0.42, 0.80, 1.0, 0.55 * a)
     g.setLineWidth(1.2)
-    g.rectangle("line", bx, 20, bw, 52, 10, 10)
+    g.rectangle("line", bx, 74, bw, 52, 10, 10)
     g.setFont(fontBody)
     g.setColor(1.0, 0.90, 0.56, a)
-    g.printf(zb.name, bx, 27, bw, "center")
+    g.printf(zb.name, bx, 81, bw, "center")
     g.setFont(fontSmall)
     g.setColor(0.76, 0.86, 0.96, 0.92 * a)
-    g.printf(zb.subtitle or "", bx, 47, bw, "center")
+    g.printf(zb.subtitle or "", bx, 101, bw, "center")
   end
 
   -- Barra de Jefe (cuando el Gólem está despierto y vivo)
@@ -406,18 +431,31 @@ local function drawGameHud(world, W, H)
   g.setColor(1, 1, 1, 1)
 end
 
-function Overlay.draw(world)
+-- Capa de mundo (se dibuja ANTES de la niebla volumétrica para que agua, runas y efectos queden inmersos)
+function Overlay.drawWorldLayer(world)
   local W, H = love.graphics.getDimensions()
   ensureFonts()
   if world.sdfJfa then world.sdfJfa:drawAO(W, H, 0.038, 0.28) end
   drawWetPuddles(world, world.camera)
+  drawLightConduits(world, world.camera)
   drawRunicCircle(world, world.camera)
   drawPortalVortex(world, world.camera)
   if world.effek then world.effek:draw(world.camera) end
   drawAmbientSpores(world, world.camera)
   drawWorldEffects(world, world.camera)
+end
+
+-- Capa de interfaz (se dibuja SIEMPRE encima de la niebla y la atmósfera)
+function Overlay.drawHudLayer(world)
+  local W, H = love.graphics.getDimensions()
+  ensureFonts()
   drawShrineCompass(world, W, H)
   drawGameHud(world, W, H)
+end
+
+function Overlay.draw(world)
+  Overlay.drawWorldLayer(world)
+  Overlay.drawHudLayer(world)
 end
 
 return Overlay

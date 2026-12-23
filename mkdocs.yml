@@ -64,6 +64,7 @@ nav:
       - Posproceso HDR y AgX: PostProcessing.md
       - Sistema VFX y Partículas: VFX.md
   - Sistemas 2D y Física:
+      - Sistemas Comerciales P0 (Escenas, Guardado, A*, Audio, Input): Sistemas_Comerciales_P0.md
       - Física 2D (Box2D y Colliders): Physics.md
       - Triggers y Volúmenes de Zona: Triggers_y_Volumenes.md
       - Animación 2D por Estados: Animation2D.md

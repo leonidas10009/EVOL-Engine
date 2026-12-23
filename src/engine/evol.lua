@@ -67,6 +67,15 @@ local UNITY_EXPORTS = {
   Debug                  = true,
 }
 
+local P0_MODULES = {
+  SceneManager = "src.engine.scene_manager",
+  SaveSystem   = "src.engine.save_system",
+  NavGrid      = "src.engine.pathfinding",
+  InputMap     = "src.engine.input_map",
+  TriggerZone  = "src.engine.trigger_zone",
+  JSON         = "src.util.json",
+}
+
 local unityApiCache = nil
 local function getUnityApi()
   if not unityApiCache then
@@ -119,6 +128,9 @@ setmetatable(evol, {
     end
     if UNITY_EXPORTS[key] then
       return getUnityApi()[key]
+    end
+    if P0_MODULES[key] then
+      return require(P0_MODULES[key])
     end
     return nil
   end,

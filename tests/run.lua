@@ -3557,6 +3557,155 @@ test("UnityAPI.TagsAndLayerMask: CompareTag, multi-tag, IgnoreRaycast, ignore y 
   eq(found, enemy1, "OverlapCircle filtra por tag")
 end)
 
+test("P0.1 SceneManager: transiciones fade, pila push/pop y serialización .evol.json", function()
+  local SceneManager = require("src.engine.scene_manager")
+  local Evol = require("src.engine.unity_api")
+  local log = {}
+  local sm = SceneManager.new()
+  sm:register("menu", function()
+    return {
+      onEnter = function() log[#log + 1] = "enter:menu" end,
+      onPause = function() log[#log + 1] = "pause:menu" end,
+      onResume = function() log[#log + 1] = "resume:menu" end,
+      onExit = function() log[#log + 1] = "exit:menu" end,
+    }
+  end)
+  sm:register("game", function(p)
+    return { level = p and p.level or 1, onEnter = function() log[#log + 1] = "enter:game" end }
+  end)
+  sm:register("pause", function()
+    return { onEnter = function() log[#log + 1] = "enter:pause" end, onExit = function() log[#log + 1] = "exit:pause" end }
+  end)
+
+  sm:loadScene("menu")
+  sm:pushScene("pause")
+  eq(sm:depth(), 2)
+  sm:popScene()
+  eq(sm:depth(), 1)
+  eq(table.concat(log, ","), "enter:menu,pause:menu,enter:pause,exit:pause,resume:menu")
+
+  sm:transitionTo("game", { duration = 0.2, params = { level = 3 } })
+  expect(sm:isTransitioning(), "transición fade iniciada")
+  sm:update(0.12)
+  eq(sm:current().level, 3, "escena destino cargada en mitad del fade")
+  sm:update(0.12)
+  expect(not sm:isTransitioning(), "transición completada")
+
+  -- Serialización y deserialización completa de World + MonoBehaviour + Vector2
+  local world = Evol.World.new()
+  local Bot = Evol.MonoBehaviour.define("Bot", { speed = 90, home = Evol.Vector2(10, 20) })
+  local go = Evol.GameObject.new("Guardian", { world = world, tag = "Enemy", tags = { "Boss" }, layer = "Enemy", x = 150, y = 260 })
+  go.colliderRadius = 22
+  go:AddComponent(Bot, { speed = 175 })
+  local jsonStr = SceneManager.serializeWorld(world, { level = "temple" })
+  local restored, meta = SceneManager.deserializeWorld(jsonStr, { Bot = Bot })
+  eq(meta.level, "temple")
+  local rGo = Evol.GameObject.FindWithTag("Boss", restored)
+  expect(rGo ~= nil and rGo.name == "Guardian", "GameObject y multi-tag restaurados desde JSON")
+  near(rGo.transform.position.x, 150, 1e-3)
+  eq(rGo:GetComponent("Bot").speed, 175, "propiedades de MonoBehaviour restauradas")
+  near(rGo:GetComponent("Bot").home.y, 20, 1e-3, "Vector2 anidado restaurado")
+end)
+
+test("P0.2 SaveSystem: slots, checksum anti-corrupción y migraciones de esquema", function()
+  local SaveSystem = require("src.engine.save_system")
+  local ss = SaveSystem.new({ memory = true, schemaVersion = 1 })
+  local ok = ss:save("slot_1", { hp = 85, level = "forest", keys = 2 }, { title = "Bosque" })
+  expect(ok == true, "guardado en memoria correcto")
+  expect(ss:exists("slot_1"), "ranura existe")
+  local data, err, meta = ss:load("slot_1")
+  eq(err, nil)
+  eq(data.hp, 85); eq(data.keys, 2); eq(meta.title, "Bosque")
+
+  -- Detectar corrupción / manipulación de payload
+  ss.memoryStore["slot_1"] = ss.memoryStore["slot_1"]:gsub('"hp":85', '"hp":999')
+  local bad, badErr = ss:load("slot_1")
+  eq(bad, nil)
+  expect(badErr and badErr:find("checksum", 1, true) ~= nil, "checksum detecta datos alterados")
+
+  -- Migración automática de versión 1 -> 2
+  ss:save("slot_2", { hp = 50 })
+  ss.schemaVersion = 2
+  ss:registerMigration(1, function(p) p.maxHp = 100; return p end)
+  local migrated, mErr = ss:load("slot_2")
+  eq(mErr, nil)
+  eq(migrated.hp, 50); eq(migrated.maxHp, 100, "migración v1 -> v2 aplicada")
+  eq(#ss:listSlots(), 2)
+  ss:deleteSlot("slot_1")
+  eq(#ss:listSlots(), 1)
+end)
+
+test("P0.3 NavGrid A*: rodea muros, cruza puentes y suaviza trayectorias", function()
+  local NavGrid = require("src.engine.pathfinding")
+  local nav = NavGrid.new(640, 320, 32)
+  -- Muro vertical en el centro (x=320) con un único paso abierto arriba (y=32)
+  nav:setWorldBlockedRect(300, 80, 340, 319, true)
+  local path = nav:findPath(64, 240, 560, 240, { smooth = true })
+  expect(path and #path >= 2, "A* encuentra ruta rodeando el muro")
+  eq(path[#path].x, 560); eq(path[#path].y, 240)
+  -- Verificar que ningún waypoint cae dentro del muro
+  for _, pt in ipairs(path) do
+    local cx, cy = nav:worldToCell(pt.x, pt.y)
+    expect(not nav:isBlocked(cx, cy), "waypoint fuera de zona bloqueada")
+  end
+  -- Objetivo bloqueado devuelve nil
+  eq(nav:findPath(64, 240, 320, 200), nil, "objetivo dentro de muro devuelve nil")
+end)
+
+test("P0.4 Audio: buses Master/Music/SFX, mute, crossfade y espacialización 2D", function()
+  local Audio = require("src.engine.audio")
+  local a = Audio.new({ audio = true, masterVolume = 0.8, sfxVolume = 0.5, musicVolume = 0.5 })
+  near(a:effectiveVolume("sfx", 1), 0.4, 1e-4, "effectiveVolume combina master * bus")
+  a:setBusMuted("sfx", true)
+  eq(a:effectiveVolume("sfx", 1), 0, "mute en bus silencia a 0")
+  a:setBusMuted("sfx", false)
+
+  -- Espacialización 2D: cerca atenúa poco, fuera de maxDist devuelve 0
+  local _, attNear, panRight = a:playSpatial2D("jump", 100, 0, 0, 0, 500, 1)
+  local _, attFar = a:playSpatial2D("jump", 600, 0, 0, 0, 500, 1)
+  expect(attNear > 0.6 and panRight > 0, "sonido a la derecha atenúa suavemente y panea positivo")
+  eq(attFar, 0, "sonido fuera de maxDist tiene atenuación 0")
+
+  -- Crossfade con fuentes simuladas
+  local vols = { a = 1, b = 0, stoppedA = false }
+  local srcA = { setVolume = function(_, v) vols.a = v end, stop = function() vols.stoppedA = true end }
+  local srcB = { setVolume = function(_, v) vols.b = v end, play = function() end, setLooping = function() end }
+  a.activeMusic = srcA
+  a:playMusicCrossfade(srcB, 1.0)
+  a:update(0.5)
+  expect(vols.a > 0 and vols.b > 0, "a mitad del crossfade suenan ambas pistas")
+  a:update(0.6)
+  expect(vols.stoppedA and a.crossfade == nil, "al terminar crossfade detiene pista anterior")
+end)
+
+test("P0.5 InputMap: acciones, gamepad con deadzone, remapeo y serialización", function()
+  local InputMap = require("src.engine.input_map")
+  local imap = InputMap.new()
+  imap:setMockState({ keys = { f = true }, gamepadAxes = { leftx = 0.8 } })
+  imap:update()
+  expect(imap:isActionDown("Interact") and imap:isActionPressed("Interact"), "Interact pulsado en frame 1")
+  expect(imap:getAxis("MoveLeft", "MoveRight") > 0.5, "eje analógico de mando supera deadzone")
+
+  -- Frame 2 manteniendo la tecla -> ya no es Pressed
+  imap:update()
+  expect(imap:isActionDown("Interact") and not imap:isActionPressed("Interact"), "Pressed solo true en el primer frame")
+
+  -- Soltar tecla -> Released
+  imap:setMockState({ keys = {}, gamepadAxes = { leftx = 0.1 } })
+  imap:update()
+  expect(imap:isActionReleased("Interact"), "Released true al soltar")
+  eq(imap:getAxis("MoveLeft", "MoveRight"), 0, "valor bajo deadzone devuelve 0")
+
+  -- Remapeo + serialización ida y vuelta
+  imap:rebind("Interact", { { type = "key", code = "e" } })
+  local saved = imap:serialize()
+  local imap2 = InputMap.new()
+  imap2:deserialize(saved)
+  imap2:setMockState({ keys = { e = true } })
+  imap2:update()
+  expect(imap2:isActionDown("Interact"), "remapeo restaurado desde serialize/deserialize")
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}

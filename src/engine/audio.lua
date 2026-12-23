@@ -225,16 +225,50 @@ end
 
 function Audio.new(opts)
   opts = opts or {}
+  local sfxVol = clamp(opts.sfxVolume or 0.65, 0, 1)
+  local musicVol = clamp(opts.musicVolume or 0.35, 0, 1)
   return setmetatable({
     enabled = opts.audio ~= false,
     volumes = {
-      sfx = clamp(opts.sfxVolume or 0.65, 0, 1),
-      music = clamp(opts.musicVolume or 0.35, 0, 1),
+      master = clamp(opts.masterVolume or 1.0, 0, 1),
+      sfx = sfxVol,
+      music = musicVol,
+      ambient = clamp(opts.ambientVolume or 0.50, 0, 1),
     },
+    muted = {},
     sources = {},
     musicOn = false,
+    activeMusic = nil,
+    crossfade = nil, -- { fromSource, toSource, timer, duration }
     available = true, -- Pasa a false si el dispositivo deja de responder.
   }, Audio)
+end
+
+function Audio:setBusVolume(bus, value)
+  if self.volumes[bus] == nil then return end
+  self.volumes[bus] = clamp(value or 0, 0, 1)
+  if (bus == "master" or bus == "music") and self.activeMusic then
+    pcall(function() self.activeMusic:setVolume(self:effectiveVolume("music", 1)) end)
+  end
+end
+
+function Audio:getBusVolume(bus)
+  return self.volumes[bus] or 0
+end
+
+function Audio:setBusMuted(bus, flag)
+  self.muted[bus] = flag == true
+  if (bus == "master" or bus == "music") and self.activeMusic then
+    pcall(function() self.activeMusic:setVolume(self:effectiveVolume("music", 1)) end)
+  end
+end
+
+function Audio:effectiveVolume(bus, localVolume)
+  if not self.enabled or self.muted.master or self.muted[bus] then return 0 end
+  local master = self.volumes.master or 1
+  local busVol = self.volumes[bus] or 1
+  local loc = (localVolume == nil) and 1 or clamp(localVolume, 0, 1)
+  return clamp(master * busVol * loc, 0, 1)
 end
 
 -- Construye (y cachea) la fuente de un sonido bajo demanda.
@@ -257,10 +291,12 @@ function Audio:playSfx(key, volume, pitchJitter)
   if not self.enabled then return false end
   local source = ensureSource(self, key)
   if not source or not self.available then return false end
+  local vol = (volume ~= nil) and clamp((self.volumes.master or 1) * volume, 0, 1) or self:effectiveVolume("sfx", 1)
+  if vol <= 0 then return false end
   -- Polifonía con clone() + ligera variación orgánica de tono para evitar sonido robótico
   local ok, played = pcall(function()
     local inst = source:isPlaying() and source:clone() or source
-    inst:setVolume(volume or self.volumes.sfx)
+    inst:setVolume(vol)
     if inst.setPitch then
       local jitter = pitchJitter or 0.06
       inst:setPitch(1 + (math.random() * 2 - 1) * jitter)
@@ -272,22 +308,85 @@ function Audio:playSfx(key, volume, pitchJitter)
   return success
 end
 
+-- Audio espacial 2D: atenúa volumen por distancia y aplica paneo estéreo izquierda/derecha
+function Audio:playSpatial2D(key, x, y, listenerX, listenerY, maxDist, baseVolume)
+  maxDist = math.max(1, maxDist or 520)
+  local dx = (x or 0) - (listenerX or 0)
+  local dy = (y or 0) - (listenerY or 0)
+  local dist = math.sqrt(dx * dx + dy * dy)
+  if dist >= maxDist then return false, 0, 0 end
+  local att = (1 - dist / maxDist) ^ 1.6
+  local pan = clamp(dx / (maxDist * 0.65), -1, 1)
+  local vol = self:effectiveVolume("sfx", (baseVolume or 1) * att)
+  if not self.enabled or vol <= 0.005 then return false, att, pan end
+  local source = ensureSource(self, key)
+  if not source or not self.available then return false, att, pan end
+  local ok, played = pcall(function()
+    local inst = source:isPlaying() and source:clone() or source
+    inst:setVolume(vol)
+    if inst.setPosition then pcall(inst.setPosition, inst, pan, 0, 0) end
+    return inst:play()
+  end)
+  return (ok and played ~= false), att, pan
+end
+
 function Audio:startMusic()
   if not self.enabled or self.musicOn then return self.musicOn end
   local source = ensureSource(self, "ambient")
   if not source or not self.available then return false end
   source:setLooping(true)
-  source:setVolume(self.volumes.music)
+  source:setVolume(self:effectiveVolume("music", 1))
   local ok, played = pcall(function() return source:play() end)
   local success = ok and played ~= false
   self.musicOn = success and true or false
+  if success then self.activeMusic = source end
   if not success then self.available = false end
   return self.musicOn
 end
 
+-- Transición suave (crossfade) entre la pista musical actual y una nueva fuente o clave
+function Audio:playMusicCrossfade(trackKeyOrSource, duration)
+  local target = (type(trackKeyOrSource) == "string") and ensureSource(self, trackKeyOrSource) or trackKeyOrSource
+  if not target then return false end
+  duration = math.max(0.05, duration or 1.0)
+  local prev = self.activeMusic
+  if prev == target then return true end
+  pcall(function()
+    if target.setLooping then target:setLooping(true) end
+    target:setVolume(0)
+    if self.enabled then target:play() end
+  end)
+  self.crossfade = { fromSource = prev, toSource = target, timer = 0, duration = duration }
+  self.activeMusic = target
+  self.musicOn = true
+  return true
+end
+
+function Audio:update(dt)
+  local cf = self.crossfade
+  if not cf then return end
+  cf.timer = cf.timer + (dt or 0)
+  local t = clamp(cf.timer / cf.duration, 0, 1)
+  local maxVol = self:effectiveVolume("music", 1)
+  if cf.fromSource then
+    pcall(function() cf.fromSource:setVolume(maxVol * (1 - t)) end)
+  end
+  if cf.toSource then
+    pcall(function() cf.toSource:setVolume(maxVol * t) end)
+  end
+  if t >= 1 then
+    if cf.fromSource then pcall(function() cf.fromSource:stop() end) end
+    self.crossfade = nil
+  end
+end
+
 function Audio:stopMusic()
-  local source = self.sources.ambient
+  local source = self.activeMusic or self.sources.ambient
   if source then pcall(function() source:stop() end) end
+  if self.crossfade and self.crossfade.fromSource then
+    pcall(function() self.crossfade.fromSource:stop() end)
+  end
+  self.crossfade = nil
   self.musicOn = false
 end
 
@@ -302,11 +401,11 @@ function Audio:toggleMusic()
 end
 
 function Audio:setSfxVolume(value)
-  self.volumes.sfx = clamp(value or 0, 0, 1)
+  self:setBusVolume("sfx", value)
 end
 
 function Audio:setMusicVolume(value)
-  self.volumes.music = clamp(value or 0, 0, 1)
+  self:setBusVolume("music", value)
 end
 
 return Audio

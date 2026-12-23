@@ -242,4 +242,28 @@ CATALOG = {
         "parameters": ["name", "out", "include-onnx", "dry-run"],
         "limitations": "Empaqueta un ejecutable Windows x64 independiente (.exe) fusionando love.exe + .love limpio y DLLs.",
     },
+    "scene_editor_ui": {
+        "module": "src.engine.scene_editor_ui",
+        "compatible_views": ["topdown", "side", "isometric"],
+        "validation_filters": ["P2.1 SceneEditor:"],
+        "review_tools": [],
+        "parameters": ["select", "moveSelected", "setProperty", "undo", "redo", "exportJSON"],
+        "limitations": "Editor visual unificado sobre Worlds de EVOL Scripting API con Hierarchy, Inspector, gizmos 2D y Undo/Redo.",
+    },
+    "skeleton2d": {
+        "module": "src.engine.skeleton2d",
+        "compatible_views": ["topdown", "side"],
+        "validation_filters": ["P2.2 Skeleton2D:"],
+        "review_tools": [],
+        "parameters": ["addBone", "updatePose", "solveTwoBoneIK", "addClip", "play"],
+        "limitations": "Animación esquelética 2D jerárquica con FK, 2-Bone IK analítico y clips por keyframes con crossfade.",
+    },
+    "net_sync": {
+        "module": "src.engine.net_sync",
+        "compatible_views": ["topdown", "side", "isometric"],
+        "validation_filters": ["P2.3 NetSync:"],
+        "review_tools": [],
+        "parameters": ["role", "transport", "tickRate", "registerEntity", "registerRPC", "sendRPC"],
+        "limitations": "Multijugador Host/Client sobre ENet (o loopback en memoria) con delta snapshots, interpolación y RPCs.",
+    },
 }

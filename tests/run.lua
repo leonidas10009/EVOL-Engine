@@ -3790,6 +3790,93 @@ test("P1.3 ResourceManager: caché, hits/misses y liberación por conteo de refe
   eq(released, 1, "invoca método release() del recurso")
 end)
 
+test("P2.1 SceneEditor: selección, movimiento, Undo/Redo, exportación JSON y dibujo", function()
+  local SceneEditor = require("src.engine.scene_editor_ui")
+  local Evol = require("src.engine.unity_api")
+  local world = Evol.World.new()
+  local go = Evol.GameObject.new("Altar", { world = world, tag = "Interactable", x = 100, y = 200 })
+
+  local ed = SceneEditor.new(world, { active = true })
+  ed:select(go)
+  expect(ed:moveSelected(240, 310), "mueve objeto seleccionado")
+  near(go.transform.position.x, 240, 1e-3)
+  expect(ed:undo(), "Undo restaura posición anterior")
+  near(go.transform.position.x, 100, 1e-3)
+  expect(ed:redo(), "Redo reaplica movimiento")
+  near(go.transform.position.x, 240, 1e-3)
+
+  local jsonOut = ed:exportJSON()
+  expect(jsonOut and jsonOut:find('"name":"Altar"', 1, true) ~= nil, "exportJSON serializa la escena")
+
+  local cam = Camera.new({ x = 240, y = 310, width = 640, height = 360, zoom = 1 })
+  local canvas = love.graphics.newCanvas(640, 360)
+  love.graphics.setCanvas(canvas)
+  ed:draw(cam)
+  love.graphics.setCanvas()
+  canvas:release()
+end)
+
+test("P2.2 Skeleton2D: cinemática directa (FK), 2-Bone IK y clips con crossfade", function()
+  local Skeleton2D = require("src.engine.skeleton2d")
+  local skel = Skeleton2D.new({
+    { name = "root",  x = 0,  y = 0, length = 10, angle = 0 },
+    { name = "upper", parent = "root",  x = 0,  y = 0, length = 50, angle = 0 },
+    { name = "lower", parent = "upper", x = 50, y = 0, length = 50, angle = 0 },
+  }, { x = 100, y = 100 })
+
+  -- FK: punta de lower debe estar en (200, 100)
+  near(skel:getBone("lower").tipX, 200, 1e-2, "FK coloca punta de brazo extendido en x=200")
+  near(skel:getBone("lower").tipY, 100, 1e-2)
+
+  -- 2-Bone IK: resolver objetivo alcanzable (160, 140)
+  expect(skel:solveTwoBoneIK("upper", "lower", 160, 140, false), "2-Bone IK resuelto")
+  local tip = skel:getBone("lower")
+  near(tip.tipX, 160, 1.0, "IK alcanza coordenada X objetivo")
+  near(tip.tipY, 140, 1.0, "IK alcanza coordenada Y objetivo")
+
+  -- Clips por keyframes + crossfade
+  skel:addClip("wave", {
+    duration = 1.0,
+    tracks = { upper = { { t = 0, angle = 0 }, { t = 1.0, angle = math.pi * 0.5 } } },
+  })
+  skel:play("wave")
+  skel:update(0.5)
+  near(skel:getBone("upper").angle, math.pi * 0.25, 0.05, "keyframe interpola ángulo a la mitad")
+end)
+
+test("P2.3 NetSync: Host/Client loopback, delta snapshots, interpolación y RPC", function()
+  local NetSync = require("src.engine.net_sync")
+  local host = NetSync.new({ role = "host", transport = "memory", tickRate = 20 })
+  local client = NetSync.new({ role = "client", transport = "memory", interpSpeed = 20 })
+  expect(host:startHost() and client:connectClient(host), "conexión loopback Host-Client")
+
+  local hHero = host:registerEntity("hero_1", { x = 10, y = 20, hp = 100 })
+  local rpcLog = nil
+  client:registerRPC("cast_spell", function(p) rpcLog = p.spell end)
+
+  -- Frame 1: Host envía snapshot inicial, Client lo recibe
+  host:update(0.06)
+  client:update(0.05)
+  local cHero = client:getEntity("hero_1")
+  expect(cHero ~= nil and cHero.x == 10, "entidad replicada en cliente")
+
+  -- Sin cambios -> delta compression no reenvía paquete redundante
+  local sentBefore = host.packetsSent
+  host:update(0.06)
+  eq(host.packetsSent, sentBefore, "delta compression omite snapshot sin cambios")
+
+  -- Mover en host -> cliente recibe targetX=110 e interpola suavemente hacia él
+  hHero.x = 110
+  host:update(0.06)
+  client:update(0.025)
+  expect(cHero.x > 10 and cHero.x <= 110, "cliente interpola posición remota suavemente")
+
+  -- RPC confiable Host -> Client
+  host:sendRPC("cast_spell", { spell = "nova" })
+  client:update(0.016)
+  eq(rpcLog, "nova", "RPC entregado correctamente al cliente")
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}

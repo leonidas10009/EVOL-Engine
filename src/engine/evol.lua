@@ -77,6 +77,9 @@ local P0_MODULES = {
   ResourceManager = "src.engine.resource_manager",
   I18n            = "src.engine.i18n",
   Dialogue        = "src.engine.dialogue",
+  SceneEditor     = "src.engine.scene_editor_ui",
+  Skeleton2D      = "src.engine.skeleton2d",
+  NetSync         = "src.engine.net_sync",
   JSON            = "src.util.json",
 }
 

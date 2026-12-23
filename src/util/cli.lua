@@ -150,6 +150,9 @@ function CLI.parse(argv)
       elseif key == "sprite-editor" then
         opts.studio = true
         opts.studioTab = "sprite"
+      elseif key == "profiles-ui" then
+        opts.studio = true
+        opts.showProfiles = true
       elseif key == "ruins-level" then
         opts.ruins = true
         opts.ruinsLevel = val

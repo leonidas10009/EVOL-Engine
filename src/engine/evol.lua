@@ -85,6 +85,8 @@ local P0_MODULES = {
   ShaderGraphEditor = "src.engine.shader_graph_editor",
   SpriteAtlas       = "src.engine.sprite_atlas",
   SpriteEditor      = "src.engine.sprite_editor",
+  Canvas            = "src.engine.ui_canvas",
+  ViewProfiles      = "src.engine.view_profiles",
   StudioUI          = "src.engine.studio_ui",
   JSON              = "src.util.json",
 }

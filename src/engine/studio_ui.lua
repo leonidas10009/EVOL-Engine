@@ -13,6 +13,8 @@ local Profiler = require("src.engine.profiler")
 local ShaderGraphEditor = require("src.engine.shader_graph_editor")
 local SpriteEditor = require("src.engine.sprite_editor")
 local SceneManager = require("src.engine.scene_manager")
+local ViewProfiles = require("src.engine.view_profiles")
+local Canvas = require("src.engine.ui_canvas")
 local SaveSystem = require("src.engine.save_system")
 
 local StudioUI = {}
@@ -57,6 +59,10 @@ function StudioUI.new(app, opts)
   return setmetatable({
     app = app,
     open = opts.open == true,
+    showProfilesModal = opts.showProfiles == true,
+    selectedProfileId = "topdown",
+    menuCanvas = nil,
+    showMenuPreview = false,
     paused = false,
     stepOnce = false,
     showTriggers = false,
@@ -453,9 +459,10 @@ function StudioUI:draw(stats)
   drawStepIcon(g, cx + 88, 17, C.text)
 
   -- Acciones rápidas derecha de la barra superior
-  drawChip(self, g, "top_save", W - 242, 5, 68, 24, "Guardar", false, function() self:quickSave() end)
-  drawChip(self, g, "top_load", W - 168, 5, 64, 24, "Cargar", false, function() self:quickLoad() end)
-  drawChip(self, g, "top_close", W - 98, 5, 90, 24, "Salir [F10]", false, function() self:toggle() end)
+  drawChip(self, g, "top_prof",  W - 320, 5, 72, 24, "Perfiles", self.showProfilesModal, function() self.showProfilesModal = not self.showProfilesModal end, C.blue)
+  drawChip(self, g, "top_save",  W - 242, 5, 68, 24, "Guardar", false, function() self:quickSave() end)
+  drawChip(self, g, "top_load",  W - 168, 5, 64, 24, "Cargar", false, function() self:quickLoad() end)
+  drawChip(self, g, "top_close", W - 98,  5, 90, 24, "Salir [F10]", false, function() self:toggle() end)
 
   -- === 2. CABECERA DEL VIEWPORT CENTRAL (# Scene | Game | Shader Graph | Sprite Editor) ===
   g.setColor(C.bar)
@@ -1114,18 +1121,123 @@ function StudioUI:draw(stats)
     (w and w.levelId) or "demo", (w and w.feetX) or 0, (w and w.feetY) or 0,
     (app and app.fpsSmooth) or 0, (app and app.msSmooth) or 0, (stats and stats.drawCalls) or 0,
     self.paused and "PAUSADO" or "PLAY"), 10, H - STAT_H + 5)
+  -- === 7. VENTANA MODAL: PERFILES DE JUEGO Y ESCENARIOS ===
+  if self.showProfilesModal then
+    g.setColor(0.03, 0.04, 0.06, 0.72)
+    g.rectangle("fill", 0, 0, W, H)
+    local mw, mh = 760, 440
+    local mx, my = math.floor((W - mw) * 0.5), math.floor((H - mh) * 0.5)
+    g.setColor(C.panel)
+    g.rectangle("fill", mx, my, mw, mh, 8, 8)
+    g.setColor(C.blue)
+    g.setLineWidth(1.5)
+    g.rectangle("line", mx, my, mw, mh, 8, 8)
+
+    g.setColor(C.bar)
+    g.rectangle("fill", mx, my, mw, 34, 8, 8)
+    g.setFont(self.fontBold)
+    g.setColor(C.amber)
+    g.print("Perfiles de Visualización 2D y Selector de Escenarios", mx + 14, my + 9)
+    g.setFont(self.fontBody)
+    drawChip(self, g, "pm_close", mx + mw - 76, my + 6, 66, 22, "Cerrar", false, function() self.showProfilesModal = false end)
+
+    -- Columna izquierda: 7 perfiles de ViewProfiles
+    local py = my + 46
+    g.setColor(C.muted); g.print("PERFIL DE TIPO DE JUEGO / CÁMARA", mx + 16, py); py = py + 20
+    for _, pid in ipairs(ViewProfiles.order) do
+      local prof = ViewProfiles.profiles[pid]
+      local isSel = (self.selectedProfileId == pid)
+      drawChip(self, g, "pm_prof_" .. pid, mx + 16, py, 210, 28, prof.name .. " (" .. prof.family .. ")", isSel, function()
+        self.selectedProfileId = pid
+      end, C.blue)
+      py = py + 34
+    end
+
+    -- Columna derecha: Detalles del perfil + Escenarios + Vista previa evol.Canvas
+    local dx = mx + 244
+    local dy = my + 46
+    local dw = mw - 260
+    local selProf = ViewProfiles.profiles[self.selectedProfileId] or ViewProfiles.profiles.topdown
+    g.setColor(C.inputBg)
+    g.rectangle("fill", dx, dy, dw, 142, 6, 6)
+    g.setFont(self.fontBold)
+    g.setColor(C.text)
+    g.print(selProf.name .. " · " .. selProf.tagline, dx + 12, dy + 10)
+    g.setFont(self.fontSmall)
+    g.setColor(C.muted)
+    g.printf(selProf.summary, dx + 12, dy + 30, dw - 24, "left")
+    g.setColor(C.cyan)
+    g.print("Proyección: " .. selProf.projection, dx + 12, dy + 84)
+    g.print(string.format("Profundidad: %s · Parallax: %s · Oclusión: %s",
+      selProf.depthMode, selProf.parallax and "Sí" or "No", selProf.occlusion), dx + 12, dy + 102)
+    g.setColor(C.green)
+    g.print("Movimientos: " .. table.concat(selProf.movements or {}, ", "), dx + 12, dy + 120)
+    g.setFont(self.fontBody)
+
+    dy = dy + 156
+    g.setColor(C.muted); g.print("ESCENARIOS DISPONIBLES", dx, dy); dy = dy + 22
+    local scenarios = {
+      { id = "temple", label = "Templo Nocturno (RPG Top-Down)", prof = "topdown" },
+      { id = "forest", label = "Bosque con Niebla (Top-Down)",   prof = "topdown" },
+      { id = "snow",   label = "Cumbres Nevadas (Supervivencia)", prof = "topdown" },
+      { id = "swamp",  label = "Pantano Lluvioso (Tormenta)",     prof = "topdown" },
+    }
+    for idxSc, sc in ipairs(scenarios) do
+      local col = (idxSc - 1) % 2
+      local row = math.floor((idxSc - 1) / 2)
+      local bx = dx + col * 248
+      local bySc = dy + row * 34
+      drawChip(self, g, "pm_sc_" .. sc.id, bx, bySc, 238, 28, sc.label, w and w.levelId == sc.id, function()
+        self.selectedProfileId = sc.prof
+        if w and w.loadLevel then w:loadLevel(sc.id) end
+        self.showProfilesModal = false
+        self:log("INFO", "Perfiles: cargado escenario '" .. sc.label .. "' (" .. sc.prof .. ")")
+      end, C.accent)
+    end
+
+    dy = dy + 82
+    drawChip(self, g, "pm_apply", dx, dy, 240, 30, "Aplicar Perfil a Proyecto", false, function()
+      self:log("INFO", "Perfiles: perfil activo '" .. selProf.name .. "' (" .. selProf.id .. ")")
+      self.showProfilesModal = false
+    end, C.green)
+    drawChip(self, g, "pm_menu", dx + 252, dy, 234, 30, "Probar Menú UI (evol.Canvas)", self.showMenuPreview, function()
+      self.showProfilesModal = false
+      self.showMenuPreview = not self.showMenuPreview
+      if self.showMenuPreview and not self.menuCanvas then
+        self.menuCanvas = Canvas.createMainMenu({
+          title = "THE LAST LANTERN · MENÚ",
+          volume = (app and app.audio and app.audio.getBusVolume) and app.audio:getBusVolume("master") or 0.8,
+          onPlay = function() self.showMenuPreview = false end,
+          onVolume = function(v) if app and app.audio and app.audio.setBusVolume then app.audio:setBusVolume("master", v) end end,
+          onQuality = function() if app then app:keypressed("q") end end,
+          onQuit = function() self.showMenuPreview = false end,
+        })
+      end
+    end, C.blue)
+  end
+
+  -- === 8. VISTA PREVIA EN VIVO DE MENÚ UI (evol.Canvas) ===
+  if self.showMenuPreview and self.menuCanvas then
+    self.menuCanvas:draw()
+  end
+
   g.pop()
 end
 
 function StudioUI:mousepressed(x, y, button)
+  if self.showMenuPreview and self.menuCanvas then
+    return self.menuCanvas:mousepressed(x, y, button)
+  end
   if button == 1 then
-    for _, b in ipairs(self.buttons) do
+    for i = #self.buttons, 1, -1 do
+      local b = self.buttons[i]
       if x >= b.x and x <= b.x + b.w and y >= b.y and y <= b.y + b.h then
         if b.onClick then b.onClick() end
         return true
       end
     end
   end
+  if self.showProfilesModal then return true end
   if self.open and self.centerTab == "shader" and self.shaderEditor then
     return self.shaderEditor:mousepressed(x - LEFT_W, y - (TOP_H + TAB_H), button)
   elseif self.open and self.centerTab == "sprite" and self.spriteEditor then
@@ -1151,8 +1263,12 @@ end
 
 function StudioUI:mousemoved(x, y)
   self.mouseX, self.mouseY = x, y
+  if self.showMenuPreview and self.menuCanvas then
+    return self.menuCanvas:mousemoved(x, y)
+  end
   self.hoverId = nil
-  for _, b in ipairs(self.buttons) do
+  for i = #self.buttons, 1, -1 do
+    local b = self.buttons[i]
     if x >= b.x and x <= b.x + b.w and y >= b.y and y <= b.y + b.h then
       self.hoverId = b.id
       break
@@ -1167,6 +1283,9 @@ function StudioUI:mousemoved(x, y)
 end
 
 function StudioUI:mousereleased(x, y, button)
+  if self.showMenuPreview and self.menuCanvas then
+    return self.menuCanvas:mousereleased(x, y, button)
+  end
   if self.open and self.centerTab == "shader" and self.shaderEditor then
     return self.shaderEditor:mousereleased(x - LEFT_W, y - (TOP_H + TAB_H), button)
   elseif self.open and self.centerTab == "sprite" and self.spriteEditor then
@@ -1183,6 +1302,14 @@ function StudioUI:wheelmoved(dx, dy)
 end
 
 function StudioUI:keypressed(key)
+  if self.showMenuPreview and self.menuCanvas then
+    if key == "escape" then self.showMenuPreview = false; return true end
+    return self.menuCanvas:keypressed(key)
+  end
+  if self.showProfilesModal and key == "escape" then
+    self.showProfilesModal = false
+    return true
+  end
   if key == "f10" then
     self:toggle()
     return true

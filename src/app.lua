@@ -110,7 +110,7 @@ function App.new(opts)
   if opts.screenshot then
     self.shot = { path = opts.screenshot, frames = opts.frames or 6, requested = false }
   end
-  self.studio = StudioUI.new(self, { open = opts.studio == true, centerTab = opts.studioTab })
+  self.studio = StudioUI.new(self, { open = opts.studio == true, centerTab = opts.studioTab, showProfiles = opts.showProfiles == true })
   return self
 end
 

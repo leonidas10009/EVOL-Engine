@@ -4225,10 +4225,60 @@ test("EVOL Studio Verificación Completa: todos los paneles, pestañas, Sprite E
   clickBtn("tab_insp"); eq(st.rightTab, "inspector")
   clickBtn("btab_proj"); eq(st.bottomLeftTab, "project")
   clickBtn("btab_anim"); eq(st.bottomRightTab, "animator"); redraw()
+  -- 7. Ventana Modal de Perfiles de Visualización 2D y Vista Previa de Menú UI (evol.Canvas)
+  clickBtn("top_prof"); expect(st.showProfilesModal == true, "Perfiles abre la ventana modal")
+  clickBtn("pm_prof_isometric"); eq(st.selectedProfileId, "isometric")
+  clickBtn("pm_prof_side"); eq(st.selectedProfileId, "side")
+  clickBtn("pm_menu"); expect(st.showMenuPreview == true and st.menuCanvas ~= nil, "Probar Menú UI abre evol.Canvas")
+  redraw()
+  expect(st:keypressed("escape") == true and st.showMenuPreview == false, "Escape cierra vista previa del menú")
   expect(st:keypressed("f10") == true and st.open == false, "F10 colapsa EVOL Studio")
   redraw()
   expect(st:keypressed("f10") == true and st.open == true, "F10 reabre EVOL Studio")
   canvas:release()
+end)
+
+test("evol.Canvas: CanvasScaler, RectTransform, EventSystem, navegación teclado/mando y widgets interactivos", function()
+  local Canvas = require("src.engine.ui_canvas")
+  local clicked, toggled, slVal, ddIdx, txtVal = false, nil, nil, nil, nil
+  local c = Canvas.new({ referenceResolution = { 1280, 720 }, matchWidthOrHeight = 0.5 })
+  local p = c:addPanel({ anchor = "Center", w = 360, h = 360, layout = "Vertical", padding = 16, spacing = 10 })
+  local btn = p:addButton({ text = "Jugar", h = 32, onClick = function() clicked = true end })
+  local tog = p:addToggle({ text = "Sonido", value = false, h = 26, onChanged = function(v) toggled = v end })
+  local sl  = p:addSlider({ label = "Volumen", min = 0, max = 1, value = 0.5, step = 0.1, h = 32, onChanged = function(v) slVal = v end })
+  local dd  = p:addDropdown({ label = "Calidad", options = { "Baja", "Media", "Alta" }, index = 1, h = 28, onChanged = function(i) ddIdx = i end })
+  local inp = p:addInputField({ placeholder = "Nombre", value = "Lu", h = 28, onChanged = function(v) txtVal = v end })
+  local sv  = p:addScrollView({ h = 70 })
+  for i = 1, 6 do sv:addButton({ text = "Item " .. i, h = 24 }) end
+
+  c:layout(1920, 1080)
+  near(c.scale, 1.5, 0.01, "CanvasScaler escala 1.5x de 720p a 1080p")
+  expect(c:isPointerOverUI((p.rect.x + 10) * c.scale, (p.rect.y + 10) * c.scale), "isPointerOverUI detecta panel")
+
+  -- Navegación por teclado + mando
+  c:keypressed("tab"); eq(c.focusNode, btn)
+  c:gamepadpressed("a"); expect(clicked == true, "Botón A activa botón enfocado")
+  c:gamepadpressed("dpdown"); eq(c.focusNode, tog)
+  c:keypressed("space"); eq(toggled, true, "Space activa Toggle")
+  c:keypressed("down"); eq(c.focusNode, sl)
+  c:keypressed("right"); near(slVal, 0.6, 0.01, "Flecha derecha ajusta Slider")
+  c:keypressed("down"); eq(c.focusNode, dd)
+  c:keypressed("right"); eq(ddIdx, 2, "Flecha derecha avanza Dropdown")
+  c:keypressed("down"); eq(c.focusNode, inp)
+  c:textinput("men"); eq(txtVal, "Lumen", "textinput escribe en InputField")
+  c:keypressed("backspace"); eq(inp.value, "Lume", "backspace borra último carácter")
+
+  -- ScrollView con rueda
+  c:wheelmoved(0, -1, (sv.rect.x + 10) * c.scale, (sv.rect.y + 10) * c.scale)
+  expect(sv.scrollY > 0, "ScrollView desplaza con rueda")
+
+  -- Dibujo completo sin errores
+  local rt = love.graphics.newCanvas(1280, 720)
+  love.graphics.setCanvas(rt)
+  c:layout(1280, 720)
+  c:draw()
+  love.graphics.setCanvas()
+  rt:release()
 end)
 
 -- === Ejecución ===

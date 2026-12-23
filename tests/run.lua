@@ -4209,7 +4209,16 @@ test("EVOL Studio Verificación Completa: todos los paneles, pestañas, Sprite E
   clickBtn("pr_rm")
   eq(#st.placedProps, 0, "Del elimina prop colocado")
 
-  -- 6. Panel Derecho (Asistente MCP) + Dock Inferior (Console, Profiler, Animator) + F10
+  -- 6. Panel Derecho (Escenas / Build Settings + Asistente MCP) + Dock Inferior (Console, Profiler, Animator) + F10
+  clickBtn("tab_scn"); eq(st.rightTab, "scenes"); redraw()
+  local beforeFirst = st.sceneManager:getStartScene().name
+  clickBtn("sc_dn_1"); eq(st.sceneManager.buildScenes[2].name, beforeFirst, "bajar escena #0 cambia el orden de inicio")
+  clickBtn("sc_up_2"); eq(st.sceneManager.buildScenes[1].name, beforeFirst, "subir restaura el orden original")
+  clickBtn("sc_add"); eq(#st.sceneManager.buildScenes, 5, "Nueva Escena añade escena a la lista")
+  clickBtn("sc_en_1"); expect(st.sceneManager.buildScenes[1].enabled == false, "deshabilitar #0 salta a la siguiente escena habilitada")
+  eq(st.sceneManager:getStartScene().name, "forest")
+  clickBtn("sc_en_1"); eq(st.sceneManager:getStartScene().name, "temple")
+  clickBtn("sc_run0"); eq(mockApp.world.levelId, "temple")
   clickBtn("tab_asst"); eq(st.rightTab, "assistant"); redraw()
   clickBtn("mcp_prof"); eq(st.bottomRightTab, "profiler"); redraw()
   clickBtn("mcp_clr");  eq(st.bottomLeftTab, "console"); redraw()

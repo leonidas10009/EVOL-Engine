@@ -12,12 +12,147 @@ SceneManager.__index = SceneManager
 
 function SceneManager.new(opts)
   opts = opts or {}
-  return setmetatable({
+  local self = setmetatable({
     registry = {},      -- sceneName -> factory(params) -> sceneObj
     stack = {},         -- pila de escenas activas (última = actual)
+    buildScenes = {},   -- lista ordenada de inicio: { { name, title, path, enabled } }
+    currentIndex = nil,
     transition = nil,   -- { phase="out"|"in", timer, halfDur, targetName, params, color }
     onTransition = opts.onTransition,
   }, SceneManager)
+  if opts.buildScenes then self:setBuildScenes(opts.buildScenes) end
+  return self
+end
+
+-- === Gestión de Orden de Escenas de Inicio (Build Settings / evol.project.json) ===
+
+function SceneManager:setBuildScenes(list)
+  self.buildScenes = {}
+  for _, item in ipairs(list or {}) do
+    self.buildScenes[#self.buildScenes + 1] = {
+      name = item.name or item.id or ("scene_" .. (#self.buildScenes + 1)),
+      title = item.title or item.name or ("Escena " .. (#self.buildScenes + 1)),
+      path = item.path or ("scenes/" .. (item.name or "scene") .. ".evol.json"),
+      enabled = item.enabled ~= false,
+    }
+  end
+  return self.buildScenes
+end
+
+function SceneManager:addBuildScene(entry)
+  assert(type(entry) == "table" and entry.name, "addBuildScene requiere { name, ... }")
+  self.buildScenes[#self.buildScenes + 1] = {
+    name = entry.name,
+    title = entry.title or entry.name,
+    path = entry.path or ("scenes/" .. entry.name .. ".evol.json"),
+    enabled = entry.enabled ~= false,
+  }
+  return #self.buildScenes
+end
+
+function SceneManager:removeBuildScene(index)
+  if index < 1 or index > #self.buildScenes then return false end
+  table.remove(self.buildScenes, index)
+  return true
+end
+
+function SceneManager:moveScene(index, delta)
+  local target = index + delta
+  if index < 1 or index > #self.buildScenes or target < 1 or target > #self.buildScenes then
+    return false
+  end
+  self.buildScenes[index], self.buildScenes[target] = self.buildScenes[target], self.buildScenes[index]
+  return true
+end
+
+function SceneManager:setSceneEnabled(index, enabled)
+  local sc = self.buildScenes[index]
+  if not sc then return false end
+  sc.enabled = enabled == true
+  return true
+end
+
+function SceneManager:setStartScene(index)
+  if index < 1 or index > #self.buildScenes then return false end
+  local sc = table.remove(self.buildScenes, index)
+  sc.enabled = true
+  table.insert(self.buildScenes, 1, sc)
+  return true
+end
+
+function SceneManager:getStartScene()
+  for i, sc in ipairs(self.buildScenes) do
+    if sc.enabled then return sc, i end
+  end
+  return nil, nil
+end
+
+function SceneManager:startFirstScene(params)
+  local sc, idx = self:getStartScene()
+  assert(sc, "No hay ninguna escena habilitada en buildScenes")
+  self.currentIndex = idx
+  return self:loadScene(sc.name, params)
+end
+
+function SceneManager:loadByIndex(index, params)
+  local sc = self.buildScenes[index]
+  assert(sc and sc.enabled, "Índice de escena inválido o deshabilitado: " .. tostring(index))
+  self.currentIndex = index
+  return self:loadScene(sc.name, params)
+end
+
+function SceneManager:loadNextScene(opts)
+  opts = opts or {}
+  local curIdx = self.currentIndex or 0
+  for i = curIdx + 1, #self.buildScenes do
+    local sc = self.buildScenes[i]
+    if sc.enabled then
+      self.currentIndex = i
+      if opts.fade then
+        self:transitionTo(sc.name, opts)
+        return sc
+      end
+      return self:loadScene(sc.name, opts.params)
+    end
+  end
+  return nil
+end
+
+function SceneManager:saveBuildSettings(path)
+  path = path or "evol.project.json"
+  local payload = JSON.encode({
+    format = "evol.project",
+    version = 1,
+    scenes = self.buildScenes,
+  })
+  if evol and evol.filesystem and evol.filesystem.write then
+    local ok = evol.filesystem.write(path, payload)
+    if ok then return true, path, payload end
+  end
+  local f, err = io.open(path, "wb")
+  if not f then return false, err end
+  f:write(payload)
+  f:close()
+  return true, path, payload
+end
+
+function SceneManager:loadBuildSettings(path)
+  path = path or "evol.project.json"
+  local raw = nil
+  if evol and evol.filesystem and evol.filesystem.read then
+    raw = evol.filesystem.read(path)
+  end
+  if not raw then
+    local f = io.open(path, "rb")
+    if f then raw = f:read("*a"); f:close() end
+  end
+  if not raw then return false, "No se encontró " .. path end
+  local ok, data = pcall(JSON.decode, raw)
+  if not ok or type(data) ~= "table" or type(data.scenes) ~= "table" then
+    return false, "Formato evol.project.json inválido"
+  end
+  self:setBuildScenes(data.scenes)
+  return true, self.buildScenes
 end
 
 function SceneManager:register(name, factory)

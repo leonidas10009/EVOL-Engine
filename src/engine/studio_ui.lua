@@ -12,6 +12,7 @@ local evol = require("src.engine.evol")
 local Profiler = require("src.engine.profiler")
 local ShaderGraphEditor = require("src.engine.shader_graph_editor")
 local SpriteEditor = require("src.engine.sprite_editor")
+local SceneManager = require("src.engine.scene_manager")
 local SaveSystem = require("src.engine.save_system")
 
 local StudioUI = {}
@@ -81,6 +82,14 @@ function StudioUI.new(app, opts)
     profiler = Profiler.new({ visible = true }),
     shaderEditor = ShaderGraphEditor.new({ active = false }),
     spriteEditor = nil,
+    sceneManager = SceneManager.new({
+      buildScenes = {
+        { name = "temple", title = "Templo Nocturno",  path = "scenes/temple.evol.json", enabled = true },
+        { name = "forest", title = "Bosque (Niebla)",  path = "scenes/forest.evol.json", enabled = true },
+        { name = "snow",   title = "Cumbres (Nieve)",  path = "scenes/snow.evol.json",   enabled = true },
+        { name = "swamp",  title = "Pantano (Lluvia)", path = "scenes/swamp.evol.json",  enabled = true },
+      },
+    }),
     saveSystem = SaveSystem.new({ dir = "evol_quicksaves", schemaVersion = 1 }),
     logs = {
       { level = "INFO", msg = "EVOL Studio IDE inicializado (Backend LÖVE 11.5 + LuaJIT)" },
@@ -585,15 +594,16 @@ function StudioUI:draw(stats)
     end
   end
 
-  -- === 4. PANEL DERECHO: INSPECTOR | ASISTENTE MCP (altura completa sobre Status Bar) ===
+  -- === 4. PANEL DERECHO: INSPECTOR | ESCENAS | ASISTENTE (altura completa sobre Status Bar) ===
   local rx = W - RIGHT_W
   local rH = H - TOP_H - STAT_H
   g.setColor(C.panel)
   g.rectangle("fill", rx, TOP_H, RIGHT_W, rH)
   g.setColor(C.bar)
   g.rectangle("fill", rx, TOP_H, RIGHT_W, TAB_H)
-  drawTab(self, g, "tab_insp", rx,       TOP_H, 100, "Inspector",     self.rightTab == "inspector", function() self.rightTab = "inspector" end)
-  drawTab(self, g, "tab_asst", rx + 100, TOP_H, 120, "Asistente MCP", self.rightTab == "assistant", function() self.rightTab = "assistant" end)
+  drawTab(self, g, "tab_insp", rx,       TOP_H, 86,  "Inspector", self.rightTab == "inspector", function() self.rightTab = "inspector" end)
+  drawTab(self, g, "tab_scn",  rx + 86,  TOP_H, 78,  "Escenas",   self.rightTab == "scenes",    function() self.rightTab = "scenes" end)
+  drawTab(self, g, "tab_asst", rx + 164, TOP_H, 104, "Asistente", self.rightTab == "assistant", function() self.rightTab = "assistant" end)
 
   local iy = TOP_H + TAB_H + 8
   local function sectionHeader(id, title, isFolded, onToggle)
@@ -607,7 +617,61 @@ function StudioUI:draw(stats)
     iy = iy + 26
   end
 
-  if self.rightTab == "assistant" then
+  if self.rightTab == "scenes" then
+    local sm = self.sceneManager
+    g.setColor(C.inputBg)
+    g.rectangle("fill", rx + 10, iy, RIGHT_W - 20, 38, 4, 4)
+    g.setColor(C.green)
+    g.rectangle("fill", rx + 10, iy, 4, 38, 2, 2)
+    g.setFont(self.fontBold)
+    g.setColor(C.text)
+    g.print("Orden de Inicio (Build)", rx + 20, iy + 5)
+    g.setFont(self.fontSmall)
+    local firstSc = sm:getStartScene()
+    g.setColor(C.muted)
+    g.print("Inicial #0: " .. (firstSc and firstSc.title or "Ninguna"), rx + 20, iy + 21)
+    g.setFont(self.fontBody)
+    iy = iy + 46
+
+    sectionHeader("sec_scn_list", "Escenas del Proyecto (" .. #sm.buildScenes .. ")", false, function() end)
+    for i, sc in ipairs(sm.buildScenes) do
+      if iy > H - STAT_H - 96 then break end
+      local isStart = (sc == firstSc)
+      g.setColor(isStart and { 0.14, 0.24, 0.18, 0.95 } or C.inputBg)
+      g.rectangle("fill", rx + 8, iy, RIGHT_W - 16, 26, 3, 3)
+      g.setFont(self.fontSmall)
+      g.setColor(isStart and C.green or C.amber)
+      g.print("#" .. (i - 1), rx + 13, iy + 7)
+      g.setColor(sc.enabled and C.text or C.muted)
+      g.print(sc.title:sub(1, 14), rx + 34, iy + 7)
+      g.setFont(self.fontBody)
+      drawChip(self, g, "sc_up_" .. i, rx + RIGHT_W - 118, iy + 3, 20, 20, "^", false, function() sm:moveScene(i, -1) end)
+      drawChip(self, g, "sc_dn_" .. i, rx + RIGHT_W - 95,  iy + 3, 20, 20, "v", false, function() sm:moveScene(i, 1) end)
+      drawChip(self, g, "sc_en_" .. i, rx + RIGHT_W - 72,  iy + 3, 30, 20, sc.enabled and "On" or "Off", sc.enabled, function() sm:setSceneEnabled(i, not sc.enabled) end, C.green)
+      drawChip(self, g, "sc_go_" .. i, rx + RIGHT_W - 39,  iy + 3, 28, 20, "Ir", false, function()
+        if w and w.loadLevel then w:loadLevel(sc.name) end
+        self:log("INFO", "Escenas: cargada #" .. (i - 1) .. " (" .. sc.title .. ")")
+      end, C.blue)
+      iy = iy + 30
+    end
+
+    iy = iy + 6
+    drawChip(self, g, "sc_add", rx + 10,  iy, 120, 24, "+ Nueva Escena", false, function()
+      local idx = #sm.buildScenes + 1
+      sm:addBuildScene({ name = "escena_" .. idx, title = "Escena " .. idx, enabled = true })
+      self:log("INFO", "Escenas: añadida Escena " .. idx)
+    end, C.blue)
+    drawChip(self, g, "sc_run0", rx + 136, iy, 122, 24, "Iniciar desde #0", false, function()
+      local stSc = sm:getStartScene()
+      if stSc and w and w.loadLevel then w:loadLevel(stSc.name) end
+      self:log("INFO", "Escenas: iniciado desde #0 -> " .. (stSc and stSc.title or "?"))
+    end, C.green)
+    iy = iy + 30
+    drawChip(self, g, "sc_save", rx + 10, iy, RIGHT_W - 20, 24, "Guardar Orden (evol.project.json)", false, function()
+      local ok, p = sm:saveBuildSettings("evol.project.json")
+      self:log(ok and "INFO" or "ERROR", ok and ("Escenas: guardado orden en " .. tostring(p)) or ("Error: " .. tostring(p)))
+    end, C.amber)
+  elseif self.rightTab == "assistant" then
     g.setColor(C.inputBg)
     g.rectangle("fill", rx + 10, iy, RIGHT_W - 20, 44, 4, 4)
     g.setColor(C.blue)

@@ -36,3 +36,13 @@ Registro de intentos, resultados y lecciones. Se relee al inicio de cada iteraci
 - Comandos clave: `.\tools\love-11.5\love-11.5-win64\lovec.exe . --test`,
   `.\tools\love-11.5\love-11.5-win64\lovec.exe . --test --test-filter="View profiles"`,
   `.\tools\love-11.5\love-11.5-win64\lovec.exe . --profiles=json` y `.\.venv-mcp\Scripts\python.exe check.py`.
+
+## En curso — Posproceso estilo Unreal (Nivel 1)
+
+- Revisión del pipeline de presentación y plan de mejora gráfica en 3 niveles documentados en
+  `docs/PostProcessing.md`. El **Nivel 1** (auto-exposición, color grading, grano / aberración
+  cromática / viñeta mejorada, presets e inspector F5) queda **diseñado pero aún no implementado**:
+  los archivos `src/engine/postfx.lua` y `shaders/postfx_luma.glsl` / `postfx_grade.glsl` se crearán
+  en la siguiente sesión, con su integración en `deferred.lua`, `renderer.lua`, `app.lua`, `cli.lua` y `hud.lua`.
+- Sin cambios de código por ahora: la suite sigue en **76 pruebas** y `check.py` en **PASS**; al añadir
+  pruebas habrá que actualizar `EXPECTED_TESTS` y los *needles* `"76"` de `check_docs` en `check.py`.

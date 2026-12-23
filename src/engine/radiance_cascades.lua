@@ -8,6 +8,9 @@ local PREPARAR = [[
 uniform Image muros, luces, luzAnterior;
 uniform vec2 tam;
 uniform float rebote;
+// Reproyección del historial: x = escala relativa de zoom, yz = desplazamiento
+// en píxeles del campo entre la cámara anterior y la actual.
+uniform vec3 reproyectar;
 vec4 effect(vec4 c, Image t, vec2 tc, vec2 p) {
   vec2 uv = p / tam;
   vec4 e = Texel(luces, uv);
@@ -21,8 +24,14 @@ vec4 effect(vec4 c, Image t, vec2 tc, vec2 p) {
     float a = float(i) * 0.785398;
     for (int k = 1; k <= 3; k++) {
       vec2 q = uv + vec2(cos(a), sin(a)) * float(k) * 3.0 / tam;
+      if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) continue;
       if (Texel(muros, q).a < 0.5 && Texel(luces, q).a < 0.5) {
-        suma += Texel(luzAnterior, q).rgb; n += 1.0; break;
+        vec2 prev = (q * tam * reproyectar.x + reproyectar.yz) / tam;
+        if (prev.x >= 0.0 && prev.y >= 0.0 && prev.x <= 1.0 && prev.y <= 1.0) {
+          suma += Texel(luzAnterior, prev).rgb;
+        }
+        n += 1.0;
+        break;
       }
     }
   }
@@ -164,6 +173,7 @@ function M.new(ancho, alto)
   local s = setmetatable({
     w = ancho or 512, h = alto or 288, niveles = 5,
     rebote = 0.9, exposicion = 1.5, ambiente = 0.03, fuerza = 4, cielo = { 0, 0, 0 },
+    historyResets = 0,
   }, M)
   assert(s.w % 32 == 0 and s.h % 32 == 0, "la resolución debe ser múltiplo de 32")
   local w, h = s.w, s.h
@@ -212,7 +222,8 @@ local function dibujarEn(c, fn)
 end
 
 -- suelo(): fondo.  muros(): obstáculos.  emisores(luz): llamar luz(intensidad) y dibujar
-function M:render(suelo, muros, emisores)
+-- reproyectar (opcional): { k, desplazamientoX, desplazamientoY } del historial.
+function M:render(suelo, muros, emisores, reproyectar)
   local sh, tam = self.sh, { self.w, self.h }
   G.push("all")
   G.origin()
@@ -235,6 +246,7 @@ function M:render(suelo, muros, emisores)
   enviar(sh.preparar, "luzAnterior", self.luz)
   enviar(sh.preparar, "tam", tam)
   enviar(sh.preparar, "rebote", self.rebote)
+  enviar(sh.preparar, "reproyectar", reproyectar or { 1, 0, 0 })
   pase(self, self.escena, sh.preparar)
 
   -- Jump Flood: distancia al obstáculo más cercano
@@ -278,6 +290,7 @@ function M:release()
 end
 
 function M:resetHistory()
+  self.historyResets = self.historyResets + 1
   G.push("all")
   G.setCanvas(self.luz)
   G.setScissor()

@@ -54,7 +54,7 @@ El centro se propone a partir de la cobertura alfa. Si el recorte necesita ajust
 
 En Estación de salto, **F4** muestra las juntas sobre el nivel. Verde indica que la muestra no encontró problemas, ámbar marca diferencias de color y rojo indica transparencia en la junta original. El diagnóstico compara muestras a ambos lados del corte. Ayuda a detectar discontinuidades, pero la continuidad del dibujo se verifica mirando la franja completa. El gris indica que un asset se cargó sin análisis de juntas.
 
-Las pruebas comprueban salto anticipado, tolerancia al borde, cambio de dirección del ascensor, orden por pivote, proporción del sprite y opacidad de las juntas al escalar a 1,5×. La suite completa tiene 76 casos. Las vistas 2D (top, cenital, isométrica…) se documentan en [ViewProfiles.md](ViewProfiles.md) y su catálogo en `src/engine/view_profiles.lua`.
+Las pruebas comprueban salto anticipado, tolerancia al borde, cambio de dirección del ascensor, orden por pivote, proporción del sprite y opacidad de las juntas al escalar a 1,5×. La suite completa tiene 79 casos. Las vistas 2D (top, cenital, isométrica…) se documentan en [ViewProfiles.md](ViewProfiles.md) y su catálogo en `src/engine/view_profiles.lua`.
 
 ## Sistemas gráficos y de ambiente
 

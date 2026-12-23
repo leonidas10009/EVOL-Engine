@@ -198,6 +198,6 @@ Hoja de contacto con las 7: [`perfiles_contacto.png`](capturas/perfiles_contacto
 
 ## 13. Verificación
 
-- **Pruebas:** la suite de LÖVE pasa de 65 a **76 pruebas**; 11 llevan el prefijo `View profiles:` (catálogo, proyección, profundidad, movimiento, tipos de juego, características, sprites, informes, CLI, laboratorio y puente con topdown.lua). Filtro: `lovec . --test --test-filter="View profiles"`.
+- **Pruebas:** la suite de LÖVE suma **79 pruebas**. De ellas, 11 llevan el prefijo `View profiles:` (catálogo, proyección, profundidad, movimiento, tipos de juego, características, sprites, informes, CLI, laboratorio y puente con topdown.lua); la suite incluye además el posproceso HDR y la reproyección de radiancia. Filtro: `lovec . --test --test-filter="View profiles"`.
 - **check.py:** `python check.py` ejecuta la suite completa, el filtro `View profiles:`, los catálogos JSON/MD, la CLI, las capturas PNG (valida chunks, filtros y píxeles), la documentación, el catálogo MCP y el estado de Git. Devuelve PASS/FAIL y un informe en `check_artifacts/check_report.json`.
 - **MCP:** la integración `view_profiles` está registrada en `tools/lumen_mcp/integration_catalog.py` con el filtro `View profiles:`; se valida con `validate_engine_integration`. Ver [MCP.md](MCP.md).

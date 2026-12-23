@@ -34,7 +34,7 @@ ARTIFACTS = ROOT / "check_artifacts"
 PROFILE_IDS = ["top", "side", "topdown", "aerial", "isometric", "dimetric45", "oblique"]
 MOVEMENT_IDS = ["4way", "8way", "diagonal45", "free", "platformer", "beatEmUp", "aerial"]
 EXPECTED_COUNTS = {"views": 7, "movements": 7, "families": 2, "gameTypes": 13, "systems": 13}
-EXPECTED_TESTS = 76
+EXPECTED_TESTS = 79
 EXPECTED_PROFILE_TESTS = 11
 REPO_URL = "https://github.com/leonidas10009/EVOL-Engine"
 ARTICLE_URL = "https://zaragozamakerspace.com/leccion/python-games-vistas-2d/"
@@ -314,6 +314,7 @@ def check_files() -> tuple[bool, str]:
         "src/engine/view_profiles.lua", "src/demo/view_lab.lua", "src/util/cli.lua", "tests/run.lua",
         "tools/lumen_mcp/integration_catalog.py", "tools/lumen_mcp/server.py",
         "docs/ViewProfiles.md", "docs/ViewProfilesCatalog.md", "docs/Reusable2D.md", "docs/MCP.md",
+        "docs/Integracion_MotorGfx.md",
     ]
     required += [f"docs/capturas/perfil_{pid}.png" for pid in PROFILE_IDS]
     missing = [rel for rel in required if not (ROOT / rel).is_file()]
@@ -607,15 +608,18 @@ def check_fresh_captures() -> tuple[bool, str]:
 def check_docs() -> tuple[bool, str]:
     problems: list[str] = []
     expectations = {
-        "README.md": [REPO_URL, "docs/ViewProfiles.md", "76", "View profiles:", "docs/capturas/perfiles_contacto.png"],
+        "README.md": [REPO_URL, "docs/ViewProfiles.md", "79", "View profiles:", "docs/capturas/perfiles_contacto.png"],
         "docs/ViewProfiles.md": [
             REPO_URL, ARTICLE_URL, "src/engine/view_profiles.lua", "src/demo/view_lab.lua",
-            "--profile=PERFIL", "--profiles=md", "--profiles=json", "check.py", "76",
+            "--profile=PERFIL", "--profiles=md", "--profiles=json", "check.py", "79",
             "View profiles:", "Aérea", "Isométrica", "Dimétrica 45°", "Oblicua",
         ],
-        "project_documentation.md": ["76", "view_profiles.lua", "ViewProfiles.md", REPO_URL],
-        "development_plan.md": ["76", "ViewProfiles.md", "view_profiles.lua"],
+        "project_documentation.md": ["79", "view_profiles.lua", "ViewProfiles.md", REPO_URL],
+        "development_plan.md": ["79", "ViewProfiles.md", "view_profiles.lua"],
         "docs/Reusable2D.md": ["ViewProfiles.md", "view_profiles.lua"],
+        "docs/Integracion_MotorGfx.md": [
+            "motor_gfx", "src/engine/postfx.lua", "Deferred.makeLUT", "frame.distortion", "docs/PostProcessing.md",
+        ],
         "docs/MCP.md": ["view_profiles", "View profiles:"],
         "docs/ViewProfilesCatalog.md": ["# Perfiles de vista 2D", "## Perfiles de vista", "## Matriz de compatibilidad"],
         "PLAN.md": ["- [x] 8."],

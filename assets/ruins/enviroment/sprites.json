@@ -1,0 +1,620 @@
+{
+  "width": 1152,
+  "height": 864,
+  "mode": "components",
+  "sheet": "ruins",
+  "batch": "2026-12-22_21-38-25",
+  "sprites": [
+    {
+      "name": "ruins_silueta_azul_organico_001_98x118_2026-12-22_21-38-25",
+      "file": "ruins_silueta_azul_organico_001_98x118_2026-12-22_21-38-25.png",
+      "x": 38,
+      "y": 17,
+      "w": 98,
+      "h": 118,
+      "order": 0,
+      "pivot": {
+        "x": 49,
+        "y": 59
+      }
+    },
+    {
+      "name": "ruins_silueta_azul_organico_002_103x115_2026-12-22_21-38-25",
+      "file": "ruins_silueta_azul_organico_002_103x115_2026-12-22_21-38-25.png",
+      "x": 178,
+      "y": 18,
+      "w": 103,
+      "h": 115,
+      "order": 1,
+      "pivot": {
+        "x": 51.5,
+        "y": 57.5
+      }
+    },
+    {
+      "name": "ruins_silueta_azul_irregular_003_90x116_2026-12-22_21-38-25",
+      "file": "ruins_silueta_azul_irregular_003_90x116_2026-12-22_21-38-25.png",
+      "x": 326,
+      "y": 18,
+      "w": 90,
+      "h": 116,
+      "order": 2,
+      "pivot": {
+        "x": 45,
+        "y": 58
+      }
+    },
+    {
+      "name": "ruins_silueta_azul_amarillo_organico_004_119x128_2026-12-22_21-38-25",
+      "file": "ruins_silueta_azul_amarillo_organico_004_119x128_2026-12-22_21-38-25.png",
+      "x": 462,
+      "y": 18,
+      "w": 119,
+      "h": 128,
+      "order": 3,
+      "pivot": {
+        "x": 59.5,
+        "y": 64
+      }
+    },
+    {
+      "name": "ruins_silueta_esquina_piedra_musgo_005_84x131_2026-12-22_21-38-25",
+      "file": "ruins_silueta_esquina_piedra_musgo_005_84x131_2026-12-22_21-38-25.png",
+      "x": 603,
+      "y": 10,
+      "w": 84,
+      "h": 131,
+      "order": 4,
+      "pivot": {
+        "x": 42,
+        "y": 65.5
+      }
+    },
+    {
+      "name": "ruins_silueta_esquina_piedra_006_78x131_2026-12-22_21-38-25",
+      "file": "ruins_silueta_esquina_piedra_006_78x131_2026-12-22_21-38-25.png",
+      "x": 753,
+      "y": 10,
+      "w": 78,
+      "h": 131,
+      "order": 5,
+      "pivot": {
+        "x": 39,
+        "y": 65.5
+      }
+    },
+    {
+      "name": "ruins_silueta_esquina_piedra_musgo_007_82x132_2026-12-22_21-38-25",
+      "file": "ruins_silueta_esquina_piedra_musgo_007_82x132_2026-12-22_21-38-25.png",
+      "x": 897,
+      "y": 10,
+      "w": 82,
+      "h": 132,
+      "order": 6,
+      "pivot": {
+        "x": 41,
+        "y": 66
+      }
+    },
+    {
+      "name": "ruins_silueta_azul_cian_redondo_008_120x128_2026-12-22_21-38-25",
+      "file": "ruins_silueta_azul_cian_redondo_008_120x128_2026-12-22_21-38-25.png",
+      "x": 1019,
+      "y": 9,
+      "w": 120,
+      "h": 128,
+      "order": 7,
+      "pivot": {
+        "x": 60,
+        "y": 64
+      }
+    },
+    {
+      "name": "ruins_silueta_caja_madera_009_96x114_2026-12-22_21-38-25",
+      "file": "ruins_silueta_caja_madera_009_96x114_2026-12-22_21-38-25.png",
+      "x": 24,
+      "y": 162,
+      "w": 96,
+      "h": 114,
+      "order": 8,
+      "pivot": {
+        "x": 48,
+        "y": 57
+      }
+    },
+    {
+      "name": "ruins_silueta_caja_madera_010_96x114_2026-12-22_21-38-25",
+      "file": "ruins_silueta_caja_madera_010_96x114_2026-12-22_21-38-25.png",
+      "x": 168,
+      "y": 162,
+      "w": 96,
+      "h": 114,
+      "order": 9,
+      "pivot": {
+        "x": 48,
+        "y": 57
+      }
+    },
+    {
+      "name": "ruins_silueta_caja_madera_011_96x114_2026-12-22_21-38-25",
+      "file": "ruins_silueta_caja_madera_011_96x114_2026-12-22_21-38-25.png",
+      "x": 312,
+      "y": 162,
+      "w": 96,
+      "h": 114,
+      "order": 10,
+      "pivot": {
+        "x": 48,
+        "y": 57
+      }
+    },
+    {
+      "name": "ruins_silueta_marron_redondo_012_114x124_2026-12-22_21-38-25",
+      "file": "ruins_silueta_marron_redondo_012_114x124_2026-12-22_21-38-25.png",
+      "x": 447,
+      "y": 158,
+      "w": 114,
+      "h": 124,
+      "order": 11,
+      "pivot": {
+        "x": 57,
+        "y": 62
+      }
+    },
+    {
+      "name": "ruins_silueta_esquina_piedra_musgo_013_90x132_2026-12-22_21-38-25",
+      "file": "ruins_silueta_esquina_piedra_musgo_013_90x132_2026-12-22_21-38-25.png",
+      "x": 602,
+      "y": 153,
+      "w": 90,
+      "h": 132,
+      "order": 12,
+      "pivot": {
+        "x": 45,
+        "y": 66
+      }
+    },
+    {
+      "name": "ruins_silueta_esquina_piedra_musgo_014_87x132_2026-12-22_21-38-25",
+      "file": "ruins_silueta_esquina_piedra_musgo_014_87x132_2026-12-22_21-38-25.png",
+      "x": 749,
+      "y": 153,
+      "w": 87,
+      "h": 132,
+      "order": 13,
+      "pivot": {
+        "x": 43.5,
+        "y": 66
+      }
+    },
+    {
+      "name": "ruins_silueta_esquina_piedra_015_78x133_2026-12-22_21-38-25",
+      "file": "ruins_silueta_esquina_piedra_015_78x133_2026-12-22_21-38-25.png",
+      "x": 897,
+      "y": 153,
+      "w": 78,
+      "h": 133,
+      "order": 14,
+      "pivot": {
+        "x": 39,
+        "y": 66.5
+      }
+    },
+    {
+      "name": "ruins_silueta_bandera_roja_016_74x133_2026-12-22_21-38-25",
+      "file": "ruins_silueta_bandera_roja_016_74x133_2026-12-22_21-38-25.png",
+      "x": 1043,
+      "y": 150,
+      "w": 74,
+      "h": 133,
+      "order": 15,
+      "pivot": {
+        "x": 37,
+        "y": 66.5
+      }
+    },
+    {
+      "name": "ruins_silueta_marron_redondo_017_105x121_2026-12-22_21-38-25",
+      "file": "ruins_silueta_marron_redondo_017_105x121_2026-12-22_21-38-25.png",
+      "x": 19,
+      "y": 303,
+      "w": 105,
+      "h": 121,
+      "order": 16,
+      "pivot": {
+        "x": 52.5,
+        "y": 60.5
+      }
+    },
+    {
+      "name": "ruins_silueta_caja_madera_018_96x114_2026-12-22_21-38-25",
+      "file": "ruins_silueta_caja_madera_018_96x114_2026-12-22_21-38-25.png",
+      "x": 168,
+      "y": 305,
+      "w": 96,
+      "h": 114,
+      "order": 17,
+      "pivot": {
+        "x": 48,
+        "y": 57
+      }
+    },
+    {
+      "name": "ruins_silueta_caja_madera_019_95x112_2026-12-22_21-38-25",
+      "file": "ruins_silueta_caja_madera_019_95x112_2026-12-22_21-38-25.png",
+      "x": 312,
+      "y": 307,
+      "w": 95,
+      "h": 112,
+      "order": 18,
+      "pivot": {
+        "x": 47.5,
+        "y": 56
+      }
+    },
+    {
+      "name": "ruins_silueta_marron_redondo_020_114x125_2026-12-22_21-38-25",
+      "file": "ruins_silueta_marron_redondo_020_114x125_2026-12-22_21-38-25.png",
+      "x": 447,
+      "y": 300,
+      "w": 114,
+      "h": 125,
+      "order": 19,
+      "pivot": {
+        "x": 57,
+        "y": 62.5
+      }
+    },
+    {
+      "name": "ruins_silueta_cian_azul_redondo_021_116x121_2026-12-22_21-38-25",
+      "file": "ruins_silueta_cian_azul_redondo_021_116x121_2026-12-22_21-38-25.png",
+      "x": 590,
+      "y": 299,
+      "w": 116,
+      "h": 121,
+      "order": 20,
+      "pivot": {
+        "x": 58,
+        "y": 60.5
+      }
+    },
+    {
+      "name": "ruins_silueta_morado_redondo_022_116x129_2026-12-22_21-38-25",
+      "file": "ruins_silueta_morado_redondo_022_116x129_2026-12-22_21-38-25.png",
+      "x": 732,
+      "y": 299,
+      "w": 116,
+      "h": 129,
+      "order": 21,
+      "pivot": {
+        "x": 58,
+        "y": 64.5
+      }
+    },
+    {
+      "name": "ruins_silueta_azul_redondo_compuesto_023_103x114_2026-12-22_21-38-25",
+      "file": "ruins_silueta_azul_redondo_compuesto_023_103x114_2026-12-22_21-38-25.png",
+      "x": 885,
+      "y": 307,
+      "w": 103,
+      "h": 114,
+      "order": 22,
+      "pivot": {
+        "x": 51.5,
+        "y": 57
+      }
+    },
+    {
+      "name": "ruins_silueta_roca_redonda_024_98x102_2026-12-22_21-38-25",
+      "file": "ruins_silueta_roca_redonda_024_98x102_2026-12-22_21-38-25.png",
+      "x": 1031,
+      "y": 313,
+      "w": 98,
+      "h": 102,
+      "order": 23,
+      "pivot": {
+        "x": 49,
+        "y": 51
+      }
+    },
+    {
+      "name": "ruins_silueta_esquina_piedra_musgo_025_84x132_2026-12-22_21-38-25",
+      "file": "ruins_silueta_esquina_piedra_musgo_025_84x132_2026-12-22_21-38-25.png",
+      "x": 27,
+      "y": 441,
+      "w": 84,
+      "h": 132,
+      "order": 24,
+      "pivot": {
+        "x": 42,
+        "y": 66
+      }
+    },
+    {
+      "name": "ruins_silueta_esquina_piedra_026_78x132_2026-12-22_21-38-25",
+      "file": "ruins_silueta_esquina_piedra_026_78x132_2026-12-22_21-38-25.png",
+      "x": 177,
+      "y": 441,
+      "w": 78,
+      "h": 132,
+      "order": 25,
+      "pivot": {
+        "x": 39,
+        "y": 66
+      }
+    },
+    {
+      "name": "ruins_silueta_esquina_piedra_musgo_027_82x132_2026-12-22_21-38-25",
+      "file": "ruins_silueta_esquina_piedra_musgo_027_82x132_2026-12-22_21-38-25.png",
+      "x": 321,
+      "y": 441,
+      "w": 82,
+      "h": 132,
+      "order": 26,
+      "pivot": {
+        "x": 41,
+        "y": 66
+      }
+    },
+    {
+      "name": "ruins_silueta_marron_redondo_028_108x123_2026-12-22_21-38-25",
+      "file": "ruins_silueta_marron_redondo_028_108x123_2026-12-22_21-38-25.png",
+      "x": 450,
+      "y": 451,
+      "w": 108,
+      "h": 123,
+      "order": 27,
+      "pivot": {
+        "x": 54,
+        "y": 61.5
+      }
+    },
+    {
+      "name": "ruins_silueta_bandera_roja_029_74x118_2026-12-22_21-38-25",
+      "file": "ruins_silueta_bandera_roja_029_74x118_2026-12-22_21-38-25.png",
+      "x": 610,
+      "y": 443,
+      "w": 74,
+      "h": 118,
+      "order": 28,
+      "pivot": {
+        "x": 37,
+        "y": 59
+      }
+    },
+    {
+      "name": "ruins_silueta_bandera_roja_030_83x114_2026-12-22_21-38-25",
+      "file": "ruins_silueta_bandera_roja_030_83x114_2026-12-22_21-38-25.png",
+      "x": 751,
+      "y": 446,
+      "w": 83,
+      "h": 114,
+      "order": 29,
+      "pivot": {
+        "x": 41.5,
+        "y": 57
+      }
+    },
+    {
+      "name": "ruins_silueta_fogata_031_86x90_2026-12-22_21-38-25",
+      "file": "ruins_silueta_fogata_031_86x90_2026-12-22_21-38-25.png",
+      "x": 893,
+      "y": 458,
+      "w": 86,
+      "h": 90,
+      "order": 30,
+      "pivot": {
+        "x": 43,
+        "y": 45
+      }
+    },
+    {
+      "name": "ruins_silueta_multicolor_redondo_032_97x106_2026-12-22_21-38-25",
+      "file": "ruins_silueta_multicolor_redondo_032_97x106_2026-12-22_21-38-25.png",
+      "x": 1031,
+      "y": 458,
+      "w": 97,
+      "h": 106,
+      "order": 31,
+      "pivot": {
+        "x": 48.5,
+        "y": 53
+      }
+    },
+    {
+      "name": "ruins_silueta_marron_redondo_033_108x119_2026-12-22_21-38-25",
+      "file": "ruins_silueta_marron_redondo_033_108x119_2026-12-22_21-38-25.png",
+      "x": 20,
+      "y": 596,
+      "w": 108,
+      "h": 119,
+      "order": 32,
+      "pivot": {
+        "x": 54,
+        "y": 59.5
+      }
+    },
+    {
+      "name": "ruins_silueta_marron_cuadrado_034_93x114_2026-12-22_21-38-25",
+      "file": "ruins_silueta_marron_cuadrado_034_93x114_2026-12-22_21-38-25.png",
+      "x": 169,
+      "y": 596,
+      "w": 93,
+      "h": 114,
+      "order": 33,
+      "pivot": {
+        "x": 46.5,
+        "y": 57
+      }
+    },
+    {
+      "name": "ruins_silueta_marron_organico_035_106x120_2026-12-22_21-38-25",
+      "file": "ruins_silueta_marron_organico_035_106x120_2026-12-22_21-38-25.png",
+      "x": 309,
+      "y": 592,
+      "w": 106,
+      "h": 120,
+      "order": 34,
+      "pivot": {
+        "x": 53,
+        "y": 60
+      }
+    },
+    {
+      "name": "ruins_silueta_marron_redondo_036_113x125_2026-12-22_21-38-25",
+      "file": "ruins_silueta_marron_redondo_036_113x125_2026-12-22_21-38-25.png",
+      "x": 448,
+      "y": 587,
+      "w": 113,
+      "h": 125,
+      "order": 35,
+      "pivot": {
+        "x": 56.5,
+        "y": 62.5
+      }
+    },
+    {
+      "name": "ruins_silueta_azul_irregular_037_48x68_2026-12-22_21-38-25",
+      "file": "ruins_silueta_azul_irregular_037_48x68_2026-12-22_21-38-25.png",
+      "x": 623,
+      "y": 609,
+      "w": 48,
+      "h": 68,
+      "order": 36,
+      "pivot": {
+        "x": 24,
+        "y": 34
+      }
+    },
+    {
+      "name": "ruins_silueta_verde_organico_038_115x113_2026-12-22_21-38-25",
+      "file": "ruins_silueta_verde_organico_038_115x113_2026-12-22_21-38-25.png",
+      "x": 734,
+      "y": 589,
+      "w": 115,
+      "h": 113,
+      "order": 37,
+      "pivot": {
+        "x": 57.5,
+        "y": 56.5
+      }
+    },
+    {
+      "name": "ruins_silueta_verde_irregular_039_152x259_2026-12-22_21-38-25",
+      "file": "ruins_silueta_verde_irregular_039_152x259_2026-12-22_21-38-25.png",
+      "x": 859,
+      "y": 589,
+      "w": 152,
+      "h": 259,
+      "order": 38,
+      "pivot": {
+        "x": 76,
+        "y": 129.5
+      }
+    },
+    {
+      "name": "ruins_silueta_verde_contorno_compuesto_041_112x96_2026-12-22_21-38-25",
+      "file": "ruins_silueta_verde_contorno_compuesto_041_112x96_2026-12-22_21-38-25.png",
+      "x": 1020,
+      "y": 607,
+      "w": 112,
+      "h": 96,
+      "order": 39,
+      "pivot": {
+        "x": 56,
+        "y": 48
+      }
+    },
+    {
+      "name": "ruins_silueta_arbusto_047_131x104_2026-12-22_21-38-25",
+      "file": "ruins_silueta_arbusto_047_131x104_2026-12-22_21-38-25.png",
+      "x": 6,
+      "y": 742,
+      "w": 131,
+      "h": 104,
+      "order": 40,
+      "pivot": {
+        "x": 65.5,
+        "y": 52
+      }
+    },
+    {
+      "name": "ruins_silueta_verde_organico_048_142x104_2026-12-22_21-38-25",
+      "file": "ruins_silueta_verde_organico_048_142x104_2026-12-22_21-38-25.png",
+      "x": 145,
+      "y": 744,
+      "w": 142,
+      "h": 104,
+      "order": 41,
+      "pivot": {
+        "x": 71,
+        "y": 52
+      }
+    },
+    {
+      "name": "ruins_silueta_verde_irregular_049_123x118_2026-12-22_21-38-25",
+      "file": "ruins_silueta_verde_irregular_049_123x118_2026-12-22_21-38-25.png",
+      "x": 305,
+      "y": 732,
+      "w": 123,
+      "h": 118,
+      "order": 42,
+      "pivot": {
+        "x": 61.5,
+        "y": 59
+      }
+    },
+    {
+      "name": "ruins_silueta_arbusto_050_130x108_2026-12-22_21-38-25",
+      "file": "ruins_silueta_arbusto_050_130x108_2026-12-22_21-38-25.png",
+      "x": 440,
+      "y": 743,
+      "w": 130,
+      "h": 108,
+      "order": 43,
+      "pivot": {
+        "x": 65,
+        "y": 54
+      }
+    },
+    {
+      "name": "ruins_silueta_arbusto_051_122x88_2026-12-22_21-38-25",
+      "file": "ruins_silueta_arbusto_051_122x88_2026-12-22_21-38-25.png",
+      "x": 587,
+      "y": 743,
+      "w": 122,
+      "h": 88,
+      "order": 44,
+      "pivot": {
+        "x": 61,
+        "y": 44
+      }
+    },
+    {
+      "name": "ruins_silueta_verde_organico_052_91x125_2026-12-22_21-38-25",
+      "file": "ruins_silueta_verde_organico_052_91x125_2026-12-22_21-38-25.png",
+      "x": 746,
+      "y": 729,
+      "w": 91,
+      "h": 125,
+      "order": 45,
+      "pivot": {
+        "x": 45.5,
+        "y": 62.5
+      }
+    },
+    {
+      "name": "ruins_silueta_verde_irregular_compuesto_053_117x104_2026-12-22_21-38-25",
+      "file": "ruins_silueta_verde_irregular_compuesto_053_117x104_2026-12-22_21-38-25.png",
+      "x": 1018,
+      "y": 738,
+      "w": 117,
+      "h": 104,
+      "order": 46,
+      "pivot": {
+        "x": 58.5,
+        "y": 52
+      }
+    }
+  ]
+}

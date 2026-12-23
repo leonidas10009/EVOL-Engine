@@ -1,10 +1,14 @@
 -- Pipeline de iluminación 2-D diferida.
 --
--- Pasada 1 (geometría): albedo -> diffuseCanvas, normales -> normalCanvas,
---                       emisión -> emissionCanvas.
--- Pasada 2 (luces):     cada luz se acumula aditivamente en lightCanvas (HDR).
--- Pasada 3 (combine):   diffuse * (ambiente + luz) + emisión -> pantalla.
+-- Pasada 1 (geometría): albedo -> diffuse, normales -> normal, emisión -> emission.
+-- Pasada 2 (luces):     cada luz se acumula aditivamente en light (HDR).
+-- Pasada 3 (escena):    diffuse * (ambiente + luz + radiancia) + emisión -> scene
+--                       en espacio lineal HDR (shaders/scene_hdr.glsl).
+-- Pasada 4 (posproceso): bloom multinivel, LUT, distorsión, ACES, viñeta y grano
+--                       (src/engine/postfx.lua) -> pantalla. Las vistas de
+--                       depuración (debugMode > 0) usan combine.glsl directamente.
 local DeferredShaders = require("shaders.deferred")
+local PostFX = require("src.engine.postfx")
 
 local Deferred = {}
 Deferred.__index = Deferred
@@ -26,9 +30,16 @@ function Deferred.new(width, height, opts)
   local self = setmetatable({
     allowHDR = opts.allowHDR ~= false,
     hdr = false,
+    bloomLevelsUsed = 1,
     shadowBoxes = {}, shadowOwners = {}, shadowHeights = {}, shadowDistances = {},
   }, Deferred)
   self.shaders = DeferredShaders.load()
+  local postfxOk, postfx = pcall(PostFX.new, {
+    bloomLevels = opts.bloomLevels,
+    lut = opts.lut,
+    lutMix = opts.lutMix,
+  })
+  self.postfx = postfxOk and postfx or nil
   self:resize(width, height)
   return self
 end
@@ -51,21 +62,46 @@ function Deferred:resize(width, height)
     light = newCanvas(width, height, "rgba8")
     hdr = false
   end
-  assert(diffuse and normal and emission and light, "No se pudieron crear los canvases del pipeline diferido")
+  local scene = newCanvas(width, height, hdr and "rgba16f" or "rgba8")
+  if not scene then
+    scene = newCanvas(width, height, "rgba8")
+    hdr = false
+  end
+  assert(diffuse and normal and emission and light and scene, "No se pudieron crear los canvases del pipeline diferido")
 
+  local previous = self.canvases
   self.width, self.height = width, height
-  self.bloomCanvases, self.bloomUnavailable = nil, false
+  self.hdr = hdr
+  self.bloomLevelsUsed = 1
   self.canvases = {
     diffuse = diffuse,
     normal = normal,
     emission = emission,
     light = light,
+    scene = scene,
   }
-  self.hdr = hdr
+  if self.postfx then self.postfx:resize(width, height, self.hdr) end
+  if previous then
+    for _, canvas in pairs(previous) do canvas:release() end
+  end
 end
 
 function Deferred:getCanvas(name)
   return self.canvases[name]
+end
+
+--- Cambia la LUT global del posproceso (nil la desactiva). La imagen es
+-- propiedad de quien llama; `Deferred` no la libera.
+function Deferred:setLUT(lut, mix)
+  if self.postfx then self.postfx:setLUT(lut, mix) end
+end
+
+--- Libera canvases, shaders y recursos del posproceso.
+function Deferred:release()
+  for _, canvas in pairs(self.canvases) do canvas:release() end
+  if self.postfx then self.postfx:release() end
+  for _, shader in pairs(self.shaders) do shader:release() end
+  self.canvases, self.postfx, self.shaders = {}, nil, {}
 end
 
 function Deferred:renderOwners(camera, draw)
@@ -213,75 +249,103 @@ function Deferred:renderLights(camera, lights, walls, spriteOccluders)
   return shadowPairs, omittedPairs
 end
 
-function Deferred:renderBloom(frame)
-  local strength = frame.bloom or 0
-  if strength <= 0 or self.bloomUnavailable or (frame.debugMode or 0) ~= 0 then return nil, 0 end
-  local width, height = math.max(1, math.floor(self.width / 2)), math.max(1, math.floor(self.height / 2))
-  if not self.bloomCanvases then
-    local format = self.hdr and "rgba16f" or "rgba8"
-    local a, b = newCanvas(width, height, format), newCanvas(width, height, format)
-    if not (a and b) then
-      self.bloomUnavailable = true
-      return nil, 0
-    end
-    self.bloomCanvases = { a, b }
-  end
-  self.shaders.bloom = self.shaders.bloom or love.graphics.newShader("shaders/bloom.glsl")
-  local shader, c = self.shaders.bloom, self.canvases
-  local a, b = unpack(self.bloomCanvases)
+--- Compone la escena lineal HDR (albedo * (ambiente + luz + radiancia) + emisión)
+-- en el canvas `scene`. Es la entrada de la cadena de bloom y del pase final.
+function Deferred:composeScene(opts)
+  opts = opts or {}
+  local c, shader = self.canvases, self.shaders.scene
   local g = love.graphics
   g.push("all")
-  g.setColor(1, 1, 1, 1)
+  g.setCanvas(c.scene)
   g.setBlendMode("replace", "premultiplied")
+  g.setColor(1, 1, 1, 1)
   g.setShader(shader)
-  g.setCanvas(a)
-  shader:send("u_light", c.light)
-  shader:send("u_emission", c.emission)
-  shader:send("u_ambient", frame.ambient or { 0.05, 0.065, 0.12 })
-  shader:send("u_emissionIntensity", frame.emissionIntensity or 1.8)
-  shader:send("u_extract", 1)
-  g.draw(c.diffuse, 0, 0, width / self.width, height / self.height)
-
-  shader:send("u_extract", 0)
-  g.setCanvas(b)
-  shader:send("u_blurStep", { 1 / width, 0 })
-  g.draw(a)
-  g.setCanvas(a)
-  shader:send("u_blurStep", { 0, 1 / height })
-  g.draw(b)
+  shader:send("u_diffuseTex", c.diffuse)
+  shader:send("u_lightTex", c.light)
+  shader:send("u_emissionTex", c.emission)
+  shader:send("u_ambient", opts.ambient or { 0.05, 0.065, 0.12 })
+  shader:send("u_emissionIntensity", opts.emissionIntensity or 1.8)
+  shader:send("u_canvasSize", { self.width, self.height })
+  shader:send("u_radianceTex", opts.radianceTexture or c.light)
+  shader:send("u_radianceStrength", opts.radianceTexture and (opts.radianceStrength or 0) or 0)
+  g.draw(c.diffuse)
   g.pop()
-  return a, 3
+end
+
+--- Pirámide de bloom multinivel sobre el canvas `scene`.
+-- Devuelve (canvas de bloom, número de pases, niveles usados).
+function Deferred:renderBloom(frame)
+  frame = frame or {}
+  local strength = frame.bloom or 0
+  self.bloomLevelsUsed = 1
+  if strength <= 0 or not self.postfx or self.postfx.levels == 0 or (frame.debugMode or 0) ~= 0 then
+    return nil, 0, 0
+  end
+  local bloom, calls, levels = self.postfx:renderBloom(self.canvases.scene, {
+    levels = frame.bloomLevels or self.postfx.levels,
+    threshold = frame.bloomThreshold ~= nil and frame.bloomThreshold or 0.65,
+    softness = frame.bloomSoftness ~= nil and frame.bloomSoftness or 0.2,
+  })
+  self.bloomLevelsUsed = levels or 1
+  return bloom, calls, levels or 0
+end
+
+--- Dibuja el buffer de distorsión de pantalla para este fotograma.
+-- `draw` recibe la transformación de cámara activa (si se pasa) y debe dibujar
+-- desplazamientos en píxeles: canal r = x, canal g = y, con mezcla aditiva.
+function Deferred:renderDistortion(camera, draw)
+  if not self.postfx or not draw then return false end
+  return self.postfx:renderDistortion(camera, draw)
 end
 
 --- Combina los buffers y presenta el resultado en la pantalla.
 function Deferred:present(opts)
   opts = opts or {}
   local c = self.canvases
-  local shader = self.shaders.combine
+  local g = love.graphics
+  local debugMode = opts.debugMode or 0
 
-  love.graphics.push("all")
-  love.graphics.setCanvas()
-  love.graphics.setShader(shader)
-  love.graphics.setBlendMode("alpha")
-  love.graphics.setColor(1, 1, 1, 1)
+  -- Vistas de depuración (F2) o respaldo sin PostFX: ruta directa clásica.
+  if debugMode > 0 or not self.postfx then
+    local shader = self.shaders.combine
+    g.push("all")
+    if opts.target then g.setCanvas(opts.target) else g.setCanvas() end
+    g.setShader(shader)
+    g.setBlendMode("alpha")
+    g.setColor(1, 1, 1, 1)
+    shader:send("u_diffuseTex", c.diffuse)
+    shader:send("u_normalTex", c.normal)
+    shader:send("u_lightTex", c.light)
+    shader:send("u_emissionTex", c.emission)
+    shader:send("u_ambient", opts.ambient or { 0.05, 0.065, 0.12 })
+    shader:send("u_exposure", opts.exposure or 1.0)
+    shader:send("u_emissionIntensity", opts.emissionIntensity or 1.8)
+    shader:send("u_vignette", opts.vignette or 0.55)
+    shader:send("u_debugMode", debugMode)
+    shader:send("u_canvasSize", { self.width, self.height })
+    shader:send("u_bloomTex", opts.bloomTexture or c.emission)
+    shader:send("u_bloomStrength", opts.bloomTexture and opts.bloom or 0)
+    shader:send("u_radianceTex", opts.radianceTexture or c.light)
+    shader:send("u_radianceStrength", opts.radianceTexture and opts.radianceStrength or 0)
+    g.draw(c.diffuse, 0, 0)
+    g.pop()
+    return
+  end
 
-  shader:send("u_diffuseTex", c.diffuse)
-  shader:send("u_normalTex", c.normal)
-  shader:send("u_lightTex", c.light)
-  shader:send("u_emissionTex", c.emission)
-  shader:send("u_ambient", opts.ambient or { 0.05, 0.065, 0.12 })
-  shader:send("u_exposure", opts.exposure or 1.0)
-  shader:send("u_emissionIntensity", opts.emissionIntensity or 1.8)
-  shader:send("u_vignette", opts.vignette or 0.55)
-  shader:send("u_debugMode", opts.debugMode or 0)
-  shader:send("u_canvasSize", { self.width, self.height })
-  shader:send("u_bloomTex", opts.bloomTexture or c.emission)
-  shader:send("u_bloomStrength", opts.bloomTexture and opts.bloom or 0)
-  shader:send("u_radianceTex", opts.radianceTexture or c.light)
-  shader:send("u_radianceStrength", opts.radianceTexture and opts.radianceStrength or 0)
-
-  love.graphics.draw(c.diffuse, 0, 0)
-  love.graphics.pop()
+  self.postfx:present(c.scene, opts.bloomTexture, self.bloomLevelsUsed, {
+    target = opts.target,
+    exposure = opts.exposure or 1.0,
+    bloom = opts.bloomTexture and (opts.bloom or 0) or 0,
+    lut = opts.lut,
+    lutMix = opts.lutMix,
+    vignette = opts.vignette ~= nil and opts.vignette or 0.30,
+    grain = opts.grain or 0,
+    aberration = opts.aberration or 0,
+    distortion = opts.distortion == true,
+    time = opts.time,
+  })
 end
+
+Deferred.makeLUT = PostFX.makeLUT
 
 return Deferred

@@ -1,0 +1,87 @@
+{
+  "width": 1344,
+  "height": 756,
+  "mode": "components",
+  "sheet": "campfire",
+  "batch": "2026-12-22_23-18-38",
+  "sprites": [
+    {
+      "name": "campfire_silueta_fogata_001_204x211_2026-12-22_23-18-38",
+      "file": "campfire_silueta_fogata_001_204x211_2026-12-22_23-18-38.png",
+      "x": 23,
+      "y": 285,
+      "w": 204,
+      "h": 211,
+      "order": 0,
+      "pivot": {
+        "x": 102,
+        "y": 105.5
+      }
+    },
+    {
+      "name": "campfire_silueta_fogata_002_205x211_2026-12-22_23-18-38",
+      "file": "campfire_silueta_fogata_002_205x211_2026-12-22_23-18-38.png",
+      "x": 241,
+      "y": 285,
+      "w": 205,
+      "h": 211,
+      "order": 1,
+      "pivot": {
+        "x": 102.5,
+        "y": 105.5
+      }
+    },
+    {
+      "name": "campfire_silueta_fogata_003_205x216_2026-12-22_23-18-38",
+      "file": "campfire_silueta_fogata_003_205x216_2026-12-22_23-18-38.png",
+      "x": 460,
+      "y": 280,
+      "w": 205,
+      "h": 216,
+      "order": 2,
+      "pivot": {
+        "x": 102.5,
+        "y": 108
+      }
+    },
+    {
+      "name": "campfire_silueta_fogata_004_205x217_2026-12-22_23-18-38",
+      "file": "campfire_silueta_fogata_004_205x217_2026-12-22_23-18-38.png",
+      "x": 679,
+      "y": 279,
+      "w": 205,
+      "h": 217,
+      "order": 3,
+      "pivot": {
+        "x": 102.5,
+        "y": 108.5
+      }
+    },
+    {
+      "name": "campfire_silueta_fogata_005_205x220_2026-12-22_23-18-38",
+      "file": "campfire_silueta_fogata_005_205x220_2026-12-22_23-18-38.png",
+      "x": 897,
+      "y": 276,
+      "w": 205,
+      "h": 220,
+      "order": 4,
+      "pivot": {
+        "x": 102.5,
+        "y": 110
+      }
+    },
+    {
+      "name": "campfire_silueta_fogata_006_205x209_2026-12-22_23-18-38",
+      "file": "campfire_silueta_fogata_006_205x209_2026-12-22_23-18-38.png",
+      "x": 1116,
+      "y": 287,
+      "w": 205,
+      "h": 209,
+      "order": 5,
+      "pivot": {
+        "x": 102.5,
+        "y": 104.5
+      }
+    }
+  ]
+}

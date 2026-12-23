@@ -25,7 +25,7 @@ EVOL Engine es un motor 2D sobre **LÖVE 11.5** (LuaJIT + OpenGL) para Windows x
 | MCP | Inventario de plantillas y sprites, validación de CSV por carga y dibujo, pruebas, captura PNG y edición validada de la placa de Estación de salto. |
 | ONNX Runtime local | Los guardianes eligen entre patrullar y perseguir con un modelo lineal local. F2 alterna entre ONNX y Lua. F3 muestra el recuento y la media de inferencia. |
 | Perfiles de vista | Catálogo de 7 vistas 2D (`src/engine/view_profiles.lua`) con movimientos, tipos de juego, sistemas y compatibilidad de sprites. Laboratorio visual `--profile=…` (`src/demo/view_lab.lua`) y catálogo `--profiles=md\|json`. [Guía](docs/ViewProfiles.md) |
-| Verificación | **76/76 pruebas** de LÖVE (11 de `View profiles:`) y comprobación MCP correctas. Benchmark con escenario base, efectos y estrés. |
+| Verificación | **79/79 pruebas** de LÖVE (11 de `View profiles:`, 2 de posproceso y 1 de reproyección de radiancia) y comprobación MCP correctas. Benchmark con escenario base, efectos y estrés. |
 | Hito pendiente | Formato de niveles común con múltiples placas y compuertas enlazadas por ID, edición por MCP y validación de guardado y recarga. |
 
 ## 2. Requisitos
@@ -73,16 +73,17 @@ Ruinas del Dosel conecta `assets/platformer/canopy_guard.onnx` al bucle de juego
 
 ## 5. Iluminación 2‑D diferida
 
-El pipeline real está en `src/engine/deferred.lua`; `shaders/deferred.lua` es solo el cargador de `shaders/light.glsl` y `shaders/combine.glsl`.
+El pipeline real está en `src/engine/deferred.lua` y el posproceso en `src/engine/postfx.lua`; `shaders/deferred.lua` es solo el cargador de `shaders/light.glsl`, `shaders/combine.glsl` y `shaders/scene_hdr.glsl`. La revisión del prototipo `motor_gfx` y las decisiones de integración están en [`docs/Integracion_MotorGfx.md`](docs/Integracion_MotorGfx.md).
 
 | Etapa | Destino | Formato | Qué hace |
 | --- | --- | --- | --- |
 | 1. Geometría (G‑buffer) | `diffuse`, `normal`, `emission` | `rgba8` | Albedo de suelo y sprites; normales (fondo plano `0.5, 0.5, 1`); emisión con mezcla aditiva. |
 | 2. Luces | `light` | `rgba16f` HDR (respaldo `rgba8`) | Un quad por luz visible con `light.glsl`, mezcla aditiva premultiplicada. |
-| 3. Composición | Pantalla | ventana | `combine.glsl`: `albedo × (ambiente + luz) + emisión × intensidad`, viñeta, ACES y gamma; cinco vistas de depuración. |
+| 3. Escena lineal | `scene` | `rgba16f` (respaldo `rgba8`) | `scene_hdr.glsl`: `albedo × (ambiente + luz + radiancia) + emisión × intensidad`, sin tone mapping. |
+| 4. Posproceso | Pantalla | ventana | `postfx.lua`: bloom multinivel, distorsión, aberración radial, exposición, ACES, LUT, viñeta `smoothstep` y grano. Con `debugMode > 0`, `combine.glsl` dibuja la vista de depuración. |
 
 - La posición de mundo se reconstruye con `pixcoord / u_zoom + u_camOrigin` (no se usa `localPosition` en primitivas de LÖVE 11.5).
-- Detalles de shaders, uniforms, parámetros y limitaciones: [`docs/Lighting.md`](docs/Lighting.md).
+- Detalles de shaders, uniforms, parámetros y limitaciones: [`docs/Lighting.md`](docs/Lighting.md) y [`docs/Integracion_MotorGfx.md`](docs/Integracion_MotorGfx.md).
 
 ## 6. Demo «EVOL Engine»
 
@@ -91,7 +92,7 @@ El pipeline real está en `src/engine/deferred.lua`; `shaders/deferred.lua` es s
 - **10 luces:** 4 braseros cálidos, 3 cristales de color (cian, violeta, esmeralda), el farol del jugador y 2 orbes que orbitan; todas con parpadeo, atenuación suave y especular.
 - **Materiales:** 13, generados por código en `src/demo/art/` (albedo, normal map y emisión). No hay imágenes externas para el arte.
 - **Física:** colisiones circulares propias con `collisionOffsetY`, dos iteraciones de empuje y consulta a la rejilla espacial. El [laboratorio de física 2D](docs/Physics.md) usa Box2D.
-- **Tonemapping:** ambiente `{0.055, 0.075, 0.14}`, exposición `1.15`, emisión `2.2`, viñeta `0.58`.
+- **Tonemapping:** ambiente `{0.055, 0.075, 0.14}`, exposición `1.15`, emisión `2.2`, viñeta `smoothstep` `0.30`, grano `0.018`, aberración `0.5`, umbral de bloom `0.65` y rodilla `0.2`.
 
 | Entrada | Acción |
 | --- | --- |
@@ -142,7 +143,7 @@ En las tres ejecuciones: 28,0 lotes `SpriteBatch` y 12,0 grupos de media. El obj
 .\tools\love-11.5\love-11.5-win64\lovec.exe . --test --verbose
 ```
 
-**76 pruebas correctas.** Incluyen los dos niveles de plataformas, el combate, los potenciadores, el ciclo de ataque de los guardianes, la inferencia ONNX, las luces temporales VFX en el canvas diferido, el destello de brasero con presupuesto de calidad y 11 pruebas de `View profiles:` (catálogo, proyección, profundidad, CLI y laboratorio). El código `0` indica éxito, `1` indica fallo de pruebas, `2` indica argumentos inválidos o pruebas no cargables y `3` indica error de arranque (`ERROR_INICIO`).
+**79 pruebas correctas.** Incluyen los dos niveles de plataformas, el combate, los potenciadores, el ciclo de ataque de los guardianes, la inferencia ONNX, las luces temporales VFX en el canvas diferido, el destello de brasero con presupuesto de calidad, el posproceso (LUT, bloom multinivel, distorsión y depuración), la reproyección del historial de radiancia y 11 pruebas de `View profiles:` (catálogo, proyección, profundidad, CLI y laboratorio). El código `0` indica éxito, `1` indica fallo de pruebas, `2` indica argumentos inválidos o pruebas no cargables y `3` indica error de arranque (`ERROR_INICIO`).
 
 | Opción de CLI | Uso |
 | --- | --- |
@@ -177,15 +178,15 @@ En las tres ejecuciones: 28,0 lotes `SpriteBatch` y 12,0 grupos de media. El obj
 ```text
 conf.lua, main.lua              Configuración y entrada (CLI, --help, --test, app)
 src/app.lua                     Modos demo / captura / benchmark, HUD y capturas
-src/engine/                     Renderizado, cámara, escena, Box2D, controlador, profundidad, sprites, VFX, clima, calidad y radiancia
+src/engine/                     Renderizado, posproceso, cámara, escena, Box2D, controlador, profundidad, sprites, VFX, clima, calidad y radiancia
 src/demo/                       Demo cenital, iluminación avanzada, laboratorios, plataformas, Ruinas del Dosel y niveles CSV
 src/ui/hud.lua                  HUD de la demo
 src/util/                       cli.lua, report.lua, revisiones de animación/colliders y capturas
-shaders/                        Luces, composición, normales, emisión, bloom, ondas VFX y grafo de partículas
+shaders/                        Luces, escena HDR, posproceso (bloom/LUT/distorsión), normales, emisión, ondas VFX y grafo de partículas
 assets/                         Imágenes del plataformas y catálogo de ejemplo
 tools/lumen_mcp/                Servidor MCP, catálogo de integraciones y comprobación
 lua/ai/onnx.lua                 Envoltorio ONNX Runtime para LuaJIT FFI
-tests/run.lua, tests/fixtures/  76 pruebas y tiny_add.onnx
+tests/run.lua, tests/fixtures/  79 pruebas y tiny_add.onnx
 runtime/onnx/                   ORT 1.32.0: DLL principal, DLL auxiliar, cabecera y licencias
 tools/love-11.5/                LÖVE 11.5 oficial win64 (+ zip original)
 scripts/                        ejecutar.ps1, probar.ps1, capturar.ps1, benchmark.ps1
@@ -215,7 +216,7 @@ El orden y los criterios por fase se mantienen en el [plan de desarrollo](develo
 - [`README.md`](README.md) — inicio rápido, controles, CLI, scripts y capturas.
 - [`development_plan.md`](development_plan.md) — fases, estado y pendientes.
 - [`docs/Lighting.md`](docs/Lighting.md) — pipeline diferido, shaders, luces y limitaciones.
-- [Iluminación avanzada](docs/AdvancedLighting.md) · [Física](docs/Physics.md) · [Sistemas reutilizables](docs/Reusable2D.md) · [VFX](docs/VFX.md) · [MCP](docs/MCP.md).
+- [Iluminación avanzada](docs/AdvancedLighting.md) · [Integración de `motor_gfx`](docs/Integracion_MotorGfx.md) · [Física](docs/Physics.md) · [Sistemas reutilizables](docs/Reusable2D.md) · [VFX](docs/VFX.md) · [MCP](docs/MCP.md).
 - [`docs/ONNX.md`](docs/ONNX.md) — runtime, API, tipos, errores y distribución.
 - [Animación 2D](docs/Animation2D.md) · [Sistemas de plataformas](docs/PlatformerSystems.md) — guías de animación y catálogo de mecánicas.
 - [`docs/ViewProfiles.md`](docs/ViewProfiles.md) — perfiles de vista 2D, laboratorio `--profile=…` y catálogo `--profiles=md|json`. [`docs/ViewProfilesCatalog.md`](docs/ViewProfilesCatalog.md) — catálogo generado.
@@ -224,6 +225,7 @@ El orden y los criterios por fase se mantienen en el [plan de desarrollo](develo
 
 ## 13. Registro de cambios
 
+- **23‑12‑2026:** integración del posproceso HDR y la reproyección de radiancia del prototipo `motor_gfx` (`src/engine/postfx.lua`, `shaders/scene_hdr.glsl`, `postfx_down.glsl`, `postfx_up.glsl` y `postfx_final.glsl`): bloom multinivel con umbral suave, LUT procedural 1024 × 32, distorsión de pantalla, aberración radial, viñeta `smoothstep`, grano y liberación de canvas al redimensionar; la radiancia conserva su historial al mover/zoomear la cámara. Guía en [`docs/Integracion_MotorGfx.md`](docs/Integracion_MotorGfx.md), suite ampliada a 79 pruebas.
 - **22‑12‑2026 (II):** catálogo de perfiles de vista 2D (`src/engine/view_profiles.lua`), laboratorio visual (`src/demo/view_lab.lua`, `--profile=…`), catálogo `--profiles=md|json`, 11 pruebas `View profiles:` (suite 76), capturas de las 7 vistas y verificador `check.py`. Se publican `docs/ViewProfiles.md`, `docs/ViewProfilesCatalog.md` y la integración MCP `view_profiles`. Se sube el repositorio a [github.com/leonidas10009/EVOL-Engine](https://github.com/leonidas10009/EVOL-Engine).
 - **22‑12‑2026:** luces temporales VFX integradas en el render diferido, destello `brazier_flare` en `--lighting` (`Espacio`), presupuesto de partículas por perfil de calidad (96/160/256) y suite ampliada a 65 pruebas. Se actualizan README, `docs/AdvancedLighting.md`, `docs/VFX.md`, `docs/Reusable2D.md` y el estado de los módulos de audio, clima, calidad y radiancia.
 - **21‑12‑2026:** documentación reescrita con el estado real; se añaden README, guías de iluminación y ONNX, revisión de la documentación inicial, benchmark (720p y 1080p), capturas y scripts de PowerShell. Se retiran las referencias a LÖVE 1.14/1.15, compilación con Vulkan y ONNX Runtime 1.15.1 estático.

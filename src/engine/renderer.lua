@@ -1,5 +1,6 @@
 -- Renderizador del mundo: culling -> agrupación por capa/material -> SpriteBatch
--- en las tres pasadas del G-buffer -> luces visibles -> composición final.
+-- en las tres pasadas del G-buffer -> luces visibles -> escena lineal HDR ->
+-- posproceso (bloom, distorsión y pase final) -> presentación.
 local Deferred = require("src.engine.deferred")
 local TopDown = require("src.engine.topdown")
 local Radiance = require("src.engine.radiance_cascades")
@@ -8,6 +9,7 @@ local Renderer = {}
 Renderer.__index = Renderer
 
 local VIEW_PADDING = 180
+local RADIANCE_STRENGTH = 0.22
 
 function Renderer.new(width, height, opts)
   return setmetatable({
@@ -55,14 +57,30 @@ end
 function Renderer:renderRadiance(camera, lights, walls)
   local field = self.radiance
   local g = love.graphics
-  local sx, sy = field.w / self.deferred.width, field.h / self.deferred.height
-  local ox, oy = camera:toScreen(0, 0)
+  local vw = camera.viewportWidth or self.deferred.width
+  local vh = camera.viewportHeight or self.deferred.height
+  local sx, sy = field.w / vw, field.h / vh
   local previous = self.radianceCamera
-  if previous and (math.abs(previous.x - ox) * sx > 0.5
-    or math.abs(previous.y - oy) * sy > 0.5 or previous.zoom ~= camera.zoom) then
-    field:resetHistory()
+  -- Reproyección del historial de rebote: el fotograma anterior se muestrea en
+  -- la posición que ocupaba en pantalla, de modo que la cámara puede moverse
+  -- sin reiniciar el rebote (aportado de motor_gfx).
+  local curShakeX, curShakeY = camera._shakeX or 0, camera._shakeY or 0
+  local reproject = { 1, 0, 0 }
+  if previous then
+    local zoomRatio = camera.zoom / previous.zoom
+    local k = previous.zoom / camera.zoom
+    local offX = (camera.x - previous.x) * previous.zoom * sx + field.w * 0.5 * (1 - k)
+      + ((previous.shakeX or 0) - k * curShakeX) * sx
+    local offY = (camera.y - previous.y) * previous.zoom * sy + field.h * 0.5 * (1 - k)
+      + ((previous.shakeY or 0) - k * curShakeY) * sy
+    if zoomRatio > 4 or zoomRatio < 0.25
+      or math.abs(offX) > field.w * 1.25 or math.abs(offY) > field.h * 1.25 then
+      field:resetHistory()
+    else
+      reproject = { k, offX, offY }
+    end
   end
-  self.radianceCamera = { x = ox, y = oy, zoom = camera.zoom }
+  self.radianceCamera = { x = camera.x, y = camera.y, zoom = camera.zoom, shakeX = curShakeX, shakeY = curShakeY }
   field:render(function() end, function()
     g.setColor(0.48, 0.45, 0.42)
     for _, wall in ipairs(walls or {}) do
@@ -82,7 +100,7 @@ function Renderer:renderRadiance(camera, lights, walls)
         g.circle("fill", x, y, radius)
       end
     end
-  end)
+  end, reproject)
   return field.luz
 end
 
@@ -347,8 +365,9 @@ end
 
 --- Renderiza un frame completo.
 -- frame = {
---   ambient = {r,g,b}, exposure, emissionIntensity, vignette, debugMode,
---   floor = { material, quad, x, y, color }, lights = { ... }
+--   ambient = {r,g,b}, exposure, emissionIntensity, vignette, grain, aberration,
+--   bloom, bloomLevels, bloomThreshold, bloomSoftness, lut, lutMix, distortion,
+--   time, debugMode, floor = { material, quad, x, y, color }, lights = { ... }
 -- }
 function Renderer:render(scene, camera, frame)
   frame = frame or {}
@@ -494,29 +513,58 @@ function Renderer:render(scene, camera, frame)
   end
   cpu.radiance = (now() - started) * 1000
 
+  local debugMode = frame.debugMode or 0
+  local composeMs = 0
+  if debugMode == 0 then
+    started = now()
+    self.deferred:composeScene({
+      ambient = frame.ambient,
+      emissionIntensity = frame.emissionIntensity,
+      radianceTexture = radiance,
+      radianceStrength = RADIANCE_STRENGTH,
+    })
+    stats.drawCalls = stats.drawCalls + 1
+    composeMs = (now() - started) * 1000
+  end
+
   started = now()
   local bloom, calls = self.deferred:renderBloom(frame)
-  stats.drawCalls = stats.drawCalls + calls
+  stats.drawCalls = stats.drawCalls + (calls or 0)
   cpu.bloom = (now() - started) * 1000
+
   started = now()
+  local distortion = debugMode == 0 and type(frame.distortion) == "function"
+  if distortion then
+    if self.deferred:renderDistortion(camera, frame.distortion) then
+      stats.drawCalls = stats.drawCalls + 1
+    else
+      distortion = false
+    end
+  end
   self.deferred:present({
     ambient = frame.ambient,
     exposure = frame.exposure,
     emissionIntensity = frame.emissionIntensity,
     vignette = frame.vignette,
-    debugMode = frame.debugMode,
+    debugMode = debugMode,
     bloom = frame.bloom,
     bloomTexture = bloom,
     radianceTexture = radiance,
-    radianceStrength = 0.22,
+    radianceStrength = RADIANCE_STRENGTH,
+    distortion = distortion,
+    lut = frame.lut,
+    lutMix = frame.lutMix,
+    grain = frame.grain,
+    aberration = frame.aberration,
+    time = frame.time,
   })
   stats.drawCalls = stats.drawCalls + 1
-  cpu.compose = (now() - started) * 1000
+  cpu.compose = composeMs + (now() - started) * 1000
   if frame.vfx then
     camera:attach()
     stats.drawCalls = stats.drawCalls + frame.vfx:draw("foreground")
     camera:detach()
-    cpu.compose = (now() - started) * 1000
+    cpu.compose = composeMs + (now() - started) * 1000
   end
 
   return stats

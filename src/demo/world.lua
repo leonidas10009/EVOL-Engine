@@ -430,7 +430,13 @@ function World.new(mats, opts)
     ambient = { 0.055, 0.075, 0.14 },
     exposure = 1.15,
     emissionIntensity = 2.2,
-    vignette = 0.58,
+    -- Acabado (curva smoothstep de PostFX: 0.30 equivale a la viñeta 0.58 anterior).
+    vignette = 0.30,
+    grain = 0.018,
+    aberration = 0.5,
+    bloomThreshold = 0.65,
+    bloomSoftness = 0.2,
+    time = 0,
     debugMode = 0,
     lights = lights,
   }
@@ -496,6 +502,7 @@ end
 function World:update(dt, input)
   dt = clamp(dt or 0, 0, 0.05)
   self.time = self.time + dt
+  self.frame.time = self.time
   local t = self.time
   local player = self.player
 

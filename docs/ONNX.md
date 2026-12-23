@@ -245,7 +245,7 @@ En `tests/run.lua` hay cuatro pruebas ONNX (todas se ejecutan con `--test` y no 
 3. **ONNX: errores de entrada y liberación** — datos insuficientes, dimensión incorrecta, rango incorrecto, entrada ausente, demasiadas entradas, entrada no tabla, `data` no tabla, reutilización tras un error, `release()` idempotente, error al usar un modelo liberado, modelo inexistente y bytes inválidos.
 4. **ONNX: apagado y reinicialización** — `shutdown()`, nueva inicialización, inferencia y limpieza final.
 
-En total la suite suma 65 pruebas (las otras 61 cubren CLI, audio, cámara, escena, materiales, mundo, pipeline diferido, renderer, app, física, colliders de sprites, plataformas, editores de niveles, VFX, radiancia, clima, iluminación avanzada, animación, sprites e informes). Las cuatro pruebas ONNX pueden ejecutarse solas con `--test --test-filter=ONNX`.
+En total la suite suma 79 pruebas (las otras 75 cubren CLI, audio, cámara, escena, materiales, mundo, pipeline diferido, posproceso, renderer, app, física, colliders de sprites, plataformas, editores de niveles, VFX, radiancia, clima, iluminación avanzada, animación, sprites e informes). Las cuatro pruebas ONNX pueden ejecutarse solas con `--test --test-filter=ONNX`.
 
 ## 8. Integración y distribución
 

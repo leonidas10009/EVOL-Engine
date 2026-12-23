@@ -6,7 +6,7 @@ La identidad de guardado de LÖVE sigue siendo `lumen2d` para conservar los ajus
 
 Motor 2D sobre **LÖVE 11.5** (LuaJIT + OpenGL) para Windows x64. Incluye:
 
-- **Iluminación diferida 2‑D** con G‑buffer (albedo, normales y emisión), buffer de luz **HDR `rgba16f`** con respaldo `rgba8`, luces puntuales con normal maps y especular, tone mapping ACES, viñeta y cinco vistas de depuración.
+- **Iluminación diferida 2‑D** con G‑buffer (albedo, normales y emisión), buffer de luz **HDR `rgba16f`** con respaldo `rgba8`, luces puntuales con normal maps y especular, sombras, radiancia indirecta con reproyección y posproceso HDR (bloom multinivel, LUT, distorsión, ACES, viñeta suave y grano). [Guía de integración](docs/Integracion_MotorGfx.md)
 - **Renderizado cenital** con profundidad por pivote, culling por rejilla y `SpriteBatch` reutilizados. El modo avanzado añade sombras, focos, bloom, inspector, luces temporales de VFX, perfiles de calidad y radiancia indirecta.
 - **Sistemas reutilizables** de plataformas, física Box2D, animación 2D por estados, composición de sprites con diagnóstico de juntas, VFX con emisores, grafos y luces temporales, clima lateral y cenital, y director ambiental.
 - **Perfiles de vista 2D** (`src/engine/view_profiles.lua`): 7 vistas (Top, Side-Scroller, Top-Down, Aérea, Isométrica, Dimétrica 45° y Oblicua), 7 movimientos, 13 tipos de juego y matriz de compatibilidad, con laboratorio visual `--profile=…`. [Guía](docs/ViewProfiles.md)
@@ -15,7 +15,7 @@ Motor 2D sobre **LÖVE 11.5** (LuaJIT + OpenGL) para Windows x64. Incluye:
 - **Demo «EVOL Engine»**: mundo de 2400 × 1500 con **644 sprites** procedurales (sin imágenes externas) y **10 luces** dinámicas.
 - **Pruebas, benchmark y capturas** reproducibles por línea de comandos.
 
-> **Estado del 22 de diciembre de 2026.** Estación de salto enlaza con Ruinas del Dosel, que incluye combate, potenciadores, plantillas reutilizables y guardianes con ONNX. Pasaron **76 de 76 pruebas** (11 nuevas de `View profiles:`) y la comprobación MCP. El modo de iluminación avanzada integra luces temporales de VFX, perfiles de calidad (`--quality` / `Q`) y radiancia indirecta; la guía de [VFX](docs/VFX.md) y la de [iluminación avanzada](docs/AdvancedLighting.md) describen los controles. El catálogo de [perfiles de vista 2D](docs/ViewProfiles.md) añade laboratorio `--profile=…` y catálogo `--profiles=md|json`. Ya se pueden editar vínculos por MCP, cargar terreno por celdas e importar atlas de animación. El siguiente hito es unificar el formato de escenas y añadir edición visual. [Avance por fase](development_plan.md#avance-frente-a-la-hoja-de-ruta)
+> **Estado del 23 de diciembre de 2026.** Estación de salto enlaza con Ruinas del Dosel, que incluye combate, potenciadores, plantillas reutilizables y guardianes con ONNX. Pasaron **79 de 79 pruebas** (11 nuevas de `View profiles:`) y la comprobación MCP. El pipeline de presentación incorpora posproceso HDR con bloom multinivel, LUT procedural, distorsión, viñeta `smoothstep` y grano, y la radiancia indirecta reproyecta su historial al mover la cámara; el detalle está en [`docs/Integracion_MotorGfx.md`](docs/Integracion_MotorGfx.md). El modo de iluminación avanzada integra luces temporales de VFX, perfiles de calidad (`--quality` / `Q`) y radiancia indirecta; la guía de [VFX](docs/VFX.md) y la de [iluminación avanzada](docs/AdvancedLighting.md) describen los controles. El catálogo de [perfiles de vista 2D](docs/ViewProfiles.md) añade laboratorio `--profile=…` y catálogo `--profiles=md|json`. Ya se pueden editar vínculos por MCP, cargar terreno por celdas e importar atlas de animación. El siguiente hito es unificar el formato de escenas y añadir edición visual. [Avance por fase](development_plan.md#avance-frente-a-la-hoja-de-ruta)
 
 ![EVOL Engine — vista final](docs/capturas/lumen_final.png)
 
@@ -157,7 +157,7 @@ Todos se ejecutan desde la raíz del proyecto y escriben en UTF‑8 con BOM para
 .\tools\love-11.5\love-11.5-win64\lovec.exe . --test --verbose
 ```
 
-La suite (`tests/run.lua`) suma **76 pruebas aprobadas**.
+La suite (`tests/run.lua`) suma **79 pruebas aprobadas**.
 
 - **CLI y audio** (7) cubren argumentos, ayuda, alias de vistas, opciones de captura y benchmark, `--audio=0|1`, `collect` y síntesis procedural con reproducción segura.
 - **Camera** (2): límites y conversión de coordenadas; seguimiento suave, salto y vibración.
@@ -165,6 +165,7 @@ La suite (`tests/run.lua`) suma **76 pruebas aprobadas**.
 - **Materials** (1): identificadores, quads y mosaico.
 - **Mundo** (5): texturas procedurales; composición (644 sprites, 10 luces), aforo y luces; movimiento, colisiones, orbes y luces; zoom, vista de depuración y reinicio; movimiento e iluminación de la luz de barrido.
 - **Deferred** (1): canvases HDR y modo de respaldo (`allowHDR = false`).
+- **Posproceso** (2): LUT procedural y bloom multinivel con umbral suave; composición con LUT, distorsión y vistas de depuración.
 - **Renderer** (1): estadísticas de culling, lotes y luces.
 - **App** (1): creación, teclas F1/F2, rueda, actualización y activación del barrido al arrancar.
 - **ONNX** (4): disponibilidad y metadatos; inferencia por nombre, posicional y atajo; errores de entrada y liberación; apagado y reinicialización con el fixture real `tests/fixtures/tiny_add.onnx`.
@@ -173,7 +174,7 @@ La suite (`tests/run.lua`) suma **76 pruebas aprobadas**.
 - **Editores y mapas de Ruinas del Dosel** (4): rejilla de terreno, editor de Estación de salto, editor de Ruinas del Dosel e IDs explícitos al recargar.
 - **Ruinas del Dosel jugable** (2): huecos, ascenso, puntos de control, guardianes, salida condicionada, combate, cajas rompibles, potenciadores y ciclo de ataque.
 - **VFX** (4): luces temporales y calidad; integración de la luz temporal en el canvas diferido del renderer; grafos de shaders con partículas visibles; ráfagas con semilla, capas, emisores, límites y limpieza.
-- **Radiancia, clima y nubes** (5): cascadas de radiancia; clima cenital; director ambiental; clima lateral de Ruinas del Dosel; niebla reactiva con deformación acotada.
+- **Radiancia, clima y nubes** (6): cascadas de radiancia y reproyección de su historial; clima cenital; director ambiental; clima lateral de Ruinas del Dosel; niebla reactiva con deformación acotada.
 - **Iluminación y profundidad** (5): sombras por píxel, oclusores acotados, focos y bloom; cobertura de sprites, normales rotadas y sombras de objetos; pivotes de profundidad en todos los buffers; persistencia y recuperación del inspector; destello de brasero con luz temporal y presupuesto de calidad.
 - **Animación y sprites** (7): revisión de bandera y meta; atlas compartido con eventos; estados, interrupciones y pivotes del animador; límites alfa, proporciones y juntas de sprites; extremos, contornos y avisos de costura.
 - **Report** (2): estadísticas descriptivas e informes Markdown/JSON.
@@ -240,9 +241,10 @@ Las 7 vistas del laboratorio de perfiles (1280×720), generadas con `--profile=�
 │  │  ├─ camera.lua              Cámara ortográfica con zoom, límites, seguimiento y vibración
 │  │  ├─ scene.lua               Rejilla espacial (celdas de 200), culling y colisiones circulares
 │  │  ├─ materials.lua           Materiales (albedo, normal, emisión) y quads
-│  │  ├─ deferred.lua            Pipeline diferido: G-buffer, luces, bloom y composición
+│  │  ├─ deferred.lua            Pipeline diferido: G-buffer, luces, escena lineal y bloom
+│  │  ├─ postfx.lua              Posproceso HDR: bloom multinivel, LUT, distorsión y pase final
 │  │  ├─ renderer.lua            Culling, agrupación, SpriteBatch, luces (incl. VFX) y estadísticas
-│  │  ├─ radiance_cascades.lua   Radiancia indirecta 2D y campo de distancias
+│  │  ├─ radiance_cascades.lua   Radiancia indirecta 2D, campo de distancias y reproyección
 │  │  ├─ quality.lua             Perfiles de calidad: partículas y resolución de radiancia
 │  │  ├─ physics.lua             Mundo Box2D, colliders, articulaciones y consultas
 │  │  ├─ platformer_controller.lua / moving_platform.lua   Controlador y plataformas móviles
@@ -277,8 +279,10 @@ Las 7 vistas del laboratorio de perfiles (1280×720), generadas con `--profile=�
 │     └─ screenshot.lua          Captura PNG
 ├─ shaders/
 │  ├─ deferred.lua               Cargador de shaders (no contiene la lógica del pipeline)
-│  ├─ light.glsl / combine.glsl  Luz puntual/foco con normal map y composición ACES
-│  ├─ bloom.glsl                 Extracción y desenfoque de bloom
+│  ├─ light.glsl / combine.glsl  Luz puntual/foco con normal map y presentación ACES
+│  ├─ scene_hdr.glsl             Composición lineal HDR de la escena
+│  ├─ postfx_down.glsl / postfx_up.glsl / postfx_final.glsl   Bloom multinivel y pase final
+│  ├─ bloom.glsl                 Bloom de un nivel (referencia histórica, sin uso)
 │  ├─ sprite_normal.glsl / sprite_emission.glsl / sprite_owner.glsl   Pasadas de sprites
 │  └─ vfx_wave.glsl              Onda VFX
 ├─ lua/ai/onnx.lua               Envoltorio de ONNX Runtime para LuaJIT FFI
@@ -286,10 +290,11 @@ Las 7 vistas del laboratorio de perfiles (1280×720), generadas con `--profile=�
 ├─ assets/                       Arte PNG y catálogo de sprites de ejemplo
 ├─ tools/lumen_mcp/              Servidor MCP, catálogo de integraciones y comprobación
 ├─ tests/
-│  ├─ run.lua                    Suite de 76 pruebas automatizadas
+│  ├─ run.lua                    Suite de 79 pruebas automatizadas
 │  └─ fixtures/tiny_add.onnx     Modelo real de prueba: y = x + [[1,2],[3,4]]
 ├─ docs/
 │  ├─ Lighting.md / AdvancedLighting.md    Pipeline diferido, inspector, calidad y radiancia
+│  ├─ Integracion_MotorGfx.md              Revisión de motor_gfx y posproceso HDR integrado
 │  ├─ VFX.md / Animation2D.md / Physics.md / Reusable2D.md
 │  ├─ ONNX.md / MCP.md / PlatformerSystems.md / REVISION_DOCUMENTACION.md
 │  ├─ COMPARATIVA_UNITY_Y_HOJA_DE_RUTA.md  Hoja de ruta y criterios de aceptación

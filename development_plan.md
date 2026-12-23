@@ -1,6 +1,6 @@
 # Plan de Desarrollo — EVOL Engine
 
-**Última revisión:** 22 de diciembre de 2026.
+**Última revisión:** 23 de diciembre de 2026.
 
 EVOL Engine es un motor 2D sobre LÖVE 11.5 para crear juegos con ayuda de asistentes y probar modelos locales. El primer hito de producto sigue siendo un juego de dos niveles con arte externo, edición asistida mediante MCP, un NPC evaluable con un modelo local y un paquete portable para Windows.
 
@@ -14,9 +14,9 @@ La [animación 2D](docs/Animation2D.md) tiene una base reutilizable de clips, es
 | **1. Escenas guardables y recursos externos** | **Parcial** | Estación de salto usa un CSV de objetos con IDs. Ruinas del Dosel usa un catálogo compartido con MCP y admite mapas CSV alternativos con varias instancias de cajas, enemigos, sellos y puntos de control. | Unificar formatos, asignar IDs estables, guardar vínculos y añadir importación de atlas y mapas por capas. [Catálogo de mecánicas](assets/platformer/mechanics.tsv) |
 | **2. Niveles e interacciones** | **Parcial** | Los dos niveles están conectados por la meta de Estación de salto. Hay Box2D, controlador de plataformas, ascensor, unión visual de terreno, combate, cajas rompibles, potenciadores, sellos y puntos de control. | Generalizar placas y compuertas vinculadas, añadir plataformas unidireccionales, pendientes, materiales de superficie y peligros configurables. [Física](docs/Physics.md) · [Sistemas reutilizables](docs/Reusable2D.md) |
 | **3. Juego vertical y distribución** | **Parcial** | Dos niveles jugables con arte externo, animación, audio procedural y VFX. Ruinas del Dosel conserva los sellos al reaparecer durante la partida. | Guardar entre sesiones, añadir pausa, opciones, controles configurables y mando, y validar un ZIP portable en una máquina limpia. Verificar los derechos de redistribución del arte de ejemplo. |
-| **4. Iluminación, efectos y diagnóstico** | **Funcional en la demo** | Inspector con guardado local, luces puntuales y focos, sombras de paredes y objetos, bloom, VFX reutilizables con luces temporales, perfiles de calidad, radiancia indirecta y benchmark de estrés con tiempos en CPU. Pruebas de píxeles para sombras, profundidad, emisión, luces VFX y juntas. | Medición GPU por pasada y extensión de los ajustes de luz a escenas guardadas independientes. [Iluminación avanzada](docs/AdvancedLighting.md) · [VFX](docs/VFX.md) |
+| **4. Iluminación, efectos y diagnóstico** | **Funcional en la demo** | Inspector con guardado local, luces puntuales y focos, sombras de paredes y objetos, bloom multinivel, posproceso HDR (LUT, distorsión, viñeta suave y grano), VFX reutilizables con luces temporales, perfiles de calidad, radiancia indirecta con reproyección y benchmark de estrés con tiempos en CPU. Pruebas de píxeles para sombras, profundidad, emisión, luces VFX y juntas. | Medición GPU por pasada y extensión de los ajustes de luz a escenas guardadas independientes. [Iluminación avanzada](docs/AdvancedLighting.md) · [Integración de `motor_gfx`](docs/Integracion_MotorGfx.md) |
 
-**Verificación actual.** La suite de LÖVE tiene 76 pruebas, incluidas la integración de la luz temporal VFX en el canvas diferido, el destello del brasero con presupuesto de calidad y 11 pruebas de `View profiles:` sobre el catálogo de vistas 2D (`src/engine/view_profiles.lua`, guía en `docs/ViewProfiles.md`). La integración MCP cubre el catálogo, mapas CSV válidos y rechazados, pruebas jugables, captura PNG y edición de la placa sobre una copia. Las cifras de rendimiento conservan las condiciones originales de medición. [Suite](tests/run.lua) · [Verificación MCP](tools/lumen_mcp/smoke_test.py)
+**Verificación actual.** La suite de LÖVE tiene 79 pruebas, incluidas la integración de la luz temporal VFX en el canvas diferido, el destello del brasero con presupuesto de calidad, el posproceso HDR (LUT procedural, bloom multinivel, distorsión y depuración), la reproyección del historial de radiancia y 11 pruebas de `View profiles:` sobre el catálogo de vistas 2D (`src/engine/view_profiles.lua`, guía en `docs/ViewProfiles.md`). La integración MCP cubre el catálogo, mapas CSV válidos y rechazados, pruebas jugables, captura PNG y edición de la placa sobre una copia. Las cifras de rendimiento conservan las condiciones originales de medición. [Suite](tests/run.lua) · [Verificación MCP](tools/lumen_mcp/smoke_test.py)
 
 **Próximo hito.** Unificar los formatos de ambos niveles y añadir edición visual con validación y deshacer. Los vínculos por ID ya se prueban con dos pares de placas y compuertas y se pueden editar por MCP.
 
@@ -62,13 +62,14 @@ La numeración de las secciones siguientes conserva el plan inicial. Sus fases 3
 
 | Tarea | Descripción | Estado | Notas |
 | --- | --- | --- | --- |
-| 3.1 Canvas del pipeline | G‑buffer + luz | **Hecho** | Cuatro canvas: `diffuse`, `normal`, `emission` (`rgba8`) y `light` (`rgba16f` HDR con respaldo `rgba8`). Sustituye a los dos canvas del borrador. |
-| 3.2 Shaders | Pasadas de geometría, luz y composición | **Hecho** | Lógica en `src/engine/deferred.lua`; shaders en `shaders/light.glsl` y `shaders/combine.glsl`. `shaders/deferred.lua` es solo el cargador. |
+| 3.1 Canvas del pipeline | G‑buffer, luz y escena | **Hecho** | Cinco canvas: `diffuse`, `normal`, `emission` (`rgba8`), y `light` y `scene` (`rgba16f` HDR con respaldo `rgba8`). `scene` guarda la composición lineal para el posproceso. Sustituye a los dos canvas del borrador. |
+| 3.2 Shaders | Pasadas de geometría, luz, escena y posproceso | **Hecho** | Lógica en `src/engine/deferred.lua` y `src/engine/postfx.lua`; shaders en `shaders/light.glsl`, `shaders/scene_hdr.glsl`, `shaders/postfx_down.glsl`, `shaders/postfx_up.glsl`, `shaders/postfx_final.glsl` y `shaders/combine.glsl` (respaldo y depuración). `shaders/deferred.lua` es solo el cargador. |
 | 3.3 Integrar al juego | `love.draw` / bucle de la demo | **Hecho** | `src/app.lua`, `src/engine/renderer.lua`, `src/demo/world.lua`; 13 materiales procedurales con albedo, normal map y emisión. |
 | 3.4 Pruebas de rendimiento | 500+ sprites y 10 luces | **Hecho** | El benchmark inicial midió **644 sprites y 10 luces**. La [guía avanzada](docs/AdvancedLighting.md#benchmark-reproducible) recoge escenarios posteriores y permite medir el renderer actual. |
 | 3.5 Optimizar culling y lotes | Rejilla, culling, SpriteBatch | **Hecho** | Rejilla de 200×200, margen 180, culling de luces y lotes reutilizados que respetan la profundidad al solapar sprites. |
 | 3.6 Documentar | Guía de iluminación | **Hecho** | [`docs/Lighting.md`](docs/Lighting.md). |
 | 3.7 Extras | Normal maps, emisión, tonemap, depuración | **Hecho** | Emisión aditiva, viñeta, ACES, gamma, 5 vistas con `F2`/`--view`, benchmark CLI e informes Markdown/JSON. |
+| 3.8 Posproceso HDR y radiancia | Bloom multinivel, LUT, distorsión, reproyección | **Hecho** | `src/engine/postfx.lua`, escena lineal HDR, LUT procedural 1024 × 32, distorsión en pantalla, aberración radial, viñeta `smoothstep`, grano y reproyección del historial de radiancia. Ver [`docs/Integracion_MotorGfx.md`](docs/Integracion_MotorGfx.md). |
 
 ## 4. Optimización general
 
@@ -119,6 +120,7 @@ La numeración de las secciones siguientes conserva el plan inicial. Sus fases 3
 
 ## Registro de cambios
 
+- **23‑12‑2026:** integración del posproceso HDR de `motor_gfx` (`postfx.lua`, escena lineal HDR, bloom multinivel, LUT procedural, distorsión, aberración, viñeta suave y grano) y reproyección del historial de radiancia al mover la cámara. Guía `docs/Integracion_MotorGfx.md` y suite ampliada a 79 pruebas.
 - **22‑12‑2026 (II):** perfiles de vista 2D (`view_profiles.lua`), laboratorio `--profile=…` (`view_lab.lua`), catálogo `--profiles=md|json`, 11 pruebas `View profiles:` (suite 76) y capturas de las 7 vistas. Guías `docs/ViewProfiles.md` y `docs/ViewProfilesCatalog.md`.
 - **22‑12‑2026:** luces temporales de VFX conectadas al render diferido: el renderer añade `frame.vfx.lights` a las luces visibles, `--lighting` incorpora el destello `brazier_flare` (`Espacio` con el inspector abierto), el presupuesto de partículas sigue los perfiles de calidad (96/160/256) y la suite pasa a 65 pruebas. Se actualizan README, guías de iluminación avanzada, VFX y documentación técnica.
 - **22‑12‑2026:** se documentan los dos niveles conectados, el combate y los potenciadores de Ruinas del Dosel, el catálogo compartido, la validación MCP y la política ONNX de los guardianes.

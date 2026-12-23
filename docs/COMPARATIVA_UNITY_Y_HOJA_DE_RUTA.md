@@ -17,7 +17,7 @@ El objetivo es crear juegos 2D con ayuda de asistentes y usar esos juegos para p
 | Cámara | Seguimiento suave, zoom anclado al cursor, límites y vibración. | [Cámara](../src/engine/camera.lua) |
 | Física y efectos | El laboratorio y el plataformas usan Box2D. Hay controlador reutilizable, ascensor cinemático, placa vinculada a compuerta, VFX y composición de sprites con diagnóstico de juntas. La demo cenital conserva las colisiones propias. | [Física](Physics.md) · [Sistemas reutilizables](Reusable2D.md) · [VFX](VFX.md) |
 | MCP | Consulta de nivel y catálogo, captura PNG, pruebas y desplazamiento validado de la placa. | [Guía MCP](MCP.md) |
-| Diagnóstico | HUD, capturas, informes de benchmark y 65 pruebas verificadas. La escena base contiene 644 sprites y 10 luces. Con el barrido activado contiene 645 sprites y 11 luces. | [Suite](../tests/run.lua) |
+| Diagnóstico | HUD, capturas, informes de benchmark y 79 pruebas verificadas. La escena base contiene 644 sprites y 10 luces. Con el barrido activado contiene 645 sprites y 11 luces. | [Suite](../tests/run.lua) |
 | Inferencia | API Lua para ONNX Runtime. Ruinas del Dosel usa un modelo lineal para decidir si un guardián patrulla o persigue, con alternativa en Lua. Queda por automatizar la evaluación comparativa. | [Guía de ONNX](ONNX.md) |
 | Distribución | Runtime Windows incluido para ejecutar desde el proyecto. El paquete portable, las pruebas en máquina limpia y el instalador están pendientes. | [Plan general](../development_plan.md) |
 

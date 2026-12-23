@@ -1,22 +1,26 @@
 # Iluminación 2‑D diferida — EVOL Engine
 
-Este documento describe el pipeline de iluminación diferida de EVOL Engine sobre LÖVE 11.5 (OpenGL y GLSL 3). La configuración base usa tres buffers de geometría, albedo, normales y emisión, y un buffer de luz HDR con respaldo RGBA8.
+Este documento describe el pipeline de iluminación diferida de EVOL Engine sobre LÖVE 11.5 (OpenGL y GLSL 3). La configuración base usa tres buffers de geometría (albedo, normales y emisión), un buffer de luz HDR y un canvas de escena lineal HDR, ambos con respaldo RGBA8, y una cadena de posproceso antes de presentar en pantalla. La revisión del prototipo externo y las decisiones de integración están en [`docs/Integracion_MotorGfx.md`](Integracion_MotorGfx.md).
 
 ## 1. Archivos implicados
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| `src/engine/deferred.lua` | Pipeline diferido: creación/redimensionado de *canvas*, G-buffer, acumulación de luces y composición final. |
-| `shaders/deferred.lua` | Cargador de los shaders (`shaders/light.glsl` y `shaders/combine.glsl`). No contiene la lógica del pipeline. |
+| `src/engine/deferred.lua` | Pipeline diferido: creación/redimensionado de *canvas*, G-buffer, acumulación de luces, composición de la escena lineal, bloom, distorsión y presentación final. |
+| `src/engine/postfx.lua` | Posproceso HDR: pirámide de bloom multinivel, LUT procedural 1024 × 32, buffer de distorsión y pase final. |
+| `shaders/deferred.lua` | Cargador de los shaders (`shaders/light.glsl`, `shaders/combine.glsl` y `shaders/scene_hdr.glsl`). No contiene la lógica del pipeline. |
 | `shaders/light.glsl` | Shader de luz puntual 2‑D con normal map, atenuación y especular Blinn‑Phong. |
-| `shaders/combine.glsl` | Composición final, tone mapping ACES, corrección de gamma, viñeta y vistas de depuración. |
-| `src/engine/renderer.lua` | Culling por cámara, agrupación por capa y material, SpriteBatch, selección de luces visibles y estadísticas. |
+| `shaders/scene_hdr.glsl` | Composición de la escena en espacio lineal HDR: `diffuse * (ambiente + luz + radiancia) + emisión`. |
+| `shaders/postfx_down.glsl`, `postfx_up.glsl`, `postfx_final.glsl` | Reducción y ampliación del bloom, y pase final (distorsión, aberración radial, exposición, ACES, LUT, viñeta y grano). |
+| `shaders/combine.glsl` | Presentación clásica y vistas de depuración: tone mapping ACES, gamma, viñeta lineal y selección de buffers. |
+| `src/engine/renderer.lua` | Culling por cámara, agrupación por capa y material, SpriteBatch, selección de luces visibles, orquestación del posproceso y estadísticas. |
+| `src/engine/radiance_cascades.lua` | Radiancia indirecta con campo de distancias y reproyección del historial. |
 | `src/engine/scene.lua` | Rejilla espacial de la escena para culling y consultas de colisión circular. |
 | `src/engine/materials.lua` | Materiales (albedo, normal map, emisión) y *quads* reutilizables. |
 | `src/engine/camera.lua` | Cámara ortográfica con zoom, límites, seguimiento y vibración. |
-| `src/demo/world.lua` | Escena «EVOL Engine»: composición, luces, colisiones, animación y parámetros de iluminación. |
+| `src/demo/world.lua` | Escena «EVOL Engine»: composición, luces, colisiones, animación y parámetros de iluminación y acabado. |
 | `src/demo/textures.lua` y `src/demo/art/*.lua` | Generación procedural de todos los materiales de la demo. |
-| `tests/run.lua` | Pruebas automatizadas (incluye pipeline, renderer y mundo). |
+| `tests/run.lua` | Pruebas automatizadas (incluye pipeline, posproceso, renderer, mundo y radiancia). |
 
 ## 2. Las pasadas del frame
 
@@ -28,14 +32,17 @@ Cada frame se renderiza en este orden:
 | 1b | Geometría — normales | `normal` | `rgba8` | `alpha`; clear `(0.5, 0.5, 1.0, 1)` | Suelo y sprites con cobertura del albedo. Las normales giran con el sprite. |
 | 1c | Geometría — emisión | `emission` | `rgba8` | Alfa premultiplicada para sprites y aditiva para halos y VFX; clear `(0, 0, 0, 0)` | Emisión ordenada según la profundidad de la escena. |
 | 2 | Luces | `light` | `rgba16f` (HDR) o `rgba8` (respaldo) | `add` premultiplicado; clear `(0, 0, 0, 0)` | Un quad por luz visible con `light.glsl`. |
-| 3 | Composición | Pantalla | ventana | `alpha` | Un quad con `combine.glsl`: `diffuse * (ambiente + luz) + emisión`. |
+| 3 | Escena lineal | `scene` | `rgba16f` (HDR) o `rgba8` (respaldo) | `replace`; un quad | `scene_hdr.glsl`: `diffuse * (ambiente + luz + radiancia) + emisión` en espacio lineal, sin tone mapping. |
+| 4 | Posproceso | Pantalla | ventana | `replace`; un quad | `postfx.lua`: bloom multinivel, distorsión, aberración radial, exposición, ACES, LUT, viñeta `smoothstep` y grano. |
+
+Con `debugMode > 0` se omiten las pasadas 3 y 4: `combine.glsl` dibuja directamente la vista de depuración solicitada.
 
 Detalles importantes:
 
 - **Emisión y cobertura.** Las superficies opacas cubren la emisión situada detrás de ellas. Los halos y partículas aditivos mantienen su transparencia. Un material como el brasero puede extender la llama fuera de la silueta de su base.
-- **HDR con respaldo**: al crear el *canvas* de luz se intenta `rgba16f`. Si el controlador no lo admite, se usa `rgba8` y `deferred.hdr = false`. El HUD y los informes muestran `HDR rgba16f` o `LDR rgba8`.
-- **Modo avanzado**. Añade identificación del sprite visible para las sombras y dos buffers de bloom a media resolución. [Guía de iluminación avanzada](AdvancedLighting.md)
-- **Resize**: `Deferred:resize(w, h)` recrea los cuatro *canvas* al tamaño de la ventana. Si el tamaño no cambia, no hace nada.
+- **HDR con respaldo**: al crear los *canvas* de luz y de escena se intenta `rgba16f`. Si el controlador no lo admite, se usa `rgba8` y `deferred.hdr = false`. El HUD y los informes muestran `HDR rgba16f` o `LDR rgba8`. En respaldo LDR el buffer de distorsión también es de 8 bits, por lo que los desplazamientos quedan limitados a 1 píxel por canal.
+- **Modo avanzado**. Añade identificación del sprite visible para las sombras, la pirámide de bloom de hasta 6 niveles sobre `scene` y el buffer de distorsión. [Guía de iluminación avanzada](AdvancedLighting.md) · [Integración de `motor_gfx`](Integracion_MotorGfx.md)
+- **Resize**: `Deferred:resize(w, h)` recrea los cinco *canvas* y los recursos de `PostFX` al tamaño de la ventana, y libera los anteriores. Si el tamaño no cambia, no hace nada.
 - **Estado gráfico**: cada pasada envuelve su trabajo en `love.graphics.push("all")` / `pop("all")` para no contaminar el estado del HUD.
 
 ### 2.1 Orden de dibujo dentro de la geometría
@@ -47,7 +54,7 @@ Detalles importantes:
 3. En la escena cenital ordena por plano, pivote vertical e ID. Los sprites del mismo material pueden compartir lote cuando ello conserva el orden de los que se solapan. Las escenas que usan el modo por capas se agrupan por capa y material.
 4. Dibuja el suelo (`frame.floor`) si existe y, después, cada grupo con su `SpriteBatch` en cada pasada del G-buffer.
 5. Selecciona las luces cuyo círculo de influencia intersecta el rectángulo visible (sin margen) y las acumula en `light`.
-6. Compone en pantalla con los parámetros de `frame`.
+6. Compone la escena lineal, ejecuta el bloom y la distorsión si procede y presenta en pantalla con los parámetros de `frame`.
 
 El HUD se dibuja después, fuera del pipeline, con el estado gráfico restaurado.
 
@@ -95,25 +102,33 @@ Uniformes de `light.glsl`:
 | `u_camOrigin` | `vec2` | Mundo en el píxel `(0,0)` del *canvas*. |
 | `u_zoom` | `float` | Zoom de la cámara. |
 
-## 4. Composición final (`shaders/combine.glsl`)
+## 4. Composición y posproceso
 
-Para cada píxel de pantalla (`uv = pixcoord / u_canvasSize`):
+La presentación final tiene dos etapas.
+
+### 4.1 Escena lineal (`shaders/scene_hdr.glsl`)
+
+Para cada píxel del *canvas* de escena (`uv = pixcoord / u_canvasSize`):
 
 ```glsl
-vec3 lit = toLinear(diffuse) * (u_ambient + light);
+vec3 lit = toLinear(diffuse) * (u_ambient + light + radiance * u_radianceStrength);
 lit += toLinear(emission) * u_emissionIntensity;
-lit *= viñeta;                 // 1 - dot(uv - 0.5, uv - 0.5) * u_vignette
-vec3 mapped = tonemapACES(lit * u_exposure);
-return vec4(pow(clamp(mapped, 0, 1), 1/2.2), 1.0);
+return vec4(max(lit, 0.0), 1.0);
 ```
 
-El tone mapping es la aproximación de ACES de Narkowicz (2015). El resultado se presenta en pantalla con `u_debugMode = 0`.
+El resultado se guarda en `scene` (`rgba16f` o respaldo `rgba8`) sin tone mapping. Es la entrada común de la pirámide de bloom y del pase final.
+
+### 4.2 Pase final (`shaders/postfx_final.glsl`)
+
+`src/engine/postfx.lua` aplica, en orden: desplazamiento por el buffer de distorsión, aberración cromática radial, bloom HDR aditivo normalizado por el número de niveles, exposición, tone mapping ACES de Narkowicz (2015), gamma, LUT 3-D opcional, viñeta `smoothstep` y grano de película. El pase final escribe directamente en pantalla (o en `target`).
+
+`shaders/combine.glsl` se conserva para las vistas de depuración (`u_debugMode > 0`) y como respaldo si no se pudo cargar el posproceso; en ese caso dibuja `diffuse * (ambiente + luz) + emisión` con viñeta lineal, ACES y gamma.
 
 ### Vistas de depuración
 
 | `--view` / tecla F2 | `debugMode` | Qué muestra |
 | --- | --- | --- |
-| `final` / `0` | 0 | Composición final con ACES y gamma. |
+| `final` / `0` | 0 | Composición final con posproceso (bloom, ACES, LUT y acabado). |
 | `albedo` / `1` | 1 | Buffer de albedo (sin iluminar). |
 | `normal` / `normales` / `2` | 2 | Buffer de normales tal cual. |
 | `luz` / `light` / `3` | 3 | Buffer de luz acumulada, con tone mapping suave (`light * 0.85`). |
@@ -130,8 +145,16 @@ Definidos en `src/demo/world.lua` (`self.frame`):
 | `ambient` | `{0.055, 0.075, 0.14}` | Luz ambiental azulada nocturna (espacio lineal). |
 | `exposure` | `1.15` | Exposición antes del tone mapping. |
 | `emissionIntensity` | `2.2` | Multiplicador de la emisión (cristales, runas, braseros, jugador…). |
-| `vignette` | `0.58` | Oscurecimiento suave hacia los bordes. |
+| `vignette` | `0.30` | Viñeta con curva `smoothstep` (equivale a la viñeta lineal 0.58 anterior). |
+| `grain` | `0.018` | Amplitud del grano de película; usa `time` como semilla. |
+| `aberration` | `0.5` | Intensidad de la aberración cromática radial. |
+| `bloomThreshold` / `bloomSoftness` | `0.65` / `0.2` | Umbral y rodilla suave de la extracción de bloom. |
+| `bloom` | `0` (`0.55` en `--lighting`) | Intensidad del bloom aditivo multinivel; `0` lo desactiva. |
+| `lut` / `lutMix` | `nil` / `1` | LUT opcional (por ejemplo de `Deferred.makeLUT`) y su mezcla. |
+| `distortion` | `nil` | Función que dibuja desplazamientos en píxeles sobre el buffer de distorsión. |
 | `debugMode` | `0` | Vista final por defecto. |
+
+Los parámetros de posproceso (`PostFX`) se detallan en [`docs/Integracion_MotorGfx.md`](Integracion_MotorGfx.md).
 
 ### Luces de la escena (10 en total)
 
@@ -301,10 +324,11 @@ Los informes completos están en [`docs/benchmark.md`](benchmark.md), [`docs/ben
 - `Camera`: límites, `toWorld`/`toScreen`, zoom anclado, seguimiento y vibración.
 - `Scene`: alta, culling reutilizando la tabla de salida, deduplicación y colisiones con `collisionOffsetY`.
 - `Materials`: ids únicos, quads, `wrap = "repeat"` y `tiledQuad`.
-- `Deferred`: creación de los cuatro *canvas*, `hdr` booleano, modo de respaldo con `allowHDR = false` y `resize`.
+- `Deferred`: creación de los cinco *canvas* (`diffuse`, `normal`, `emission`, `light` y `scene`), `hdr` booleano, modo de respaldo con `allowHDR = false` y `resize`.
+- `PostFX`: LUT procedural, pirámide de bloom multinivel con umbral suave, composición con LUT, distorsión y vistas de depuración.
 - `Renderer`: totales y visibles, culling de luces y sprites, cinco vistas de depuración y redimensionado.
 - `Mundo`: composición (644 sprites, 10 luces), texturas, colisiones, orbes, parpadeo, zoom, vista de depuración, reinicio y luz de barrido.
 - `VFX`: ráfagas con semilla, capas, emisores, ondas, límites, grafos y luces temporales. La integración comprueba que una luz VFX ilumina el canvas diferido del renderer, se atenúa, expira y no se cuenta como visible fuera de cámara.
-- `Lighting`: sombras por píxel y de objetos, oclusores acotados, focos, bloom, profundidad, persistencia del inspector y destello de brasero con luz temporal y presupuesto de calidad.
-- `Radiance cascades`, `Environment`, `Weather`, `Top-down weather` y `Reactive clouds`: radiancia indirecta, director ambiental, clima lateral y cenital y niebla reactiva.
-- Resto de la suite (65 pruebas en total): CLI, audio, app, Física, colliders, controlador y niveles de plataformas, Ruinas del Dosel, editores, animación, sprites e informes. Se ejecutan con `scripts/probar.ps1 --verbose`.
+- `Lighting`: sombras por píxel y de objetos, oclusores acotados, focos, bloom multinivel, profundidad, persistencia del inspector y destello de brasero con luz temporal y presupuesto de calidad.
+- `Radiance cascades`: radiancia indirecta y reproyección del historial al mover la cámara; `Environment`, `Weather`, `Top-down weather` y `Reactive clouds`: director ambiental, clima lateral y cenital y niebla reactiva.
+- Resto de la suite (79 pruebas en total): CLI, audio, app, Física, colliders, controlador y niveles de plataformas, Ruinas del Dosel, editores, animación, sprites e informes. Se ejecutan con `scripts/probar.ps1 --verbose`.

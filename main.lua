@@ -160,6 +160,14 @@ function evol.mousepressed(x, y, button)
   if app and app.mousepressed then app:mousepressed(x, y, button) end
 end
 
+function evol.mousemoved(x, y, dx, dy)
+  if app and app.mousemoved then app:mousemoved(x, y, dx, dy) end
+end
+
+function evol.mousereleased(x, y, button)
+  if app and app.mousereleased then app:mousereleased(x, y, button) end
+end
+
 function evol.quit()
   if app and app.release then app:release() end
   if editorLevel then editorLevel:release() end

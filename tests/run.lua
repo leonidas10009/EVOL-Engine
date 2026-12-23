@@ -4023,6 +4023,40 @@ test("VFX avanzado: Shape, Color/Size Gradients, Noise, Collision/Bounce y Sub-E
   fx:release()
 end)
 
+test("EVOL Studio UI: barra superior, Outliner, Inspector, Play/Pausa, SaveSystem y dibujo", function()
+  local StudioUI = require("src.engine.studio_ui")
+  local Audio = require("src.engine.audio")
+  local mockApp = {
+    quality = "alta", fpsSmooth = 60, msSmooth = 16.6, view = 0,
+    audio = Audio.new({ audio = false }),
+    world = {
+      levelId = "temple", feetX = 500, feetY = 600, hp = 95, lanternEnergy = 80, xp = 40, level = 2,
+      frame = { exposure = 1.25 },
+      lights = { { name = "Linterna", x = 500, y = 600, radius = 300, intensity = 1.1 } },
+      loadLevel = function(w, id) w.levelId = id end,
+    },
+    setToast = function() end,
+  }
+  local st = StudioUI.new(mockApp, { open = true })
+  st.saveSystem.memoryMode = true
+  expect(st.open == true and st:shouldUpdateWorld() == true, "Studio arranca en Play")
+  st.paused = true
+  expect(st:shouldUpdateWorld() == false, "en pausa detiene el mundo")
+  st.stepOnce = true
+  expect(st:shouldUpdateWorld() == true and st:shouldUpdateWorld() == false, "Paso avanza exactamente 1 frame")
+
+  expect(st:quickSave() == true, "guardado rápido SaveSystem")
+  mockApp.world.hp = 10
+  expect(st:quickLoad() == true and mockApp.world.hp == 95, "carga rápida restaura HP")
+
+  local canvas = love.graphics.newCanvas(1280, 720)
+  love.graphics.setCanvas(canvas)
+  st:draw({ drawCalls = 42 })
+  love.graphics.setCanvas()
+  expect(#st.buttons >= 12, "renderiza botones interactivos de barra, Outliner e Inspector")
+  canvas:release()
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}

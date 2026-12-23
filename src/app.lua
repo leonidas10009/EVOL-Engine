@@ -12,6 +12,7 @@ local Lighting = require("src.demo.lighting")
 local TopdownWeather = require("src.engine.topdown_weather")
 local Environment = require("src.engine.environment")
 local Quality = require("src.engine.quality")
+local StudioUI = require("src.engine.studio_ui")
 local WEATHER_ORDER = { "sombras", "hojas", "lluvia", "nieve", "arena", "niebla", "noche" }
 
 local App = {}
@@ -109,6 +110,7 @@ function App.new(opts)
   if opts.screenshot then
     self.shot = { path = opts.screenshot, frames = opts.frames or 6, requested = false }
   end
+  self.studio = StudioUI.new(self, { open = opts.studio == true })
   return self
 end
 
@@ -158,7 +160,16 @@ function App:update(dt)
   end
 
   local updateStart = love.timer.getTime()
-  self.world:update(dt, input)
+  if self.studio then
+    self.studio.profiler:beginFrame()
+    self.studio.profiler:beginScope("Update")
+    self.studio:update(dt)
+  end
+  if self.audio and self.audio.update then self.audio:update(dt) end
+  if not self.studio or self.studio:shouldUpdateWorld() then
+    self.world:update(dt, input)
+  end
+  if self.studio then self.studio.profiler:endScope("Update") end
   local camera = self.world.camera
   local originX, originY = camera:toScreen(0, 0)
   local weatherDt = self.opts.screenshot and 1 / 60 or math.min(dt, 0.1)
@@ -272,6 +283,12 @@ function App:draw()
   if self.world.drawOverlay and self.view == 0 and not self.lightInspector then
     self.world:drawOverlay()
   end
+  if self.studio then
+    self.studio.profiler:endFrame()
+    if self.interactive or self.opts.studio then
+      self.studio:draw(stats)
+    end
+  end
   self.drawCount = self.drawCount + 1
 
   if self.lightInspector then
@@ -351,6 +368,7 @@ end
 
 function App:keypressed(key)
   if not self.interactive then return end
+  if self.studio and self.studio:keypressed(key) then return end
   if not self.lightInspector and self.world.keypressed and self.world:keypressed(key) then
     return
   end
@@ -431,7 +449,18 @@ end
 
 function App:mousepressed(x, y, button)
   if not self.interactive or self.lightInspector then return end
+  if self.studio and self.studio:mousepressed(x, y, button) then return end
   if self.world.mousepressed then self.world:mousepressed(x, y, button) end
+end
+
+function App:mousemoved(x, y, dx, dy)
+  if not self.interactive or self.lightInspector then return end
+  if self.studio then self.studio:mousemoved(x, y) end
+end
+
+function App:mousereleased(x, y, button)
+  if not self.interactive or self.lightInspector then return end
+  if self.studio then self.studio:mousereleased(x, y, button) end
 end
 
 function App:finishBenchmark()

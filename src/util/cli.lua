@@ -145,6 +145,8 @@ function CLI.parse(argv)
         opts.platformer, opts.canopy = true, true
       elseif key == "ruins" then
         opts.ruins = true
+      elseif key == "studio" then
+        opts.studio = true
       elseif key == "ruins-level" then
         opts.ruins = true
         opts.ruinsLevel = val

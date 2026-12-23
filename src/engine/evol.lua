@@ -83,6 +83,7 @@ local P0_MODULES = {
   NetSync         = "src.engine.net_sync",
   ShaderGraph     = "src.engine.shader_graph",
   ShaderGraphEditor = "src.engine.shader_graph_editor",
+  StudioUI        = "src.engine.studio_ui",
   JSON            = "src.util.json",
 }
 

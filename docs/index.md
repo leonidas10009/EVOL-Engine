@@ -33,6 +33,7 @@ python tools\cs2lua\cs2lua.py scripts_cs -o scripts_gen --watch
 | **[Motor Gráfico PBR](Integracion_MotorGfx.md)** | G-Buffer HDR, Cook-Torrance GGX, JFA→SDF/DFAO, Radiance Cascades GI, AgX Filmic y Terreno PBR de 6 capas. |
 | **[Sistemas 2D y Física](Physics.md)** | Box2D, colliders automáticos por canal alfa, animación por estados, `TriggerZone`, agua y clima orgánico. |
 | **[Servidor MCP Local](MCP.md)** | 22 integraciones del motor, auditoría automática de escenas/UI, compilación C# y capturas reproducibles para IA. |
+| **[Auditoría Nivel Comercial](Auditoria_Motor_Comercial.md)** | Estado real auditado (51 módulos, 23 shaders, 98 pruebas) y hoja de ruta priorizada (P0/P1/P2). |
 | **[IA Local (ONNX)](ONNX.md)** | Inferencia ONNX Runtime 1.32.0 desde LuaJIT FFI sin dependencias externas. |
 
 ---

@@ -43,6 +43,12 @@ Registro de intentos, resultados y lecciones. Se relee al inicio de cada iteraci
   - `src/engine/pbr_maps.lua`: generación automática cacheada de Normal Maps Sobel 3×3 para suelos, muros, props y tiles fusionados.
   - `shaders/light.glsl`: BRDF Cook-Torrance GGX + Fresnel de Schlick + Rim Lighting 2.5D + Subsurface Scattering (SSS) 2D + dispersión atmosférica en 2 capas + haces volumétricos (*in-scattering*).
   - `shaders/postfx_final.glsl`: Tone Mapping **AgX Filmic** con *Punchy Look* + **Tilt-Shift DoF** 2.5D.
+- **Actualización de cierre (23-12-2026):**
+  - Fachada oficial `evol.*` (`src/engine/evol.lua`) y migración completa de `main.lua` + 31 módulos de `src/engine/`, más icono oficial 256×256 en ventana/barra de tareas.
+  - **EVOL Scripting API (C# → Lua):** `src/engine/unity_api/` (13 módulos con `Mathf`, `Vector2`, `Time`, `MonoBehaviour`, `Coroutines`, `HotReload`, `LayerMask` con `IgnoreRaycast`, `Physics2D.RaycastAll`), stubs C# en `sdk/csharp/EvolEngine.Stubs/` y transpilador `tools/cs2lua/cs2lua.py`.
+  - **TriggerZone avanzado:** soporte multi-actor, `acceptTags`, volúmenes con `unbound`/`priority`/`blendRadius`, `EventBus`, acciones con `delay` y compuertas `EventGate`.
+  - **Agua estilizada + Terreno PBR 6 capas (44 materiales):** espuma en orillas, profundidad, destellos, sumersión del personaje y puentes transitables; Nivel 1 reconfigurado como Templo Nocturno con zonas seguras con farolas y 3 portales de bioma.
+  - **Documentación y verificación:** **98 pruebas automatizadas**, **22 integraciones MCP**, Portal Web en GitHub Pages + GitHub Wiki sincronizados automáticamente y [docs/Auditoria_Motor_Comercial.md](docs/Auditoria_Motor_Comercial.md).
   - `src/engine/sdf_jfa.lua` + `shaders/jfa_seed.glsl`, `jfa_step.glsl`, `sdf_ao.glsl`: **Jump Flood Algorithm (JFA)** en GPU para SDF y **DFAO** en tiempo real.
   - `shaders/water_puddle.glsl` y `shaders/portal_vortex.glsl`: charcos húmedos con ondas de lluvia y vórtice polar animado para el Portal Rúnico.
 - **Nuevos subsistemas reutilizables del motor:**

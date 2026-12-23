@@ -41,6 +41,7 @@ SECTIONS = [
         ("Catálogo de Perfiles", "ViewProfilesCatalog"),
     ]),
     ("IA, MCP y Rendimiento", [
+        ("Auditoría Nivel Comercial y Hoja de Ruta", "Auditoria_Motor_Comercial"),
         ("Servidor MCP Local", "MCP"),
         ("IA Local (ONNX Runtime)", "ONNX"),
         ("Benchmark 720p", "benchmark"),

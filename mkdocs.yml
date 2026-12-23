@@ -72,6 +72,7 @@ nav:
       - Perfiles de Vista 2D: ViewProfiles.md
       - Catálogo de Perfiles: ViewProfilesCatalog.md
   - IA, MCP y Rendimiento:
+      - Auditoría Nivel Comercial y Hoja de Ruta: Auditoria_Motor_Comercial.md
       - Servidor MCP Local: MCP.md
       - IA Local (ONNX Runtime): ONNX.md
       - Benchmark 720p: benchmark.md

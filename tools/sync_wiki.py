@@ -33,6 +33,7 @@ SECTIONS = [
     ]),
     ("Sistemas 2D y Física", [
         ("Sistemas Comerciales P0 (Escenas, Guardado, A*, Audio, Input)", "Sistemas_Comerciales_P0"),
+        ("Sistemas Comerciales P1 (Profiler, I18n, Diálogos, Assets, Release)", "Sistemas_Comerciales_P1"),
         ("Física 2D (Box2D y Colliders)", "Physics"),
         ("Triggers y Volúmenes de Zona", "Triggers_y_Volumenes"),
         ("Animación 2D por Estados", "Animation2D"),

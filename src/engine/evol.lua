@@ -68,12 +68,16 @@ local UNITY_EXPORTS = {
 }
 
 local P0_MODULES = {
-  SceneManager = "src.engine.scene_manager",
-  SaveSystem   = "src.engine.save_system",
-  NavGrid      = "src.engine.pathfinding",
-  InputMap     = "src.engine.input_map",
-  TriggerZone  = "src.engine.trigger_zone",
-  JSON         = "src.util.json",
+  SceneManager    = "src.engine.scene_manager",
+  SaveSystem      = "src.engine.save_system",
+  NavGrid         = "src.engine.pathfinding",
+  InputMap        = "src.engine.input_map",
+  TriggerZone     = "src.engine.trigger_zone",
+  Profiler        = "src.engine.profiler",
+  ResourceManager = "src.engine.resource_manager",
+  I18n            = "src.engine.i18n",
+  Dialogue        = "src.engine.dialogue",
+  JSON            = "src.util.json",
 }
 
 local unityApiCache = nil

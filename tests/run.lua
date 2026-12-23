@@ -3706,6 +3706,90 @@ test("P0.5 InputMap: acciones, gamepad con deadzone, remapeo y serialización", 
   expect(imap2:isActionDown("Interact"), "remapeo restaurado desde serialize/deserialize")
 end)
 
+test("P1.1 Profiler: scopes por pase, historial p95 y renderizado overlay", function()
+  local Profiler = require("src.engine.profiler")
+  local p = Profiler.new({ visible = true, historySize = 30 })
+  for _ = 1, 5 do
+    p:beginFrame()
+    p:beginScope("G-Buffer")
+    local s = 0
+    for i = 1, 200 do s = s + i end
+    p:endScope("G-Buffer")
+    p:endFrame()
+  end
+  local sum = p:getSummary()
+  expect(sum.avgMs >= 0 and sum.p95Ms >= 0 and sum.luaMemKB > 0, "métricas del profiler calculadas")
+  expect(sum.scopes["G-Buffer"] ~= nil, "scope G-Buffer registrado")
+  local canvas = love.graphics.newCanvas(360, 220)
+  love.graphics.setCanvas(canvas)
+  p:drawOverlay(10, 10)
+  love.graphics.setCanvas()
+  canvas:release()
+end)
+
+test("P1.2 I18n y Dialogue: localización con fallback, elecciones condicionales y eventos", function()
+  local I18n = require("src.engine.i18n")
+  local Dialogue = require("src.engine.dialogue")
+  local TriggerZone = require("src.engine.trigger_zone")
+
+  local loc = I18n.new({ locale = "es", fallbackLocale = "es" })
+  loc:loadLocale("es", { greeting = "Hola, {hero}.", opt_key = "Usar llave", opt_bye = "Salir" })
+  loc:loadLocale("en", { greeting = "Hello, {hero}." })
+  eq(loc:t("greeting", { hero = "Lumen" }), "Hola, Lumen.")
+  loc:setLocale("en")
+  eq(loc:t("greeting", { hero = "Lumen" }), "Hello, Lumen.")
+  eq(loc:t("opt_bye"), "Salir", "fallback al idioma base cuando falta clave")
+
+  local bus = TriggerZone.new()
+  local opened = false
+  bus:on("abrir_cofre", function() opened = true end)
+
+  local dlg = Dialogue.new({ i18n = loc, eventBus = bus })
+  local graph = {
+    start = {
+      speaker = "Custodio",
+      text = "greeting",
+      choices = {
+        { label = "opt_key", condition = function(c) return c.hasKey end, emit = "abrir_cofre", next = "done" },
+        { label = "opt_bye", next = nil },
+      },
+    },
+    done = { speaker = "Custodio", text = "Cofre abierto." },
+  }
+
+  -- Sin llave solo aparece 1 opción ("Salir")
+  local cur1 = dlg:start(graph, "start", { hero = "Lumen", hasKey = false })
+  eq(#cur1.choices, 1, "opción condicional oculta sin llave")
+  -- Con llave aparecen 2 opciones y elegir la primera emite evento
+  local cur2 = dlg:start(graph, "start", { hero = "Lumen", hasKey = true })
+  eq(#cur2.choices, 2, "opción condicional visible con llave")
+  local nxt = dlg:choose(1)
+  expect(opened == true, "elección emite evento al EventBus")
+  eq(nxt.id, "done")
+  dlg:advance()
+  expect(not dlg:isActive(), "diálogo termina al avanzar nodo final")
+end)
+
+test("P1.3 ResourceManager: caché, hits/misses y liberación por conteo de referencias", function()
+  local RM = require("src.engine.resource_manager")
+  local rm = RM.new()
+  local loads, released = 0, 0
+  local loader = function()
+    loads = loads + 1
+    return { id = loads, release = function() released = released + 1 end }
+  end
+  local r1 = rm:acquire("tex:hero", loader, "image")
+  local r2 = rm:acquire("tex:hero", loader, "image")
+  eq(r1, r2, "devuelve misma instancia cacheada")
+  eq(loads, 1); eq(rm:stats().hits, 1); eq(rm:stats().misses, 1)
+
+  rm:release("tex:hero")
+  eq(rm:clearUnused(), 0, "no libera mientras queden referencias activas")
+  rm:release("tex:hero")
+  eq(rm:clearUnused(), 1, "libera recurso cuando refs llega a 0")
+  eq(released, 1, "invoca método release() del recurso")
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}

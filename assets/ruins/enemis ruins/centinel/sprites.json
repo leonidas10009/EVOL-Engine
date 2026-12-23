@@ -1,0 +1,87 @@
+{
+  "width": 1152,
+  "height": 864,
+  "mode": "grid",
+  "sheet": "centinel",
+  "batch": "2026-12-23_13-01-21",
+  "sprites": [
+    {
+      "name": "centinel_cuadricula_gris_negro_horizontal_compuesto_f1-c1_1152x144_2026-12-23_13-01-21",
+      "file": "centinel_cuadricula_gris_negro_horizontal_compuesto_f1-c1_1152x144_2026-12-23_13-01-21.png",
+      "x": 0,
+      "y": 0,
+      "w": 1152,
+      "h": 144,
+      "order": 0,
+      "pivot": {
+        "x": 576,
+        "y": 72
+      }
+    },
+    {
+      "name": "centinel_cuadricula_gris_negro_horizontal_compuesto_f2-c1_1152x144_2026-12-23_13-01-21",
+      "file": "centinel_cuadricula_gris_negro_horizontal_compuesto_f2-c1_1152x144_2026-12-23_13-01-21.png",
+      "x": 0,
+      "y": 144,
+      "w": 1152,
+      "h": 144,
+      "order": 1,
+      "pivot": {
+        "x": 576,
+        "y": 72
+      }
+    },
+    {
+      "name": "centinel_cuadricula_gris_negro_horizontal_compuesto_f3-c1_1152x144_2026-12-23_13-01-21",
+      "file": "centinel_cuadricula_gris_negro_horizontal_compuesto_f3-c1_1152x144_2026-12-23_13-01-21.png",
+      "x": 0,
+      "y": 288,
+      "w": 1152,
+      "h": 144,
+      "order": 2,
+      "pivot": {
+        "x": 576,
+        "y": 72
+      }
+    },
+    {
+      "name": "centinel_cuadricula_gris_negro_horizontal_compuesto_f4-c1_1152x144_2026-12-23_13-01-21",
+      "file": "centinel_cuadricula_gris_negro_horizontal_compuesto_f4-c1_1152x144_2026-12-23_13-01-21.png",
+      "x": 0,
+      "y": 432,
+      "w": 1152,
+      "h": 144,
+      "order": 3,
+      "pivot": {
+        "x": 576,
+        "y": 72
+      }
+    },
+    {
+      "name": "centinel_cuadricula_gris_negro_horizontal_compuesto_f5-c1_1152x144_2026-12-23_13-01-21",
+      "file": "centinel_cuadricula_gris_negro_horizontal_compuesto_f5-c1_1152x144_2026-12-23_13-01-21.png",
+      "x": 0,
+      "y": 576,
+      "w": 1152,
+      "h": 144,
+      "order": 4,
+      "pivot": {
+        "x": 576,
+        "y": 72
+      }
+    },
+    {
+      "name": "centinel_cuadricula_gris_negro_horizontal_compuesto_f6-c1_1152x144_2026-12-23_13-01-21",
+      "file": "centinel_cuadricula_gris_negro_horizontal_compuesto_f6-c1_1152x144_2026-12-23_13-01-21.png",
+      "x": 0,
+      "y": 720,
+      "w": 1152,
+      "h": 144,
+      "order": 5,
+      "pivot": {
+        "x": 576,
+        "y": 72
+      }
+    }
+  ]
+}

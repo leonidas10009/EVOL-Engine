@@ -342,6 +342,7 @@ function Deferred:present(opts)
     grain = opts.grain or 0,
     aberration = opts.aberration or 0,
     distortion = opts.distortion == true,
+    dof = opts.dof or 0,
     time = opts.time,
   })
 end

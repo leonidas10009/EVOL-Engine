@@ -6,7 +6,13 @@ La identidad de guardado de LÖVE sigue siendo `lumen2d` para conservar los ajus
 
 Motor 2D sobre **LÖVE 11.5** (LuaJIT + OpenGL) para Windows x64. Incluye:
 
-- **Iluminación diferida 2‑D** con G‑buffer (albedo, normales y emisión), buffer de luz **HDR `rgba16f`** con respaldo `rgba8`, luces puntuales con normal maps y especular, sombras, radiancia indirecta con reproyección y posproceso HDR (bloom multinivel, LUT, distorsión, ACES, viñeta suave y grano). [Guía de integración](docs/Integracion_MotorGfx.md)
+- **Iluminación diferida 2‑D PBR estilo HD‑2D** con G‑buffer (albedo, normales automáticas Sobel `pbr_maps.lua` y emisión), buffer de luz **HDR `rgba16f`** con respaldo `rgba8`, **BRDF Cook‑Torrance GGX + Fresnel + Rim Lighting + SSS 2D**, dispersión atmosférica y haces volumétricos (`shaders/light.glsl`), **JFA → SDF en GPU + DFAO** (`src/engine/sdf_jfa.lua`), **Radiance Cascades GI** con reproyección temporal y posproceso HDR con **AgX Filmic Tone Mapping**, **Tilt‑Shift DoF**, bloom multinivel, LUT 3D, distorsión, viñeta suave y grano (`shaders/postfx_final.glsl`). [Guía de integración](docs/Integracion_MotorGfx.md)
+- **Fusión de terrenos, VFX estilo Effekseer y EVOL UI Toolkit:**
+  - `src/engine/terrain_blend.lua` + `shaders/terrain_splat.glsl`: *Height-Based Blending* por vecinos (pre-horneado a 0 coste por frame) y *Terrain Splatting* GLSL pintable en GPU.
+  - `src/engine/vfx_effek.lua` + `shaders/vfx_ring.glsl`: reproductor de spritesheets exportados de **Effekseer**, cintas luminosas (*Ribbons*) y anillos energéticos con shader GLSL.
+  - `src/engine/ui_toolkit.lua`: sistema GUI en *Retained Mode* inspirado en **Unity UI Toolkit** (Flexbox, hojas de estilo USS con `:hover`/`:active`/`:disabled`, 9-Slice, Data Binding reactivo, `LayeredBar` con *damage trail* y `SkillSlot` con cooldown radial).
+  - `src/engine/audio.lua`: sintetizador procedural polifónico con variación de pitch y 12 SFX RPG.
+- **Demo técnica RPG cenital «El Santuario de las Ruinas» (`--ruins`):** nivel expandido de **3072 × 2048** en **6 zonas temáticas** con climas automáticos con difusión orgánica (`topdown_weather.lua`), muros continuos de mazmorra, charcos húmedos con reflejos (`shaders/water_puddle.glsl`), Portal Rúnico animado (`shaders/portal_vortex.glsl`), **7 arquetipos de enemigos** con frames separados e IA FSM (`slime`, `fungic`, `centinel`, `dark wizard`, `wildfire`, `dark wolf` y `golem` Jefe), **5 habilidades de la Linterna Mágica (`1`–`5`)** con auto-apuntado y VFX direccionales, interacciones `[F]` (cofres, sarcófagos, cristales, pozo rúnico, fogatas, lore) y HUD de fantasía con EVOL UI Toolkit.
 - **Renderizado cenital** con profundidad por pivote, culling por rejilla y `SpriteBatch` reutilizados. El modo avanzado añade sombras, focos, bloom, inspector, luces temporales de VFX, perfiles de calidad y radiancia indirecta.
 - **Sistemas reutilizables** de plataformas, física Box2D, animación 2D por estados, composición de sprites con diagnóstico de juntas, VFX con emisores, grafos y luces temporales, clima lateral y cenital, y director ambiental.
 - **Perfiles de vista 2D** (`src/engine/view_profiles.lua`): 7 vistas (Top, Side-Scroller, Top-Down, Aérea, Isométrica, Dimétrica 45° y Oblicua), 7 movimientos, 13 tipos de juego y matriz de compatibilidad, con laboratorio visual `--profile=…`. [Guía](docs/ViewProfiles.md)
@@ -15,9 +21,9 @@ Motor 2D sobre **LÖVE 11.5** (LuaJIT + OpenGL) para Windows x64. Incluye:
 - **Demo «EVOL Engine»**: mundo de 2400 × 1500 con **644 sprites** procedurales (sin imágenes externas) y **10 luces** dinámicas.
 - **Pruebas, benchmark y capturas** reproducibles por línea de comandos.
 
-> **Estado del 23 de diciembre de 2026.** Estación de salto enlaza con Ruinas del Dosel, que incluye combate, potenciadores, plantillas reutilizables y guardianes con ONNX. Pasaron **79 de 79 pruebas** (11 nuevas de `View profiles:`) y la comprobación MCP. El pipeline de presentación incorpora posproceso HDR con bloom multinivel, LUT procedural, distorsión, viñeta `smoothstep` y grano, y la radiancia indirecta reproyecta su historial al mover la cámara; el detalle está en [`docs/Integracion_MotorGfx.md`](docs/Integracion_MotorGfx.md). El modo de iluminación avanzada integra luces temporales de VFX, perfiles de calidad (`--quality` / `Q`) y radiancia indirecta; la guía de [VFX](docs/VFX.md) y la de [iluminación avanzada](docs/AdvancedLighting.md) describen los controles. El catálogo de [perfiles de vista 2D](docs/ViewProfiles.md) añade laboratorio `--profile=…` y catálogo `--profiles=md|json`. Ya se pueden editar vínculos por MCP, cargar terreno por celdas e importar atlas de animación. El siguiente hito es unificar el formato de escenas y añadir edición visual. [Avance por fase](development_plan.md#avance-frente-a-la-hoja-de-ruta)
+> **Estado del 23 de diciembre de 2026.** El motor incorpora renderizado **PBR 2.5D estilo Unreal HD-2D** (**Cook-Torrance GGX**, **PbrMaps** Sobel automático, **AgX Filmic Tone Mapping**, **Tilt-Shift DoF**, **JFA → SDF + DFAO** en GPU, **Radiance Cascades GI**, haces volumétricos, SSS 2D y charcos reflectantes), **TerrainBlend** (*Height-Based Blending* + *Terrain Splatting* GLSL), **VfxEffek** (spritesheets de Effekseer + *Ribbons* + anillos GLSL), **EVOL UI Toolkit** (Flexbox + USS + 9-Slice + Data Binding) y la demo técnica RPG cenital **`--ruins`** (6 zonas, 7 enemigos con IA FSM, 5 ataques de Linterna Mágica y HUD de fantasía). Suite ampliada a **85 pruebas automatizadas** (incluyendo `Ruins:`, `TerrainBlend:`, `VfxEffek:`, `PbrMaps:`, `SdfJfa:` y `UIToolkit:`). [Avance por fase](development_plan.md#avance-frente-a-la-hoja-de-ruta)
 
-![EVOL Engine — vista final](docs/capturas/lumen_final.png)
+![EVOL Engine — demo técnica Ruinas](docs/capturas/ruins_demo.png)
 
 ## Inicio rápido
 
@@ -35,6 +41,9 @@ Desde la raíz del proyecto, en PowerShell:
 ```powershell
 # Demo interactiva (ventana 1280×720)
 .\scripts\ejecutar.ps1
+
+# Demo técnica RPG cenital (Nivel 1: 6 zonas, PBR, GI, UI Toolkit)
+.\scripts\ejecutar.ps1 --ruins
 
 # Iluminación avanzada, plataformas y laboratorio Box2D
 .\scripts\ejecutar.ps1 --lighting
@@ -91,6 +100,7 @@ $lovec = ".\tools\love-11.5\love-11.5-win64\lovec.exe"
 | `--platformer` | Abre la prueba jugable de plataformas (Estación de salto). |
 | `--platformer-objects=RUTA` | Carga un CSV alternativo de objetos para Estación de salto (`--platformer` o `--test`). |
 | `--canopy` | Abre Ruinas del Dosel. |
+| `--ruins` | Abre el patio cenital con mosaico de piedra, hogueras, vegetación, cristales e iluminación diferida de `assets/ruins`. WASD/flechas mueven, Shift corre, rueda cambia zoom, F1 muestra HUD técnico, F2 cambia vistas, L alterna luz de barrido, R recentra y F12 captura. |
 | `--canopy-map=RUTA` | Carga un CSV con las plantillas del catálogo al ejecutar `--canopy`. |
 | `--lighting` | Activa la escena de iluminación avanzada: inspector, sombras, bloom, partículas y destello VFX con luz temporal. |
 | `--lighting-stress` | Añade 32 luces y 32 obstáculos para medir carga. |

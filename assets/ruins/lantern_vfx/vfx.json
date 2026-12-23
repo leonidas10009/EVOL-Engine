@@ -1,0 +1,50 @@
+{
+  "flash": [
+    "flash_01.png",
+    "flash_02.png",
+    "flash_03.png",
+    "flash_04.png",
+    "flash_05.png",
+    "flash_06.png"
+  ],
+  "beam": [
+    "beam_01.png",
+    "beam_02.png",
+    "beam_03.png",
+    "beam_04.png",
+    "beam_05.png",
+    "beam_06.png"
+  ],
+  "orb": [
+    "orb_01.png",
+    "orb_02.png",
+    "orb_03.png",
+    "orb_04.png",
+    "orb_05.png",
+    "orb_06.png"
+  ],
+  "barrier": [
+    "barrier_01.png",
+    "barrier_02.png",
+    "barrier_03.png",
+    "barrier_04.png",
+    "barrier_05.png",
+    "barrier_06.png"
+  ],
+  "cast": [
+    "cast_01.png",
+    "cast_02.png",
+    "cast_03.png",
+    "cast_04.png",
+    "cast_05.png",
+    "cast_06.png"
+  ],
+  "sweep": [
+    "sweep_01.png",
+    "sweep_02.png",
+    "sweep_03.png",
+    "sweep_04.png",
+    "sweep_05.png",
+    "sweep_06.png"
+  ]
+}

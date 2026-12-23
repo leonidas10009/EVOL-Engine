@@ -81,6 +81,7 @@ function love.load(argv)
     if opts.radianceLab then entry = "src.demo.radiance_lab" end
     if opts.vfxReview then entry = "src.demo.vfx_review" end
     if opts.profile then entry = "src.demo.view_lab" end
+    if opts.ruins then entry = "src.app" end
     return require(entry).new(opts)
   end, debug.traceback)
   if not ok then

@@ -103,24 +103,87 @@ vec4 effect(vec4 vcolor, Image tex, vec2 texcoord, vec2 pixcoord) {
         if (visibility <= 0.0) return vec4(0.0);
     }
 
-    // Caída suave: 1 en el centro, 0 en el borde.
-    float attenuation = t * t * (3.0 - 2.0 * t);
-    attenuation = pow(attenuation, 1.25);
+    // Sistema de dispersión atmosférica y atenuación física realista:
+    // Combina un núcleo directo de ley cuadrática inversa con un halo de
+    // dispersión volumétrica (scattering) que se difumina al alejarse.
+    float d = clamp(dist / max(u_lightRadius, 0.001), 0.0, 1.0);
+    float window = t * t * (3.0 - 2.0 * t);
+    float direct = window / (1.0 + 3.6 * d * d);
+    float scatter = exp(-d * 2.6) * window * 0.44;
+    float attenuation = direct + scatter;
 
     vec3 n = Texel(u_normalTex, uv).xyz * 2.0 - 1.0;
     n = normalize(vec3(n.xy, max(n.z, 0.05)));
 
-    // Vector hacia la luz con una componente de altura para que las superficies
-    // planas (normal = 0,0,1) también reciban luz cenital.
+    // Vector hacia la luz con componente de altura para superficies cenitales.
     vec3 L = normalize(vec3(toLight, lightZ));
-    float ndl = clamp(dot(n, L) / (0.32 + 0.68 * L.z), 0.0, 1.15);
-
     vec3 V = vec3(0.0, 0.0, 1.0);
     vec3 H = normalize(L + V);
-    float spec = pow(max(dot(n, H), 0.0), u_lightSpec.y) * u_lightSpec.x;
-    spec *= smoothstep(0.0, 0.25, ndl);
 
-    vec3 color = toLinear(u_lightColor) * u_lightIntensity * (ndl + spec) * attenuation * cone * visibility;
+    float ndlRaw = max(dot(n, L), 0.0);
+    float ndl = clamp(dot(n, L) / (0.32 + 0.68 * L.z), 0.0, 1.15);
+    // Difuminado progresivo del relieve de normales conforme la luz se dispersa.
+    float softNdl = mix(ndl, 0.48 + 0.52 * ndl, d * 0.45);
+
+    // --- PBR Cook-Torrance GGX Microfacet BRDF ---
+    // Rugosidad derivada del exponente especular y suavizada con la distancia (dispersión angular).
+    float baseRough = clamp(sqrt(2.0 / (max(u_lightSpec.y, 2.0) + 2.0)), 0.14, 0.85);
+    float roughness = mix(baseRough, 0.90, d * 0.55);
+    float a = roughness * roughness;
+    float a2 = a * a;
+    float ndh = max(dot(n, H), 0.0);
+    float ndv = max(dot(n, V), 0.001);
+    float hdv = max(dot(H, V), 0.0);
+
+    // Distribución GGX (Trowbridge-Reitz)
+    float denom = (ndh * ndh * (a2 - 1.0) + 1.0);
+    float D = a2 / max(3.14159265 * denom * denom, 0.0001);
+
+    // Geometría Smith-Schlick GGX
+    float k = (roughness + 1.0);
+    k = (k * k) * 0.125;
+    float gv = ndv / (ndv * (1.0 - k) + k);
+    float gl = ndlRaw / (ndlRaw * (1.0 - k) + k);
+    float G = gv * gl;
+
+    // Fresnel de Schlick (dieléctrico realista F0 = 0.04)
+    float F = 0.04 + 0.96 * pow(clamp(1.0 - hdv, 0.0, 1.0), 5.0);
+
+    float spec = (D * G * F) / max(4.0 * ndv * ndlRaw, 0.001);
+    spec = clamp(spec * u_lightSpec.x * 1.45, 0.0, 1.8) * smoothstep(0.0, 0.18, ndlRaw) * (1.0 - 0.50 * d);
+
+    // Rim Lighting 2.5D (contorno luminoso físico en bordes con normal inclinada)
+    float rim = pow(clamp(1.0 - ndv, 0.0, 1.0), 2.6) * smoothstep(0.05, 0.65, ndl) * 0.34;
+    // Fase 5: Subsurface Scattering (SSS) 2D — transmisión translúcida suave (wrap lighting)
+    // en bordes orgánicos (vegetación, setas mágicas, telas, slimes).
+    float sss = clamp((dot(n, L) + 0.45) / 1.45, 0.0, 1.0) * (1.0 - ndlRaw) * 0.22;
+
+    vec3 linColor = toLinear(u_lightColor);
+    // Ligero suavizado cromático en el halo de dispersión lejano.
+    vec3 scatterTint = mix(linColor, vec3(dot(linColor, vec3(0.3, 0.59, 0.11))), d * 0.22);
+
+    // Haces volumétricos (in-scattering) a lo largo del rayo cuando hay oclusores:
+    // permite ver haces suaves atravesando puertas, columnas y muros.
+    float volumetric = 0.0;
+    if (u_occluderCount > 0 && visibility > 0.05) {
+        float acc = 0.0;
+        for (int s = 1; s <= 4; ++s) {
+            float f = float(s) * 0.22;
+            vec2 samplePos = mix(u_lightPos, worldPos, f);
+            float sv = 1.0;
+            for (int i = 0; i < u_occluderCount; ++i) {
+                if (u_occluderHeights[i] > 0.0) continue;
+                sv = min(sv, 1.0 - segmentOcclusion(u_lightPos, samplePos, u_occluders[i], 0.0, lightZ));
+                if (sv <= 0.0) break;
+            }
+            acc += sv * exp(-f * d * 2.2);
+        }
+        volumetric = (acc * 0.25) * window * 0.16;
+    }
+
+    vec3 lighting = linColor * direct * (softNdl + spec + rim + sss)
+                  + scatterTint * (scatter * (0.65 + 0.35 * softNdl) + volumetric);
+    vec3 color = lighting * u_lightIntensity * cone * visibility;
     return vec4(color, 1.0);
 }
 #endif

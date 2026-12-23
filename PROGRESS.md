@@ -37,12 +37,20 @@ Registro de intentos, resultados y lecciones. Se relee al inicio de cada iteraci
   `.\tools\love-11.5\love-11.5-win64\lovec.exe . --test --test-filter="View profiles"`,
   `.\tools\love-11.5\love-11.5-win64\lovec.exe . --profiles=json` y `.\.venv-mcp\Scripts\python.exe check.py`.
 
-## En curso — Posproceso estilo Unreal (Nivel 1)
+## Sesión 23-12-2026 — Renderizado HD-2D PBR, EVOL UI Toolkit, VfxEffek, TerrainBlend y Demo Técnica RPG (`--ruins`)
 
-- Revisión del pipeline de presentación y plan de mejora gráfica en 3 niveles documentados en
-  `docs/PostProcessing.md`. El **Nivel 1** (auto-exposición, color grading, grano / aberración
-  cromática / viñeta mejorada, presets e inspector F5) queda **diseñado pero aún no implementado**:
-  los archivos `src/engine/postfx.lua` y `shaders/postfx_luma.glsl` / `postfx_grade.glsl` se crearán
-  en la siguiente sesión, con su integración en `deferred.lua`, `renderer.lua`, `app.lua`, `cli.lua` y `hud.lua`.
-- Sin cambios de código por ahora: la suite sigue en **76 pruebas** y `check.py` en **PASS**; al añadir
-  pruebas habrá que actualizar `EXPECTED_TESTS` y los *needles* `"76"` de `check_docs` en `check.py`.
+- **Renderizado PBR estilo Unreal HD-2D:**
+  - `src/engine/pbr_maps.lua`: generación automática cacheada de Normal Maps Sobel 3×3 para suelos, muros, props y tiles fusionados.
+  - `shaders/light.glsl`: BRDF Cook-Torrance GGX + Fresnel de Schlick + Rim Lighting 2.5D + Subsurface Scattering (SSS) 2D + dispersión atmosférica en 2 capas + haces volumétricos (*in-scattering*).
+  - `shaders/postfx_final.glsl`: Tone Mapping **AgX Filmic** con *Punchy Look* + **Tilt-Shift DoF** 2.5D.
+  - `src/engine/sdf_jfa.lua` + `shaders/jfa_seed.glsl`, `jfa_step.glsl`, `sdf_ao.glsl`: **Jump Flood Algorithm (JFA)** en GPU para SDF y **DFAO** en tiempo real.
+  - `shaders/water_puddle.glsl` y `shaders/portal_vortex.glsl`: charcos húmedos con ondas de lluvia y vórtice polar animado para el Portal Rúnico.
+- **Nuevos subsistemas reutilizables del motor:**
+  - `src/engine/terrain_blend.lua` + `shaders/terrain_splat.glsl`: *Height-Based Blending* por vecinos y *Terrain Splatting* GLSL pintable.
+  - `src/engine/vfx_effek.lua` + `shaders/vfx_ring.glsl`: reproductor de spritesheets de Effekseer + *Ribbons* + anillos shaderizados.
+  - `src/engine/ui_toolkit.lua`: GUI en *Retained Mode* estilo Unity UI Toolkit (Flexbox, USS `:hover/:active/:disabled`, 9-Slice, Data Binding, `LayeredBar`, `SkillSlot`).
+  - `src/engine/audio.lua`: polifonía segura con `clone()`, pitch jitter y 12 efectos RPG sintetizados.
+  - `src/engine/topdown_weather.lua`: transición orgánica de entrada/salida con curva `smoothstep`.
+- **Demo técnica RPG `--ruins` (`src/demo/ruins/`):**
+  - Nivel 1 de **3072 × 2048** en **6 zonas** con climas automáticos, banners, muros continuos de mazmorra, 7 arquetipos de enemigos con frames separados e IA FSM, 5 habilidades de Linterna Mágica (`1`–`5` con auto-aim), interacciones `[F]`, progresión RPG (XP/niveles) y HUD de fantasía con proporciones 1:1.
+- **Pruebas:** suite ampliada a **85 pruebas** (`Ruins`, `TerrainBlend`, `VfxEffek`, `PbrMaps`, `SdfJfa`, `UIToolkit` en verde).

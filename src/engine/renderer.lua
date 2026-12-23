@@ -54,6 +54,13 @@ function Renderer:setRadiance(enabled, resolution)
   end
 end
 
+function Renderer:release()
+  self:setRadiance(false)
+  self.deferred:release()
+  if self.normalShader then self.normalShader:release(); self.normalShader = nil end
+  if self.emissionShader then self.emissionShader:release(); self.emissionShader = nil end
+end
+
 function Renderer:renderRadiance(camera, lights, walls)
   local field = self.radiance
   local g = love.graphics
@@ -556,6 +563,7 @@ function Renderer:render(scene, camera, frame)
     lutMix = frame.lutMix,
     grain = frame.grain,
     aberration = frame.aberration,
+    dof = frame.dof,
     time = frame.time,
   })
   stats.drawCalls = stats.drawCalls + 1

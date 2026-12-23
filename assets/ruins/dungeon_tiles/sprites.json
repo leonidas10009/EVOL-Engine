@@ -1,0 +1,244 @@
+{
+  "sprites": [
+    {
+      "order": 0,
+      "name": "tile_r0_c0",
+      "file": "tile_r0_c0.png"
+    },
+    {
+      "order": 1,
+      "name": "tile_r0_c1",
+      "file": "tile_r0_c1.png"
+    },
+    {
+      "order": 2,
+      "name": "tile_r0_c2",
+      "file": "tile_r0_c2.png"
+    },
+    {
+      "order": 3,
+      "name": "tile_r0_c3",
+      "file": "tile_r0_c3.png"
+    },
+    {
+      "order": 4,
+      "name": "tile_r0_c4",
+      "file": "tile_r0_c4.png"
+    },
+    {
+      "order": 5,
+      "name": "tile_r0_c5",
+      "file": "tile_r0_c5.png"
+    },
+    {
+      "order": 6,
+      "name": "tile_r0_c6",
+      "file": "tile_r0_c6.png"
+    },
+    {
+      "order": 7,
+      "name": "tile_r0_c7",
+      "file": "tile_r0_c7.png"
+    },
+    {
+      "order": 8,
+      "name": "tile_r1_c0",
+      "file": "tile_r1_c0.png"
+    },
+    {
+      "order": 9,
+      "name": "tile_r1_c1",
+      "file": "tile_r1_c1.png"
+    },
+    {
+      "order": 10,
+      "name": "tile_r1_c2",
+      "file": "tile_r1_c2.png"
+    },
+    {
+      "order": 11,
+      "name": "tile_r1_c3",
+      "file": "tile_r1_c3.png"
+    },
+    {
+      "order": 12,
+      "name": "tile_r1_c4",
+      "file": "tile_r1_c4.png"
+    },
+    {
+      "order": 13,
+      "name": "tile_r1_c5",
+      "file": "tile_r1_c5.png"
+    },
+    {
+      "order": 14,
+      "name": "tile_r1_c6",
+      "file": "tile_r1_c6.png"
+    },
+    {
+      "order": 15,
+      "name": "tile_r1_c7",
+      "file": "tile_r1_c7.png"
+    },
+    {
+      "order": 16,
+      "name": "tile_r2_c0",
+      "file": "tile_r2_c0.png"
+    },
+    {
+      "order": 17,
+      "name": "tile_r2_c1",
+      "file": "tile_r2_c1.png"
+    },
+    {
+      "order": 18,
+      "name": "tile_r2_c2",
+      "file": "tile_r2_c2.png"
+    },
+    {
+      "order": 19,
+      "name": "tile_r2_c3",
+      "file": "tile_r2_c3.png"
+    },
+    {
+      "order": 20,
+      "name": "tile_r2_c4",
+      "file": "tile_r2_c4.png"
+    },
+    {
+      "order": 21,
+      "name": "tile_r2_c5",
+      "file": "tile_r2_c5.png"
+    },
+    {
+      "order": 22,
+      "name": "tile_r2_c6",
+      "file": "tile_r2_c6.png"
+    },
+    {
+      "order": 23,
+      "name": "tile_r2_c7",
+      "file": "tile_r2_c7.png"
+    },
+    {
+      "order": 24,
+      "name": "tile_r3_c0",
+      "file": "tile_r3_c0.png"
+    },
+    {
+      "order": 25,
+      "name": "tile_r3_c1",
+      "file": "tile_r3_c1.png"
+    },
+    {
+      "order": 26,
+      "name": "tile_r3_c2",
+      "file": "tile_r3_c2.png"
+    },
+    {
+      "order": 27,
+      "name": "tile_r3_c3",
+      "file": "tile_r3_c3.png"
+    },
+    {
+      "order": 28,
+      "name": "tile_r3_c4",
+      "file": "tile_r3_c4.png"
+    },
+    {
+      "order": 29,
+      "name": "tile_r3_c5",
+      "file": "tile_r3_c5.png"
+    },
+    {
+      "order": 30,
+      "name": "tile_r3_c6",
+      "file": "tile_r3_c6.png"
+    },
+    {
+      "order": 31,
+      "name": "tile_r3_c7",
+      "file": "tile_r3_c7.png"
+    },
+    {
+      "order": 32,
+      "name": "tile_r4_c0",
+      "file": "tile_r4_c0.png"
+    },
+    {
+      "order": 33,
+      "name": "tile_r4_c1",
+      "file": "tile_r4_c1.png"
+    },
+    {
+      "order": 34,
+      "name": "tile_r4_c2",
+      "file": "tile_r4_c2.png"
+    },
+    {
+      "order": 35,
+      "name": "tile_r4_c3",
+      "file": "tile_r4_c3.png"
+    },
+    {
+      "order": 36,
+      "name": "tile_r4_c4",
+      "file": "tile_r4_c4.png"
+    },
+    {
+      "order": 37,
+      "name": "tile_r4_c5",
+      "file": "tile_r4_c5.png"
+    },
+    {
+      "order": 38,
+      "name": "tile_r4_c6",
+      "file": "tile_r4_c6.png"
+    },
+    {
+      "order": 39,
+      "name": "tile_r4_c7",
+      "file": "tile_r4_c7.png"
+    },
+    {
+      "order": 40,
+      "name": "tile_r5_c0",
+      "file": "tile_r5_c0.png"
+    },
+    {
+      "order": 41,
+      "name": "tile_r5_c1",
+      "file": "tile_r5_c1.png"
+    },
+    {
+      "order": 42,
+      "name": "tile_r5_c2",
+      "file": "tile_r5_c2.png"
+    },
+    {
+      "order": 43,
+      "name": "tile_r5_c3",
+      "file": "tile_r5_c3.png"
+    },
+    {
+      "order": 44,
+      "name": "tile_r5_c4",
+      "file": "tile_r5_c4.png"
+    },
+    {
+      "order": 45,
+      "name": "tile_r5_c5",
+      "file": "tile_r5_c5.png"
+    },
+    {
+      "order": 46,
+      "name": "tile_r5_c6",
+      "file": "tile_r5_c6.png"
+    },
+    {
+      "order": 47,
+      "name": "tile_r5_c7",
+      "file": "tile_r5_c7.png"
+    }
+  ]
+}

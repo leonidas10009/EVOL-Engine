@@ -51,7 +51,7 @@ function CLI.parse(argv)
     screenshot = nil,
     frames = 6,
     view = 0,
-    hud = true,
+    hud = nil,
     audio = true,
     size = nil,
     vsync = nil,
@@ -141,6 +141,8 @@ function CLI.parse(argv)
         opts.platformer = true
       elseif key == "canopy" then
         opts.platformer, opts.canopy = true, true
+      elseif key == "ruins" then
+        opts.ruins = true
       elseif key == "environment" then
         if not require("src.engine.environment").presets[val] then return nil, "Perfil ambiental desconocido: " .. val end
         opts.environment = val
@@ -259,6 +261,10 @@ function CLI.parse(argv)
   if opts.canopy and opts.platformerObjects then
     return nil, "--platformer-objects solo se aplica a Estación de salto"
   end
+  if opts.ruins and (opts.canopy or opts.platformer or opts.physicsLab or opts.test or opts.benchmark
+    or opts.reviewColliders or opts.auditColliders or opts.benchmarkColliders or opts.radianceLab or opts.vfxReview) then
+    return nil, "--ruins requiere una escena cenital independiente"
+  end
   if opts.vfxSeed and not opts.vfxReview then return nil, "--vfx-seed requiere --vfx-review" end
   if opts.vfxReview and (opts.test or opts.benchmark or opts.platformer or opts.physicsLab
     or opts.reviewColliders or opts.auditColliders or opts.benchmarkColliders or opts.radianceLab
@@ -285,12 +291,12 @@ function CLI.parse(argv)
   end
   if opts.profile and (opts.test or opts.benchmark or opts.platformer or opts.physicsLab or opts.reviewColliders
     or opts.auditColliders or opts.benchmarkColliders or opts.radianceLab or opts.radiance or opts.vfxReview
-    or opts.lighting or opts.lightingStress or opts.environment or opts.topdownWeather or opts.canopy) then
+    or opts.lighting or opts.lightingStress or opts.environment or opts.topdownWeather or opts.canopy or opts.ruins) then
     return nil, "--profile requiere un modo independiente"
   end
   if opts.profiles and (opts.test or opts.benchmark or opts.platformer or opts.physicsLab or opts.reviewColliders
     or opts.auditColliders or opts.benchmarkColliders or opts.radianceLab or opts.radiance or opts.vfxReview
-    or opts.lighting or opts.lightingStress or opts.environment or opts.topdownWeather or opts.canopy
+    or opts.lighting or opts.lightingStress or opts.environment or opts.topdownWeather or opts.canopy or opts.ruins
     or opts.profile or opts.profileMovement or opts.screenshot) then
     return nil, "--profiles requiere un modo independiente"
   end
@@ -328,7 +334,8 @@ function CLI.usage()
     "  (sin opciones)            Demo interactiva.",
     "  --physics-lab             Laboratorio interactivo de física 2D.",
     "  --platformer              Prueba jugable de plataformas 2D.",
-    "  --canopy                  Abre Ruinas del Dosel, el segundo nivel.",
+    "  --canopy                  Abre Ruinas del Dosel, el segundo nivel lateral.",
+    "  --ruins                   Abre la demo técnica cenital con los sprites de assets/ruins.",
     "  --canopy-map=RUTA          Usa un CSV de plantillas con --canopy.",
     "  --topdown-weather=LISTA    Efectos cenitales separados por comas, por ejemplo lluvia,niebla.",
     "  --environment=PERFIL      despejado, lluvia, tormenta, nieve, niebla u otono.",

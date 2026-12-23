@@ -40,10 +40,10 @@ function Hud:draw(state)
   panel(16, 14, pw, 74)
   g.setFont(self.fontTitle)
   g.setColor(accent[1], accent[2], accent[3])
-  g.print("EVOL Engine", 30, 22)
+  g.print(state.title or "EVOL Engine", 30, 22)
   g.setFont(self.fontSmall)
   g.setColor(dim[1], dim[2], dim[3])
-  g.print("Motor 2D con iluminación diferida · demo nocturna", 30, 50)
+  g.print(state.subtitle or "Motor 2D con iluminación diferida · demo nocturna", 30, 50)
 
   -- Insignia de vista
   local viewName = CLI.VIEW_NAMES[(state.view or 0) + 1] or "Final"

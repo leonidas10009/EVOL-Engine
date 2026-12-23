@@ -1,0 +1,354 @@
+{
+  "sprites": [
+    {
+      "order": 0,
+      "name": "door_closed",
+      "file": "door_closed.png"
+    },
+    {
+      "order": 1,
+      "name": "door_open",
+      "file": "door_open.png"
+    },
+    {
+      "order": 2,
+      "name": "door_runic",
+      "file": "door_runic.png"
+    },
+    {
+      "order": 3,
+      "name": "arch_rune_1",
+      "file": "arch_rune_1.png"
+    },
+    {
+      "order": 4,
+      "name": "arch_rune_2",
+      "file": "arch_rune_2.png"
+    },
+    {
+      "order": 5,
+      "name": "arch_carved",
+      "file": "arch_carved.png"
+    },
+    {
+      "order": 6,
+      "name": "arch_square",
+      "file": "arch_square.png"
+    },
+    {
+      "order": 7,
+      "name": "arch_vines",
+      "file": "arch_vines.png"
+    },
+    {
+      "order": 8,
+      "name": "arch_broken_1",
+      "file": "arch_broken_1.png"
+    },
+    {
+      "order": 9,
+      "name": "arch_broken_2",
+      "file": "arch_broken_2.png"
+    },
+    {
+      "order": 10,
+      "name": "pillar_1",
+      "file": "pillar_1.png"
+    },
+    {
+      "order": 11,
+      "name": "pillar_2",
+      "file": "pillar_2.png"
+    },
+    {
+      "order": 12,
+      "name": "pillar_stump",
+      "file": "pillar_stump.png"
+    },
+    {
+      "order": 13,
+      "name": "pillar_cross",
+      "file": "pillar_cross.png"
+    },
+    {
+      "order": 14,
+      "name": "pillar_logs",
+      "file": "pillar_logs.png"
+    },
+    {
+      "order": 15,
+      "name": "arch_cracked",
+      "file": "arch_cracked.png"
+    },
+    {
+      "order": 16,
+      "name": "arch_moss_crack",
+      "file": "arch_moss_crack.png"
+    },
+    {
+      "order": 17,
+      "name": "column_fallen_1",
+      "file": "column_fallen_1.png"
+    },
+    {
+      "order": 18,
+      "name": "column_fallen_2",
+      "file": "column_fallen_2.png"
+    },
+    {
+      "order": 19,
+      "name": "column_fallen_3",
+      "file": "column_fallen_3.png"
+    },
+    {
+      "order": 20,
+      "name": "obelisk_cyan_1",
+      "file": "obelisk_cyan_1.png"
+    },
+    {
+      "order": 21,
+      "name": "obelisk_cyan_2",
+      "file": "obelisk_cyan_2.png"
+    },
+    {
+      "order": 22,
+      "name": "obelisk_cyan_3",
+      "file": "obelisk_cyan_3.png"
+    },
+    {
+      "order": 23,
+      "name": "stele_carved_1",
+      "file": "stele_carved_1.png"
+    },
+    {
+      "order": 24,
+      "name": "stele_carved_2",
+      "file": "stele_carved_2.png"
+    },
+    {
+      "order": 25,
+      "name": "altar_slab",
+      "file": "altar_slab.png"
+    },
+    {
+      "order": 26,
+      "name": "altar_table",
+      "file": "altar_table.png"
+    },
+    {
+      "order": 27,
+      "name": "altar_bowl",
+      "file": "altar_bowl.png"
+    },
+    {
+      "order": 28,
+      "name": "pedestal_gold",
+      "file": "pedestal_gold.png"
+    },
+    {
+      "order": 29,
+      "name": "pedestal_stone",
+      "file": "pedestal_stone.png"
+    },
+    {
+      "order": 30,
+      "name": "obelisk_rune_1",
+      "file": "obelisk_rune_1.png"
+    },
+    {
+      "order": 31,
+      "name": "obelisk_rune_2",
+      "file": "obelisk_rune_2.png"
+    },
+    {
+      "order": 32,
+      "name": "obelisk_purple",
+      "file": "obelisk_purple.png"
+    },
+    {
+      "order": 33,
+      "name": "brazier_fire_1",
+      "file": "brazier_fire_1.png"
+    },
+    {
+      "order": 34,
+      "name": "brazier_fire_2",
+      "file": "brazier_fire_2.png"
+    },
+    {
+      "order": 35,
+      "name": "brazier_fire_3",
+      "file": "brazier_fire_3.png"
+    },
+    {
+      "order": 36,
+      "name": "brazier_fire_4",
+      "file": "brazier_fire_4.png"
+    },
+    {
+      "order": 37,
+      "name": "brazier_blue_1",
+      "file": "brazier_blue_1.png"
+    },
+    {
+      "order": 38,
+      "name": "brazier_blue_2",
+      "file": "brazier_blue_2.png"
+    },
+    {
+      "order": 39,
+      "name": "brazier_blue_3",
+      "file": "brazier_blue_3.png"
+    },
+    {
+      "order": 40,
+      "name": "sarcophagus_1",
+      "file": "sarcophagus_1.png"
+    },
+    {
+      "order": 41,
+      "name": "sarcophagus_2",
+      "file": "sarcophagus_2.png"
+    },
+    {
+      "order": 42,
+      "name": "sarcophagus_open",
+      "file": "sarcophagus_open.png"
+    },
+    {
+      "order": 43,
+      "name": "sarcophagus_broken",
+      "file": "sarcophagus_broken.png"
+    },
+    {
+      "order": 44,
+      "name": "wall_straight",
+      "file": "wall_straight.png"
+    },
+    {
+      "order": 45,
+      "name": "wall_ruin_1",
+      "file": "wall_ruin_1.png"
+    },
+    {
+      "order": 46,
+      "name": "wall_ruin_2",
+      "file": "wall_ruin_2.png"
+    },
+    {
+      "order": 47,
+      "name": "wall_ruin_3",
+      "file": "wall_ruin_3.png"
+    },
+    {
+      "order": 48,
+      "name": "stairs_side_1",
+      "file": "stairs_side_1.png"
+    },
+    {
+      "order": 49,
+      "name": "stairs_side_2",
+      "file": "stairs_side_2.png"
+    },
+    {
+      "order": 50,
+      "name": "block_stone",
+      "file": "block_stone.png"
+    },
+    {
+      "order": 51,
+      "name": "stairs_front_1",
+      "file": "stairs_front_1.png"
+    },
+    {
+      "order": 52,
+      "name": "stairs_corner",
+      "file": "stairs_corner.png"
+    },
+    {
+      "order": 53,
+      "name": "stairs_wide_1",
+      "file": "stairs_wide_1.png"
+    },
+    {
+      "order": 54,
+      "name": "stairs_wide_2",
+      "file": "stairs_wide_2.png"
+    },
+    {
+      "order": 55,
+      "name": "lantern_pillar",
+      "file": "lantern_pillar.png"
+    },
+    {
+      "order": 56,
+      "name": "lantern_wall",
+      "file": "lantern_wall.png"
+    },
+    {
+      "order": 57,
+      "name": "lantern_hang",
+      "file": "lantern_hang.png"
+    },
+    {
+      "order": 58,
+      "name": "torch_stand_1",
+      "file": "torch_stand_1.png"
+    },
+    {
+      "order": 59,
+      "name": "torch_stand_2",
+      "file": "torch_stand_2.png"
+    },
+    {
+      "order": 60,
+      "name": "rune_disc_1",
+      "file": "rune_disc_1.png"
+    },
+    {
+      "order": 61,
+      "name": "rune_disc_2",
+      "file": "rune_disc_2.png"
+    },
+    {
+      "order": 62,
+      "name": "rune_tile_1",
+      "file": "rune_tile_1.png"
+    },
+    {
+      "order": 63,
+      "name": "rune_tile_2",
+      "file": "rune_tile_2.png"
+    },
+    {
+      "order": 64,
+      "name": "rune_tile_3",
+      "file": "rune_tile_3.png"
+    },
+    {
+      "order": 65,
+      "name": "rubble_1",
+      "file": "rubble_1.png"
+    },
+    {
+      "order": 66,
+      "name": "rubble_2",
+      "file": "rubble_2.png"
+    },
+    {
+      "order": 67,
+      "name": "rubble_3",
+      "file": "rubble_3.png"
+    },
+    {
+      "order": 68,
+      "name": "rubble_pillar",
+      "file": "rubble_pillar.png"
+    },
+    {
+      "order": 69,
+      "name": "rubble_4",
+      "file": "rubble_4.png"
+    }
+  ]
+}

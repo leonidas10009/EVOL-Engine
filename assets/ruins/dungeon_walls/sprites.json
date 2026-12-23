@@ -1,0 +1,139 @@
+{
+  "sprites": [
+    {
+      "order": 0,
+      "name": "wall_h",
+      "file": "wall_h.png"
+    },
+    {
+      "order": 1,
+      "name": "wall_v",
+      "file": "wall_v.png"
+    },
+    {
+      "order": 2,
+      "name": "wall_corner_tl",
+      "file": "wall_corner_tl.png"
+    },
+    {
+      "order": 3,
+      "name": "wall_corner_tr",
+      "file": "wall_corner_tr.png"
+    },
+    {
+      "order": 4,
+      "name": "wall_t",
+      "file": "wall_t.png"
+    },
+    {
+      "order": 5,
+      "name": "wall_cross",
+      "file": "wall_cross.png"
+    },
+    {
+      "order": 6,
+      "name": "wall_gap",
+      "file": "wall_gap.png"
+    },
+    {
+      "order": 7,
+      "name": "wall_window",
+      "file": "wall_window.png"
+    },
+    {
+      "order": 8,
+      "name": "wall_door_closed",
+      "file": "wall_door_closed.png"
+    },
+    {
+      "order": 9,
+      "name": "wall_door_open",
+      "file": "wall_door_open.png"
+    },
+    {
+      "order": 10,
+      "name": "wall_barrier_magic",
+      "file": "wall_barrier_magic.png"
+    },
+    {
+      "order": 11,
+      "name": "wall_arch",
+      "file": "wall_arch.png"
+    },
+    {
+      "order": 12,
+      "name": "wall_breach",
+      "file": "wall_breach.png"
+    },
+    {
+      "order": 13,
+      "name": "temple_entrance",
+      "file": "temple_entrance.png"
+    },
+    {
+      "order": 14,
+      "name": "portal_runic",
+      "file": "portal_runic.png"
+    },
+    {
+      "order": 15,
+      "name": "wall_gate_open",
+      "file": "wall_gate_open.png"
+    },
+    {
+      "order": 16,
+      "name": "wall_gate_closed",
+      "file": "wall_gate_closed.png"
+    },
+    {
+      "order": 17,
+      "name": "trapdoor_closed",
+      "file": "trapdoor_closed.png"
+    },
+    {
+      "order": 18,
+      "name": "trapdoor_open",
+      "file": "trapdoor_open.png"
+    },
+    {
+      "order": 19,
+      "name": "stairs_up",
+      "file": "stairs_up.png"
+    },
+    {
+      "order": 20,
+      "name": "stairs_down",
+      "file": "stairs_down.png"
+    },
+    {
+      "order": 21,
+      "name": "stairs_spiral",
+      "file": "stairs_spiral.png"
+    },
+    {
+      "order": 22,
+      "name": "dais_steps",
+      "file": "dais_steps.png"
+    },
+    {
+      "order": 23,
+      "name": "lift_chains",
+      "file": "lift_chains.png"
+    },
+    {
+      "order": 24,
+      "name": "grand_gate_banner",
+      "file": "grand_gate_banner.png"
+    },
+    {
+      "order": 25,
+      "name": "grand_runic_circle",
+      "file": "grand_runic_circle.png"
+    },
+    {
+      "order": 26,
+      "name": "wall_collapsed",
+      "file": "wall_collapsed.png"
+    }
+  ]
+}

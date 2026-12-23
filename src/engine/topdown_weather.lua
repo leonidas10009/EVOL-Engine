@@ -214,7 +214,14 @@ C.nombres = { "niebla", "sombras", "lluvia", "nieve", "arena", "hojas", "noche" 
 
 function C.new(nombre, width, height, seed)
   local f = { t = 0, cx = 0, cy = 0, width = width, height = height,
+    alpha = 0, targetAlpha = 1, fadeSpeed = 0.85,
     rng = love.math.newRandomGenerator(seed or 5) }
+  function f:setEnabled(on)
+    self.targetAlpha = on and 1 or 0
+  end
+  function f:isGone()
+    return self.targetAlpha == 0 and self.alpha <= 0.001
+  end
   function f:resize(w, h)
     for _, p in ipairs(self.p or {}) do
       p.x, p.y = p.x * w / self.width, p.y * h / self.height
@@ -224,12 +231,43 @@ function C.new(nombre, width, height, seed)
   function f:release()
     if self.lote then self.lote:release() end
     if self.ondas then self.ondas:release() end
+    if self._fadeCanvas then self._fadeCanvas:release(); self._fadeCanvas = nil end
   end
   assert(efectos[nombre], "efecto desconocido: " .. tostring(nombre))(f)
+  local rawDraw = f.draw
+  function f:draw(px, py)
+    local a = suave(math.max(0, math.min(1, self.alpha)))
+    if a <= 0.001 then return end
+    if a >= 0.999 then
+      rawDraw(self, px, py)
+      return
+    end
+    if not self._fadeCanvas or self._fadeCanvas:getWidth() ~= self.width or self._fadeCanvas:getHeight() ~= self.height then
+      if self._fadeCanvas then self._fadeCanvas:release() end
+      self._fadeCanvas = G.newCanvas(self.width, self.height)
+    end
+    local prevCanvas = G.getCanvas()
+    G.push("all")
+    G.setCanvas(self._fadeCanvas)
+    G.clear(0, 0, 0, 0)
+    rawDraw(self, px, py)
+    G.pop()
+    G.setCanvas(prevCanvas)
+    G.push("all")
+    G.setColor(1, 1, 1, a)
+    G.draw(self._fadeCanvas, 0, 0)
+    G.pop()
+  end
   function f:update(dt, camX, camY, wind)
     camX, camY = camX or 0, camY or 0
     if not self.placed then
       self.cx, self.cy, self.placed = camX, camY, true
+    end
+    local diff = self.targetAlpha - self.alpha
+    if math.abs(diff) > 0.0001 then
+      local step = self.fadeSpeed * (dt or 0)
+      if math.abs(diff) <= step then self.alpha = self.targetAlpha
+      else self.alpha = self.alpha + (diff > 0 and step or -step) end
     end
     local dx, dy = camX - self.cx, camY - self.cy
     self.t, self.cx, self.cy = self.t + dt, camX, camY

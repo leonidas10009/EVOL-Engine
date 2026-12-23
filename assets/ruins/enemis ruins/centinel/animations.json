@@ -1,0 +1,65 @@
+{
+  "enemy": "centinel",
+  "animations": {
+    "walk_down": [
+      "frames/walk_down_01.png",
+      "frames/walk_down_02.png",
+      "frames/walk_down_03.png",
+      "frames/walk_down_04.png",
+      "frames/walk_down_05.png",
+      "frames/walk_down_06.png",
+      "frames/walk_down_07.png",
+      "frames/walk_down_08.png"
+    ],
+    "walk_right": [
+      "frames/walk_right_01.png",
+      "frames/walk_right_02.png",
+      "frames/walk_right_03.png",
+      "frames/walk_right_04.png",
+      "frames/walk_right_05.png",
+      "frames/walk_right_06.png",
+      "frames/walk_right_07.png",
+      "frames/walk_right_08.png"
+    ],
+    "walk_left": [
+      "frames/walk_left_01.png",
+      "frames/walk_left_02.png",
+      "frames/walk_left_03.png",
+      "frames/walk_left_04.png",
+      "frames/walk_left_05.png",
+      "frames/walk_left_06.png",
+      "frames/walk_left_07.png",
+      "frames/walk_left_08.png"
+    ],
+    "walk_up": [
+      "frames/walk_up_01.png",
+      "frames/walk_up_02.png",
+      "frames/walk_up_03.png",
+      "frames/walk_up_04.png",
+      "frames/walk_up_05.png",
+      "frames/walk_up_06.png",
+      "frames/walk_up_07.png",
+      "frames/walk_up_08.png"
+    ],
+    "attack": [
+      "frames/attack_01.png",
+      "frames/attack_02.png",
+      "frames/attack_03.png",
+      "frames/attack_04.png",
+      "frames/attack_05.png",
+      "frames/attack_06.png",
+      "frames/attack_07.png",
+      "frames/attack_08.png"
+    ],
+    "death": [
+      "frames/death_01.png",
+      "frames/death_02.png",
+      "frames/death_03.png",
+      "frames/death_04.png",
+      "frames/death_05.png",
+      "frames/death_06.png",
+      "frames/death_07.png",
+      "frames/death_08.png"
+    ]
+  }
+}

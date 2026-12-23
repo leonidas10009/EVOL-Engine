@@ -80,7 +80,7 @@ test("CLI: valores por defecto y ayuda", function()
   expect(o, "parse({}) devolvió error: " .. tostring(err))
   eq(o.test, false, "test"); eq(o.benchmark, false, "benchmark")
   eq(o.seconds, 8, "seconds"); eq(o.frames, 6, "frames")
-  eq(o.view, 0, "view"); eq(o.hud, true, "hud")
+  eq(o.view, 0, "view"); eq(o.hud, nil, "hud")
   eq(o.size, nil, "size"); eq(o.vsync, nil, "vsync")
   eq(o.sweep, false, "sweep"); eq(#o.unknown, 0, "unknown")
   eq(o.audio, true, "audio activado por defecto")
@@ -2875,6 +2875,173 @@ test("View profiles: normalización, copias y puente con TopDown", function()
     expect(#p.notes >= 3, "notas suficientes: " .. vid)
     expect(type(p.summary) == "string" and #p.summary > 20, "resumen: " .. vid)
   end
+end)
+
+test("Ruins: movimiento del jugador, animaciones direccionales y enemigos", function()
+  local RuinsWorld = require("src.demo.ruins_world")
+  local w = RuinsWorld.new({ width = 1280, height = 720 })
+  expect(w.player.dynamic == true, "jugador debe ser dinámico en la escena")
+  local x0, y0 = w.feetX, w.feetY
+  for _ = 1, 10 do w:update(0.05, { mx = 1, my = 0 }) end
+  expect(w.feetX > x0 + 20, "jugador se mueve a la derecha")
+  eq(w.facing, "right", "orientación derecha")
+  for _ = 1, 10 do w:update(0.05, { mx = 0, my = -1 }) end
+  expect(w.feetY < y0 - 20, "jugador se mueve hacia arriba")
+  eq(w.facing, "up", "orientación arriba")
+  expect(#w.enemies == 9, "9 enemigos espaciados en las 6 zonas del Nivel 1 expandido")
+  for _, e in ipairs(w.enemies) do
+    expect(e.entity.dynamic == true, "enemigo dinámico: " .. e.kind)
+    expect(#e.clips.attack >= 6, "frames de ataque separados: " .. e.kind)
+    expect(#e.clips.death >= 6, "frames de muerte separados: " .. e.kind)
+  end
+  -- Probar auto-aim del Rayo Purificador (tecla 3) sobre el Slime cercano
+  local slime = w.enemies[1]
+  local hpBefore = slime.hp
+  expect(w:keypressed("3"), "Tecla 3 lanza Rayo Purificador con auto-aim")
+  expect(#w.beams >= 1, "Rayo Purificador crea haz")
+  expect(slime.hp < hpBefore, "Rayo Purificador apunta y daña automáticamente al enemigo")
+  expect(w:keypressed("1"), "Tecla 1 lanza Orbe Solar")
+  expect(#w.projectiles >= 1, "Orbe Solar crea proyectil con luz")
+  expect(w:keypressed("2"), "Tecla 2 lanza Nova de Linterna")
+  expect(#w.waves >= 1, "Nova crea onda expansiva")
+  expect(w:keypressed("4"), "Tecla 4 activa Paso de Luz (Dash)")
+  expect(w.dashTimer > 0, "Dash activo tras tecla 4")
+  -- Probar interacción con [F] en el cofre del Atrio Sur
+  local chest = w.chests[1]
+  w.feetX, w.feetY = chest.x, chest.y + 32
+  expect(w:keypressed("f"), "Tecla F interactúa con el cofre cercano")
+  expect(chest.opened == true, "el cofre queda abierto tras pulsar F")
+  w:update(0.05, { mx = 0, my = 0 })
+  w:reset()
+  eq(w.hp, w.maxHp, "reset restaura salud")
+  eq(w.level, 1, "reset restaura nivel RPG")
+  eq(chest.opened, false, "reset cierra los cofres")
+  w:release()
+end)
+
+test("TerrainBlend: height-blending por vecinos y shader GLSL splatmap", function()
+  local TerrainBlend = require("src.engine.terrain_blend")
+  local d1 = love.image.newImageData(32, 32)
+  local d2 = love.image.newImageData(32, 32)
+  d1:mapPixel(function() return 0.35, 0.36, 0.40, 1 end)
+  d2:mapPixel(function() return 0.20, 0.65, 0.22, 1 end)
+  local blended = TerrainBlend.blendImageData(d1, d2, { w = true })
+  local r0, g0 = blended:getPixel(0, 16)
+  local r1, g1 = blended:getPixel(31, 16)
+  expect(g0 > g1 + 0.1, "el borde oeste mezcla el césped del vecino")
+  expect(math.abs(r1 - 0.35) < 0.05, "el borde opuesto conserva la piedra base")
+  blended:release()
+  -- Opción 2: Shader GLSL de Terrain Splatting en tiempo real
+  local t1, t2 = love.graphics.newImage(d1), love.graphics.newImage(d2)
+  local splat = TerrainBlend.newSplatRenderer({ textures = { t1, t2, t1, t2 }, splatWidth = 16, splatHeight = 16 })
+  splat:paint(0.5, 0.5, 0.35, 2, 0.9)
+  local _, gp = splat.splatData:getPixel(8, 8)
+  expect(gp > 0.4, "splatmap registra peso pintado en canal G")
+  local canvas = love.graphics.newCanvas(64, 64)
+  love.graphics.setCanvas(canvas)
+  splat:draw(0, 0, 64, 64)
+  love.graphics.setCanvas()
+  canvas:release(); splat:release(); t1:release(); t2:release(); d1:release(); d2:release()
+end)
+
+test("VfxEffek: spritesheets Effekseer, ribbons y anillos GLSL", function()
+  local VfxEffek = require("src.engine.vfx_effek")
+  local d = love.image.newImageData(64, 64)
+  d:mapPixel(function() return 1, 0.8, 0.3, 1 end)
+  local img = love.graphics.newImage(d)
+  local sheet = VfxEffek.loadSheet(img, { cols = 2, rows = 2, fps = 20 })
+  eq(sheet.count, 4, "loadSheet crea 4 quads para grid 2x2")
+  local fx = VfxEffek.new()
+  fx:playSheet(sheet, 32, 32, { scale = 0.5 })
+  local r = fx:newRibbon({ width = 10, life = 0.25 })
+  r:push(10, 10); r:push(30, 10); r:push(50, 20)
+  fx:spawnRing(32, 32, { radius = 40, duration = 0.3 })
+  eq(#fx.instances, 1, "spritesheet activo")
+  eq(#fx.ribbons, 1, "ribbon activo")
+  eq(#fx.rings, 1, "anillo GLSL activo")
+  local canvas = love.graphics.newCanvas(64, 64)
+  love.graphics.setCanvas(canvas)
+  fx:draw()
+  love.graphics.setCanvas()
+  for _ = 1, 12 do fx:update(0.05) end
+  r:finish()
+  for _ = 1, 10 do fx:update(0.05) end
+  eq(#fx.instances, 0, "spritesheet termina y se limpia")
+  eq(#fx.rings, 0, "anillo termina y se limpia")
+  eq(#fx.ribbons, 0, "ribbon termina y se limpia")
+  canvas:release(); img:release(); d:release()
+end)
+
+test("PbrMaps: generación Sobel de Normal Map normalizado", function()
+  local PbrMaps = require("src.engine.pbr_maps")
+  local d = love.image.newImageData(16, 16)
+  d:mapPixel(function(x) return x / 15, x / 15, x / 15, 1 end)
+  local nd = PbrMaps.normalDataFromImageData(d, 2.0)
+  local r, g, b = nd:getPixel(8, 8)
+  local nx, ny, nz = r * 2 - 1, g * 2 - 1, b * 2 - 1
+  expect(nx < -0.1, "gradiente creciente en X inclina la normal hacia -X")
+  expect(math.abs(ny) < 0.05, "sin gradiente en Y la componente ny es ~0")
+  expect(nz > 0.5, "la normal apunta hacia +Z")
+  near(math.sqrt(nx * nx + ny * ny + nz * nz), 1.0, 0.04, "normal unitaria")
+  nd:release(); d:release()
+end)
+
+test("SdfJfa: JFA en GPU genera SDF y DFAO", function()
+  local SdfJfa = require("src.engine.sdf_jfa")
+  local Camera = require("src.engine.camera")
+  local cam = Camera.new({ x = 100, y = 100, width = 256, height = 256, zoom = 1 })
+  local jfa = SdfJfa.new(256, 256)
+  local res = jfa:compute(cam, { { 80, 80, 120, 120 } })
+  expect(res ~= nil, "JFA devuelve canvas SDF")
+  local canvas = love.graphics.newCanvas(256, 256)
+  love.graphics.setCanvas(canvas)
+  love.graphics.clear(1, 1, 1, 1)
+  jfa:drawAO(256, 256, 0.05, 0.4)
+  love.graphics.setCanvas()
+  canvas:release(); jfa:release()
+end)
+
+test("UIToolkit: Flexbox layout, USS :hover, data binding y 9-slice", function()
+  local UI = require("src.engine.ui_toolkit")
+  local clicked, hp = false, 0.75
+  local d = love.image.newImageData(32, 32)
+  d:mapPixel(function() return 0.6, 0.5, 0.3, 1 end)
+  local img = love.graphics.newImage(d)
+  local btn = UI.Element({
+    type = "button", classes = { "btn" }, text = "Play",
+    nineSlice = { image = img, left = 6, right = 6, top = 6, bottom = 6 },
+    onClick = function() clicked = true end,
+  })
+  local bar = UI.Element({
+    type = "bar", style = { width = 200, height = 30 },
+    frameImage = img, fillImage = img,
+    bind = { value = function() return hp end },
+  })
+  local doc = UI.Document({
+    width = 800, height = 600,
+    stylesheet = {
+      [".row"] = { position = "absolute", left = 20, top = 20, width = 400, height = 60, direction = "row", gap = 10 },
+      [".btn"] = { width = 100, height = 40 },
+      [".btn:hover"] = { borderColor = { 1, 1, 0, 1 } },
+    },
+    root = UI.Element({
+      type = "box", style = { width = "100%", height = "100%" },
+      children = { UI.Element({ type = "box", classes = { "row" }, children = { btn, bar } }) },
+    }),
+  })
+  doc:layout(800, 600)
+  eq(btn.rect.x, 20, "Flexbox coloca primer hijo en left=20")
+  eq(bar.rect.x, 130, "Flexbox coloca segundo hijo tras width+gap")
+  doc:update(0.1, 40, 35, false)
+  expect(btn.hovered == true, "pseudo-estado :hover activo bajo cursor")
+  near(bar.value, 0.75, 1e-6, "data binding actualiza valor de barra")
+  expect(doc:mousepressed(40, 35, 1), "clic en botón consumido")
+  expect(clicked == true, "callback onClick ejecutado")
+  local canvas = love.graphics.newCanvas(800, 600)
+  love.graphics.setCanvas(canvas)
+  doc:draw()
+  love.graphics.setCanvas()
+  canvas:release(); img:release(); d:release()
 end)
 
 -- === Ejecución ===

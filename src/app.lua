@@ -4,6 +4,7 @@ local Screenshot = require("src.util.screenshot")
 local Report = require("src.util.report")
 local Textures = require("src.demo.textures")
 local World = require("src.demo.world")
+local RuinsWorld = require("src.demo.ruins_world")
 local Renderer = require("src.engine.renderer")
 local Hud = require("src.ui.hud")
 local Audio = require("src.engine.audio")
@@ -39,8 +40,8 @@ function App.new(opts)
   self.width, self.height = love.graphics.getDimensions()
   self.view = opts.view or 0
   self.interactive = not (opts.screenshot or opts.benchmark)
-  if self.interactive then love.window.setTitle("EVOL Engine — Demo cenital") end
-  self.showHud = opts.hud ~= false
+  if self.interactive then love.window.setTitle(opts.ruins and "EVOL Engine — Ruinas cenitales" or "EVOL Engine — Demo cenital") end
+  self.showHud = opts.ruins and opts.hud == true or (not opts.ruins and opts.hud ~= false)
   self.toast = nil
   self.frameCount = 0
   self.drawCount = 0
@@ -49,15 +50,20 @@ function App.new(opts)
   self.shotSeq = 0
   self.gpuName = select(1, love.graphics.getRendererInfo())
 
-  self.materials = Textures.load()
-  self.world = World.new(self.materials, { width = self.width, height = self.height })
+  if opts.ruins then
+    self.world = RuinsWorld.new({ width = self.width, height = self.height })
+  else
+    self.materials = Textures.load()
+    self.world = World.new(self.materials, { width = self.width, height = self.height })
+  end
   if opts.sweep then self.world:setSweep(true) end
   self.world:setDebugView(self.view)
   self.renderer = Renderer.new(self.width, self.height)
   self.quality = opts.quality or "alta"
-  if opts.radiance then self:setRadiance(true) end
+  if opts.radiance or opts.ruins then self:setRadiance(true) end
   self.hud = Hud.new()
   self.audio = Audio.new(opts)
+  if self.world then self.world.audio = self.audio end
   self.weather = {}
   if opts.environment then
     self.environment = Environment.new({ hour = opts.environmentHour })
@@ -128,7 +134,7 @@ function App:setRadiance(enabled)
 end
 
 function App:release()
-  self.renderer:setRadiance(false)
+  self.renderer:release()
   for _, effect in pairs(self.weather) do effect:release() end
   if self.weatherLayer then self.weatherLayer:release() end
   if self.lighting then self.lighting.vfx:release() end
@@ -156,9 +162,33 @@ function App:update(dt)
   local originX, originY = camera:toScreen(0, 0)
   local weatherDt = self.opts.screenshot and 1 / 60 or math.min(dt, 0.1)
   if self.environment then self.environment:update(weatherDt) end
+  -- Clima automático por zona en --ruins con transición suave de difusión
+  if self.opts.ruins and not self.environment and not self.opts.topdownWeather then
+    local desired = self.world.desiredWeather
+    if desired ~= self._autoWeather then
+      if self._autoWeather and self.weather[self._autoWeather] and self.weather[self._autoWeather].setEnabled then
+        self.weather[self._autoWeather]:setEnabled(false)
+      end
+      if desired then
+        if self.weather[desired] and self.weather[desired].setEnabled then
+          self.weather[desired]:setEnabled(true)
+        else
+          self.weather[desired] = TopdownWeather.new(desired, self.width, self.height)
+        end
+      end
+      self._autoWeather = desired
+    end
+  end
+
   for _, name in ipairs(WEATHER_ORDER) do
     local effect = self.weather[name]
-    if effect then effect:update(weatherDt, -originX, -originY, self.environment and self.environment.wind) end
+    if effect then
+      effect:update(weatherDt, -originX, -originY, self.environment and self.environment.wind)
+      if effect.isGone and effect:isGone() then
+        effect:release()
+        self.weather[name] = nil
+      end
+    end
   end
   if self.lighting then self.lighting:updateVFX(self.world.lights, dt) end
   self.updateMs = (love.timer.getTime() - updateStart) * 1000
@@ -228,6 +258,9 @@ function App:draw()
     g.pop()
   end
   if self.depthPivots then self.renderer:drawDepthPivots(self.world.camera, self.world.player) end
+  if self.world.drawOverlay and self.view == 0 and not self.lightInspector then
+    self.world:drawOverlay()
+  end
   self.drawCount = self.drawCount + 1
 
   if self.lightInspector then
@@ -243,7 +276,8 @@ function App:draw()
       fps = self.fpsSmooth or 0, ms = self.msSmooth or 0, stats = stats,
       view = self.view, zoom = cam.zoom, camX = cam.x, camY = cam.y,
       hdr = self.renderer.deferred.hdr, gpu = self.gpuName or "OpenGL",
-      toast = self.toast,
+      toast = self.toast, title = self.opts.ruins and "Ruinas" or nil,
+      subtitle = self.opts.ruins and "Exploración cenital · assets/ruins" or nil,
     })
   elseif self.toast then
     local font = self.hud.fontToast
@@ -306,6 +340,9 @@ end
 
 function App:keypressed(key)
   if not self.interactive then return end
+  if not self.lightInspector and self.world.keypressed and self.world:keypressed(key) then
+    return
+  end
   local preset = self.environment and Environment.shortcuts[tonumber(key) or 0]
   if preset and not self.lightInspector then
     self.environment:setPreset(preset)
@@ -317,12 +354,20 @@ function App:keypressed(key)
   elseif CLI.TOPDOWN_WEATHER[tonumber(key) or 0] and not self.lightInspector then
     local name = CLI.TOPDOWN_WEATHER[tonumber(key)]
     if self.environment and self.environment.weights[name] ~= nil then return end
-    if self.weather[name] then
-      self.weather[name]:release()
-      self.weather[name] = nil
-      self:setToast(name .. ": desactivado")
+    if self.weather[name] and self.weather[name].targetAlpha ~= 0 then
+      if self.weather[name].setEnabled then
+        self.weather[name]:setEnabled(false)
+      else
+        self.weather[name]:release()
+        self.weather[name] = nil
+      end
+      self:setToast(name .. ": desvaneciendo")
     else
-      self.weather[name] = TopdownWeather.new(name, self.width, self.height)
+      if self.weather[name] and self.weather[name].setEnabled then
+        self.weather[name]:setEnabled(true)
+      else
+        self.weather[name] = TopdownWeather.new(name, self.width, self.height)
+      end
       self:setToast(name .. ": activado")
     end
   elseif key == "f7" and not self.lightInspector then
@@ -370,6 +415,11 @@ function App:wheelmoved(dx, dy)
   if not self.interactive or dy == 0 then return end
   local mx, my = love.mouse.getPosition()
   self.world:zoomAt(1.12 ^ dy, mx, my)
+end
+
+function App:mousepressed(x, y, button)
+  if not self.interactive or self.lightInspector then return end
+  if self.world.mousepressed then self.world:mousepressed(x, y, button) end
 end
 
 function App:finishBenchmark()

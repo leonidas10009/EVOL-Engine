@@ -1,6 +1,6 @@
 # Proyecto EVOL Engine — Motor 2‑D con iluminación diferida e IA local
 
-> **Última actualización:** 22‑12‑2026. La [auditoría de documentación](docs/REVISION_DOCUMENTACION.md) conserva las decisiones de la primera revisión técnica.
+> **Última actualización:** 23‑12‑2026. La [auditoría de documentación](docs/REVISION_DOCUMENTACION.md) conserva las decisiones de la primera revisión técnica.
 
 EVOL Engine es un motor 2D sobre **LÖVE 11.5** (LuaJIT + OpenGL) para Windows x64. Incluye una demo cenital, dos niveles de plataformas conectados, un laboratorio de física y un catálogo de [perfiles de vista 2D](docs/ViewProfiles.md) con laboratorio visual. La [comparación del avance con el plan](development_plan.md#avance-frente-a-la-hoja-de-ruta) reúne los hitos y pendientes.
 
@@ -15,7 +15,8 @@ EVOL Engine es un motor 2D sobre **LÖVE 11.5** (LuaJIT + OpenGL) para Windows x
 
 | Área | Estado |
 | --- | --- |
-| Renderizado y demo cenital | G-buffer, HDR, profundidad por pivote, 644 sprites y 10 luces en la escena base. El modo avanzado añade focos, sombras, bloom, inspector con guardado, luces temporales VFX, perfiles de calidad (`--quality` / `Q`) y radiancia indirecta (`F7` / `--radiance`). |
+| Renderizado y demo cenital | G-buffer HDR, **PBR Cook-Torrance GGX + Fresnel + Rim + SSS 2D**, **PbrMaps** Sobel automático, **AgX Filmic Tone Mapping + Tilt-Shift DoF**, **JFA → SDF + DFAO** en GPU, **Radiance Cascades GI** con reproyección temporal, haces volumétricos, charcos reflectantes y auto-exposición. |
+| Demo técnica RPG (`--ruins`) | Nivel 1 de **3072 × 2048** en **6 zonas** con climas automáticos con difusión suave, **TerrainBlend** (*Height-Based Blending* + splatmap GLSL), **7 arquetipos de enemigos** con frames separados e IA FSM, **5 habilidades de Linterna Mágica (`1`–`5`)** con VFX direccionales + **VfxEffek** (*Ribbons*, *Rings*, spritesheets Effekseer), Portal Rúnico animado, interacciones `[F]` y HUD de fantasía con **EVOL UI Toolkit** (`src/engine/ui_toolkit.lua`). |
 | Estación de salto | Nivel jugable en CSV, objetos con IDs, controlador reutilizable y ascensor. La caja activa una placa que abre una compuerta. F3 muestra colliders, rayos de apoyo, pivote y estado de animación. F4 muestra juntas. |
 | Ruinas del Dosel | Nivel en CSV con cajas rompibles, escudo, doble salto, tres sellos, puntos de control, combate y guardianes. Se accede con `--canopy` o desde la meta de Estación de salto. |
 | Animación 2D | Clips por fotogramas, máquina de estados, transiciones, marcadores y pivotes configurables. Estación de salto los usa en el personaje, el trampolín, el portal, la antorcha y el escarabajo. [Guía de animación](docs/Animation2D.md) |
@@ -25,7 +26,7 @@ EVOL Engine es un motor 2D sobre **LÖVE 11.5** (LuaJIT + OpenGL) para Windows x
 | MCP | Inventario de plantillas y sprites, validación de CSV por carga y dibujo, pruebas, captura PNG y edición validada de la placa de Estación de salto. |
 | ONNX Runtime local | Los guardianes eligen entre patrullar y perseguir con un modelo lineal local. F2 alterna entre ONNX y Lua. F3 muestra el recuento y la media de inferencia. |
 | Perfiles de vista | Catálogo de 7 vistas 2D (`src/engine/view_profiles.lua`) con movimientos, tipos de juego, sistemas y compatibilidad de sprites. Laboratorio visual `--profile=…` (`src/demo/view_lab.lua`) y catálogo `--profiles=md\|json`. [Guía](docs/ViewProfiles.md) |
-| Verificación | **79/79 pruebas** de LÖVE (11 de `View profiles:`, 2 de posproceso y 1 de reproyección de radiancia) y comprobación MCP correctas. Benchmark con escenario base, efectos y estrés. |
+| Verificación | **85 pruebas** automatizadas en `tests/run.lua` (incluyendo `Ruins:`, `TerrainBlend:`, `VfxEffek:`, `PbrMaps:`, `SdfJfa:` y `UIToolkit:`). Benchmark con escenario base, efectos y estrés. |
 | Hito pendiente | Formato de niveles común con múltiples placas y compuertas enlazadas por ID, edición por MCP y validación de guardado y recarga. |
 
 ## 2. Requisitos

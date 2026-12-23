@@ -1,0 +1,494 @@
+{
+  "sprites": [
+    {
+      "order": 0,
+      "name": "chest_closed",
+      "file": "chest_closed.png",
+      "width": 113,
+      "height": 120
+    },
+    {
+      "order": 1,
+      "name": "chest_open",
+      "file": "chest_open.png",
+      "width": 115,
+      "height": 111
+    },
+    {
+      "order": 2,
+      "name": "chest_treasure",
+      "file": "chest_treasure.png",
+      "width": 101,
+      "height": 112
+    },
+    {
+      "order": 3,
+      "name": "door_iron",
+      "file": "door_iron.png",
+      "width": 93,
+      "height": 120
+    },
+    {
+      "order": 4,
+      "name": "door_arch",
+      "file": "door_arch.png",
+      "width": 95,
+      "height": 119
+    },
+    {
+      "order": 5,
+      "name": "arch_rune",
+      "file": "arch_rune.png",
+      "width": 107,
+      "height": 121
+    },
+    {
+      "order": 6,
+      "name": "barrels_pair",
+      "file": "barrels_pair.png",
+      "width": 107,
+      "height": 92
+    },
+    {
+      "order": 7,
+      "name": "barrels_stack",
+      "file": "barrels_stack.png",
+      "width": 116,
+      "height": 120
+    },
+    {
+      "order": 8,
+      "name": "cart_wood",
+      "file": "cart_wood.png",
+      "width": 115,
+      "height": 117
+    },
+    {
+      "order": 9,
+      "name": "barrow_wood",
+      "file": "barrow_wood.png",
+      "width": 113,
+      "height": 115
+    },
+    {
+      "order": 10,
+      "name": "chest_moss_1",
+      "file": "chest_moss_1.png",
+      "width": 102,
+      "height": 124
+    },
+    {
+      "order": 11,
+      "name": "chest_moss_2",
+      "file": "chest_moss_2.png",
+      "width": 88,
+      "height": 76
+    },
+    {
+      "order": 12,
+      "name": "chest_moss_3",
+      "file": "chest_moss_3.png",
+      "width": 88,
+      "height": 77
+    },
+    {
+      "order": 13,
+      "name": "gate_iron",
+      "file": "gate_iron.png",
+      "width": 97,
+      "height": 114
+    },
+    {
+      "order": 14,
+      "name": "arch_plain",
+      "file": "arch_plain.png",
+      "width": 105,
+      "height": 114
+    },
+    {
+      "order": 15,
+      "name": "arch_moss",
+      "file": "arch_moss.png",
+      "width": 103,
+      "height": 120
+    },
+    {
+      "order": 16,
+      "name": "barrels_broken",
+      "file": "barrels_broken.png",
+      "width": 101,
+      "height": 91
+    },
+    {
+      "order": 17,
+      "name": "pots_clay",
+      "file": "pots_clay.png",
+      "width": 101,
+      "height": 97
+    },
+    {
+      "order": 18,
+      "name": "cart_coal",
+      "file": "cart_coal.png",
+      "width": 109,
+      "height": 103
+    },
+    {
+      "order": 19,
+      "name": "cart_crystals",
+      "file": "cart_crystals.png",
+      "width": 113,
+      "height": 108
+    },
+    {
+      "order": 20,
+      "name": "obelisk_tall",
+      "file": "obelisk_tall.png",
+      "width": 87,
+      "height": 123
+    },
+    {
+      "order": 21,
+      "name": "obelisk_swirl",
+      "file": "obelisk_swirl.png",
+      "width": 83,
+      "height": 112
+    },
+    {
+      "order": 22,
+      "name": "altar_cyan",
+      "file": "altar_cyan.png",
+      "width": 111,
+      "height": 113
+    },
+    {
+      "order": 23,
+      "name": "pad_runic_flat",
+      "file": "pad_runic_flat.png",
+      "width": 115,
+      "height": 82
+    },
+    {
+      "order": 24,
+      "name": "pad_runic_flames",
+      "file": "pad_runic_flames.png",
+      "width": 112,
+      "height": 108
+    },
+    {
+      "order": 25,
+      "name": "campfire_unlit",
+      "file": "campfire_unlit.png",
+      "width": 93,
+      "height": 68
+    },
+    {
+      "order": 26,
+      "name": "campfire_lit",
+      "file": "campfire_lit.png",
+      "width": 96,
+      "height": 108
+    },
+    {
+      "order": 27,
+      "name": "campfire_cauldron",
+      "file": "campfire_cauldron.png",
+      "width": 110,
+      "height": 92
+    },
+    {
+      "order": 28,
+      "name": "statue_hooded",
+      "file": "statue_hooded.png",
+      "width": 64,
+      "height": 113
+    },
+    {
+      "order": 29,
+      "name": "statue_gargoyle",
+      "file": "statue_gargoyle.png",
+      "width": 83,
+      "height": 112
+    },
+    {
+      "order": 30,
+      "name": "obelisk_rune",
+      "file": "obelisk_rune.png",
+      "width": 90,
+      "height": 124
+    },
+    {
+      "order": 31,
+      "name": "obelisk_moss",
+      "file": "obelisk_moss.png",
+      "width": 89,
+      "height": 112
+    },
+    {
+      "order": 32,
+      "name": "altar_purple",
+      "file": "altar_purple.png",
+      "width": 107,
+      "height": 113
+    },
+    {
+      "order": 33,
+      "name": "pad_runic_glow",
+      "file": "pad_runic_glow.png",
+      "width": 113,
+      "height": 98
+    },
+    {
+      "order": 34,
+      "name": "pad_runic_moss",
+      "file": "pad_runic_moss.png",
+      "width": 115,
+      "height": 96
+    },
+    {
+      "order": 35,
+      "name": "rubble_stones",
+      "file": "rubble_stones.png",
+      "width": 106,
+      "height": 70
+    },
+    {
+      "order": 36,
+      "name": "cauldron_pot",
+      "file": "cauldron_pot.png",
+      "width": 95,
+      "height": 112
+    },
+    {
+      "order": 37,
+      "name": "well_stone",
+      "file": "well_stone.png",
+      "width": 103,
+      "height": 73
+    },
+    {
+      "order": 38,
+      "name": "statue_knight",
+      "file": "statue_knight.png",
+      "width": 65,
+      "height": 111
+    },
+    {
+      "order": 39,
+      "name": "statue_gargoyle_alt",
+      "file": "statue_gargoyle_alt.png",
+      "width": 74,
+      "height": 114
+    },
+    {
+      "order": 40,
+      "name": "crates_stack_1",
+      "file": "crates_stack_1.png",
+      "width": 108,
+      "height": 114
+    },
+    {
+      "order": 41,
+      "name": "crates_stack_2",
+      "file": "crates_stack_2.png",
+      "width": 105,
+      "height": 94
+    },
+    {
+      "order": 42,
+      "name": "signpost",
+      "file": "signpost.png",
+      "width": 77,
+      "height": 105
+    },
+    {
+      "order": 43,
+      "name": "wall_low",
+      "file": "wall_low.png",
+      "width": 107,
+      "height": 69
+    },
+    {
+      "order": 44,
+      "name": "pillars_pair",
+      "file": "pillars_pair.png",
+      "width": 113,
+      "height": 114
+    },
+    {
+      "order": 45,
+      "name": "pillar_broken",
+      "file": "pillar_broken.png",
+      "width": 106,
+      "height": 104
+    },
+    {
+      "order": 46,
+      "name": "ladder",
+      "file": "ladder.png",
+      "width": 88,
+      "height": 114
+    },
+    {
+      "order": 47,
+      "name": "tools_crate",
+      "file": "tools_crate.png",
+      "width": 111,
+      "height": 105
+    },
+    {
+      "order": 48,
+      "name": "lamp_post_1",
+      "file": "lamp_post_1.png",
+      "width": 103,
+      "height": 116
+    },
+    {
+      "order": 49,
+      "name": "lamp_stone_1",
+      "file": "lamp_stone_1.png",
+      "width": 106,
+      "height": 120
+    },
+    {
+      "order": 50,
+      "name": "crates_stack_3",
+      "file": "crates_stack_3.png",
+      "width": 109,
+      "height": 112
+    },
+    {
+      "order": 51,
+      "name": "mushroom_blue_sm",
+      "file": "mushroom_blue_sm.png",
+      "width": 87,
+      "height": 99
+    },
+    {
+      "order": 52,
+      "name": "fence_1",
+      "file": "fence_1.png",
+      "width": 105,
+      "height": 67
+    },
+    {
+      "order": 53,
+      "name": "fence_2",
+      "file": "fence_2.png",
+      "width": 109,
+      "height": 62
+    },
+    {
+      "order": 54,
+      "name": "wall_corner",
+      "file": "wall_corner.png",
+      "width": 103,
+      "height": 98
+    },
+    {
+      "order": 55,
+      "name": "wall_crumbled",
+      "file": "wall_crumbled.png",
+      "width": 108,
+      "height": 89
+    },
+    {
+      "order": 56,
+      "name": "barrow_empty",
+      "file": "barrow_empty.png",
+      "width": 113,
+      "height": 106
+    },
+    {
+      "order": 57,
+      "name": "stump_hollow",
+      "file": "stump_hollow.png",
+      "width": 113,
+      "height": 107
+    },
+    {
+      "order": 58,
+      "name": "lamp_post_2",
+      "file": "lamp_post_2.png",
+      "width": 97,
+      "height": 114
+    },
+    {
+      "order": 59,
+      "name": "lamp_stone_2",
+      "file": "lamp_stone_2.png",
+      "width": 106,
+      "height": 120
+    },
+    {
+      "order": 60,
+      "name": "mushroom_cyan",
+      "file": "mushroom_cyan.png",
+      "width": 115,
+      "height": 123
+    },
+    {
+      "order": 61,
+      "name": "mushroom_blue",
+      "file": "mushroom_blue.png",
+      "width": 102,
+      "height": 104
+    },
+    {
+      "order": 62,
+      "name": "mushroom_purple",
+      "file": "mushroom_purple.png",
+      "width": 87,
+      "height": 102
+    },
+    {
+      "order": 63,
+      "name": "roots_tangle",
+      "file": "roots_tangle.png",
+      "width": 111,
+      "height": 89
+    },
+    {
+      "order": 64,
+      "name": "log_moss",
+      "file": "log_moss.png",
+      "width": 114,
+      "height": 106
+    },
+    {
+      "order": 65,
+      "name": "fern",
+      "file": "fern.png",
+      "width": 113,
+      "height": 94
+    },
+    {
+      "order": 66,
+      "name": "vines",
+      "file": "vines.png",
+      "width": 101,
+      "height": 111
+    },
+    {
+      "order": 67,
+      "name": "flower_magic",
+      "file": "flower_magic.png",
+      "width": 104,
+      "height": 108
+    },
+    {
+      "order": 68,
+      "name": "leaves_pile_1",
+      "file": "leaves_pile_1.png",
+      "width": 109,
+      "height": 73
+    },
+    {
+      "order": 69,
+      "name": "leaves_pile_2",
+      "file": "leaves_pile_2.png",
+      "width": 115,
+      "height": 79
+    }
+  ]
+}

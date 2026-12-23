@@ -109,6 +109,80 @@ local function ambient(phase, seconds)
   return value / TOTAL -- Normalizado para que no recorte ni sature.
 end
 
+-- Ruido determinista suave para percusión, viento y impactos.
+local function hashNoise(n)
+  local x = math.sin(n * 12.9898 + 78.233) * 43758.5453
+  return (x - math.floor(x)) * 2 - 1
+end
+
+-- Arpegio cristalino (cofres, pickups, subida de nivel).
+local function arpeggio(notes, seconds, amp, decayRate)
+  local count = #notes
+  return function(phase, t)
+    local idx = math.min(count, 1 + math.floor(phase * count))
+    local localPhase = (phase * count) - (idx - 1)
+    local freq = notes[idx]
+    local env = math.min(1, localPhase / 0.08) * math.exp(-(decayRate or 4.5) * localPhase)
+    local s = math.sin(2 * math.pi * freq * t) + 0.35 * math.sin(4 * math.pi * freq * t)
+    return amp * env * s * 0.75
+  end
+end
+
+-- Orbe Solar: barrido mágico cálido + destello armónico.
+local function sfxOrb()
+  return function(phase, t)
+    local env = math.min(1, phase / 0.05) * math.exp(-7.5 * phase)
+    local f = 620 + 480 * (1 - phase)
+    local s = math.sin(2 * math.pi * f * t) + 0.45 * math.sin(2 * math.pi * f * 1.5 * t)
+    return 0.45 * env * s
+  end
+end
+
+-- Nova de Linterna: sub-grave explosivo + ruido filtrado + brillo dorado.
+local function sfxNova()
+  return function(phase, t)
+    local env = math.min(1, phase / 0.03) * math.exp(-4.2 * phase)
+    local f = 140 * math.exp(-3.0 * phase) + 42
+    local sub = math.sin(2 * math.pi * f * t)
+    local shimmer = 0.32 * math.sin(2 * math.pi * 880 * t) * math.exp(-6 * phase)
+    local noise = 0.35 * hashNoise(math.floor(t * 9000)) * math.exp(-8 * phase)
+    return 0.65 * env * (sub + shimmer + noise)
+  end
+end
+
+-- Rayo Purificador: haz FM armónico sostenido con chispa.
+local function sfxBeam()
+  return function(phase, t)
+    local env = math.min(1, phase / 0.04) * math.exp(-3.4 * phase)
+    local mod = math.sin(2 * math.pi * 52 * t) * 140
+    local f = 540 - 180 * phase + mod
+    local s = math.sin(2 * math.pi * f * t) + 0.3 * math.sin(2 * math.pi * (f * 2.0) * t)
+    local air = 0.18 * hashNoise(math.floor(t * 14000))
+    return 0.50 * env * (s + air)
+  end
+end
+
+-- Paso de Luz (Dash): ráfaga de aire luminoso.
+local function sfxDash()
+  return function(phase, t)
+    local env = math.sin(math.pi * phase)
+    local air = hashNoise(math.floor(t * (7000 + 6000 * phase)))
+    local tone = 0.25 * math.sin(2 * math.pi * (420 + 380 * phase) * t)
+    return 0.40 * env * (air * 0.7 + tone)
+  end
+end
+
+-- Impacto en enemigo / caja / daño al jugador / golpe sísmico del Gólem.
+local function sfxImpact(baseFreq, endFreq, noiseAmt, decayRate, amp)
+  return function(phase, t)
+    local env = math.min(1, phase / 0.02) * math.exp(-decayRate * phase)
+    local f = baseFreq + (endFreq - baseFreq) * phase
+    local body = math.sin(2 * math.pi * f * t)
+    local grit = noiseAmt * hashNoise(math.floor(t * 11000)) * math.exp(-decayRate * 1.4 * phase)
+    return amp * env * (body + grit)
+  end
+end
+
 local DEFS = {
   jump = { seconds = 0.13, gen = chirp(520, 1500, 0.13, 0.55) },
   select = { seconds = 0.07, gen = tone(980, 0.07, 0.40) },
@@ -117,6 +191,19 @@ local DEFS = {
   goal = { seconds = 1.10, gen = bell() },
   respawn = { seconds = 0.45, gen = chirp(700, 190, 0.45, 0.35) },
   ambient = { seconds = PERIOD, gen = ambient },
+  -- Sonidos RPG de la demo técnica de Ruinas
+  orb = { seconds = 0.18, gen = sfxOrb() },
+  nova = { seconds = 0.42, gen = sfxNova() },
+  beam = { seconds = 0.36, gen = sfxBeam() },
+  dash = { seconds = 0.20, gen = sfxDash() },
+  hit = { seconds = 0.12, gen = sfxImpact(240, 85, 0.55, 11.0, 0.55) },
+  hurt = { seconds = 0.22, gen = sfxImpact(190, 58, 0.45, 7.5, 0.65) },
+  crate = { seconds = 0.16, gen = sfxImpact(170, 62, 0.90, 12.0, 0.60) },
+  pickup = { seconds = 0.22, gen = arpeggio({ 660, 990 }, 0.22, 0.48, 5.0) },
+  chest = { seconds = 0.48, gen = arpeggio({ 523.25, 659.25, 783.99, 1046.5 }, 0.48, 0.52, 4.0) },
+  shrine = { seconds = 0.85, gen = arpeggio({ 329.63, 493.88, 659.25 }, 0.85, 0.58, 3.0) },
+  levelup = { seconds = 0.68, gen = arpeggio({ 523.25, 659.25, 783.99, 1046.5 }, 0.68, 0.58, 3.2) },
+  boss_slam = { seconds = 0.48, gen = sfxImpact(105, 28, 0.65, 5.2, 0.78) },
 }
 
 for key, def in pairs(DEFS) do
@@ -165,12 +252,20 @@ local function ensureSource(self, key)
   return source
 end
 
-function Audio:playSfx(key, volume)
+function Audio:playSfx(key, volume, pitchJitter)
   if not self.enabled then return false end
   local source = ensureSource(self, key)
   if not source or not self.available then return false end
-  source:setVolume(volume or self.volumes.sfx)
-  local ok, played = pcall(function() return source:play() end)
+  -- Polifonía con clone() + ligera variación orgánica de tono para evitar sonido robótico
+  local ok, played = pcall(function()
+    local inst = source:isPlaying() and source:clone() or source
+    inst:setVolume(volume or self.volumes.sfx)
+    if inst.setPitch then
+      local jitter = pitchJitter or 0.06
+      inst:setPitch(1 + (math.random() * 2 - 1) * jitter)
+    end
+    return inst:play()
+  end)
   local success = ok and played ~= false
   if not success then self.available = false end
   return success

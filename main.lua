@@ -5,6 +5,7 @@ local CLI = require("src.util.cli")
 local app, editorLevel = nil, nil
 
 function evol.load(argv)
+  evol.applyWindowIcon()
   local opts, err = CLI.parse(CLI.collect(argv))
   if not opts then
     print("Error de argumentos: " .. tostring(err))

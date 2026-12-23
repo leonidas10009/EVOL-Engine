@@ -88,6 +88,25 @@ function evol.isAvailable()
   return _G.love ~= nil
 end
 
+-- Aplica el icono oficial de EVOL Engine a la ventana y barra de tareas de Windows.
+-- Útil al arrancar y tras cualquier llamada a `evol.window.setMode(...)`.
+function evol.applyWindowIcon(iconPath)
+  iconPath = iconPath or "assets/branding/evol-engine-icon.png"
+  if not (_G.love and _G.love.window and _G.love.image and _G.love.filesystem) then
+    return false
+  end
+  if not _G.love.filesystem.getInfo(iconPath) then
+    return false
+  end
+  local ok, data = pcall(_G.love.image.newImageData, iconPath)
+  if ok and data then
+    local applied = pcall(_G.love.window.setIcon, data)
+    data:release()
+    return applied
+  end
+  return false
+end
+
 setmetatable(evol, {
   __index = function(_, key)
     if BACKEND_MODULES[key] then

@@ -1,0 +1,76 @@
+site_name: EVOL Engine
+site_description: Documentación oficial de EVOL Engine — Motor 2D con iluminación diferida PBR, terreno de 6 capas, scripting C# → Lua estilo Unity y MCP local.
+site_url: https://leonidas10009.github.io/EVOL-Engine/
+repo_url: https://github.com/leonidas10009/EVOL-Engine
+repo_name: leonidas10009/EVOL-Engine
+
+theme:
+  name: material
+  language: es
+  logo: assets/evol-engine-icon.png
+  favicon: assets/evol-engine-icon.png
+  palette:
+    - scheme: slate
+      primary: deep orange
+      accent: amber
+      toggle:
+        icon: material/brightness-7
+        name: Cambiar a modo claro
+    - scheme: default
+      primary: deep orange
+      accent: amber
+      toggle:
+        icon: material/brightness-4
+        name: Cambiar a modo oscuro
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+
+markdown_extensions:
+  - admonition
+  - tables
+  - attr_list
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Inicio: index.md
+  - API y Scripting:
+      - Fachada del Runtime (evol.*): EVOL_Facade_API.md
+      - Scripting C# → Lua (Estilo Unity 6): Scripting_UnityAPI_Investigacion.md
+      - Comparativa Unity y Hoja de Ruta: COMPARATIVA_UNITY_Y_HOJA_DE_RUTA.md
+  - Gráficos e Iluminación:
+      - Integración del Motor Gráfico PBR: Integracion_MotorGfx.md
+      - Iluminación Diferida 2D: Lighting.md
+      - Iluminación Avanzada y Sombras: AdvancedLighting.md
+      - Posproceso HDR y AgX: PostProcessing.md
+      - Sistema VFX y Partículas: VFX.md
+  - Sistemas 2D y Física:
+      - Física 2D (Box2D y Colliders): Physics.md
+      - Animación 2D por Estados: Animation2D.md
+      - Sistemas de Plataformas: PlatformerSystems.md
+      - Módulos 2D Reutilizables: Reusable2D.md
+      - Perfiles de Vista 2D: ViewProfiles.md
+      - Catálogo de Perfiles: ViewProfilesCatalog.md
+  - IA, MCP y Rendimiento:
+      - Servidor MCP Local: MCP.md
+      - IA Local (ONNX Runtime): ONNX.md
+      - Benchmark 720p: benchmark.md
+      - Benchmark 1080p: benchmark_1080p.md

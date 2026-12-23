@@ -30,6 +30,7 @@ function App.new(opts)
     }
     if opts.vsync ~= nil then flags.vsync = opts.vsync end
     love.window.setMode(opts.size[1], opts.size[2], flags)
+    if evol and evol.applyWindowIcon then evol.applyWindowIcon() end
   end
   if opts.vsync ~= nil then
     love.window.setVSync(opts.vsync)

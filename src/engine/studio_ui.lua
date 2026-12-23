@@ -1121,11 +1121,11 @@ function StudioUI:draw(stats)
     (w and w.levelId) or "demo", (w and w.feetX) or 0, (w and w.feetY) or 0,
     (app and app.fpsSmooth) or 0, (app and app.msSmooth) or 0, (stats and stats.drawCalls) or 0,
     self.paused and "PAUSADO" or "PLAY"), 10, H - STAT_H + 5)
-  -- === 7. VENTANA MODAL: PERFILES DE JUEGO Y ESCENARIOS ===
+  -- === 7. VENTANA MODAL: GALERÍA VISUAL DE PERFILES DE VISTA 2D Y ESCENARIOS ===
   if self.showProfilesModal then
-    g.setColor(0.03, 0.04, 0.06, 0.72)
+    g.setColor(0.03, 0.04, 0.06, 0.78)
     g.rectangle("fill", 0, 0, W, H)
-    local mw, mh = 760, 440
+    local mw, mh = 960, 560
     local mx, my = math.floor((W - mw) * 0.5), math.floor((H - mh) * 0.5)
     g.setColor(C.panel)
     g.rectangle("fill", mx, my, mw, mh, 8, 8)
@@ -1134,60 +1134,98 @@ function StudioUI:draw(stats)
     g.rectangle("line", mx, my, mw, mh, 8, 8)
 
     g.setColor(C.bar)
-    g.rectangle("fill", mx, my, mw, 34, 8, 8)
+    g.rectangle("fill", mx, my, mw, 36, 8, 8)
     g.setFont(self.fontBold)
     g.setColor(C.amber)
-    g.print("Perfiles de Visualización 2D y Selector de Escenarios", mx + 14, my + 9)
+    g.print("Galería de Perfiles de Visualización 2D y Escenarios", mx + 16, my + 10)
     g.setFont(self.fontBody)
-    drawChip(self, g, "pm_close", mx + mw - 76, my + 6, 66, 22, "Cerrar", false, function() self.showProfilesModal = false end)
+    drawChip(self, g, "pm_close", mx + mw - 78, my + 7, 68, 22, "Cerrar", false, function() self.showProfilesModal = false end)
 
-    -- Columna izquierda: 7 perfiles de ViewProfiles
-    local py = my + 46
-    g.setColor(C.muted); g.print("PERFIL DE TIPO DE JUEGO / CÁMARA", mx + 16, py); py = py + 20
-    for _, pid in ipairs(ViewProfiles.order) do
-      local prof = ViewProfiles.profiles[pid]
-      local isSel = (self.selectedProfileId == pid)
-      drawChip(self, g, "pm_prof_" .. pid, mx + 16, py, 210, 28, prof.name .. " (" .. prof.family .. ")", isSel, function()
-        self.selectedProfileId = pid
-      end, C.blue)
-      py = py + 34
-    end
-
-    -- Columna derecha: Detalles del perfil + Escenarios + Vista previa evol.Canvas
-    local dx = mx + 244
-    local dy = my + 46
-    local dw = mw - 260
-    local selProf = ViewProfiles.profiles[self.selectedProfileId] or ViewProfiles.profiles.topdown
-    g.setColor(C.inputBg)
-    g.rectangle("fill", dx, dy, dw, 142, 6, 6)
-    g.setFont(self.fontBold)
-    g.setColor(C.text)
-    g.print(selProf.name .. " · " .. selProf.tagline, dx + 12, dy + 10)
+    -- Izquierda: Rejilla visual de tarjetas con capturas reales de los 7 perfiles
     g.setFont(self.fontSmall)
     g.setColor(C.muted)
-    g.printf(selProf.summary, dx + 12, dy + 30, dw - 24, "left")
-    g.setColor(C.cyan)
-    g.print("Proyección: " .. selProf.projection, dx + 12, dy + 84)
-    g.print(string.format("Profundidad: %s · Parallax: %s · Oclusión: %s",
-      selProf.depthMode, selProf.parallax and "Sí" or "No", selProf.occlusion), dx + 12, dy + 102)
-    g.setColor(C.green)
-    g.print("Movimientos: " .. table.concat(selProf.movements or {}, ", "), dx + 12, dy + 120)
-    g.setFont(self.fontBody)
+    g.print("ELIGE EL TIPO DE VISTA / PROYECCIÓN DE TU JUEGO (7 PERFILES)", mx + 16, my + 46)
+    local cardW, cardH = 148, 108
+    local gx0, gy0 = mx + 16, my + 64
+    for idx, pid in ipairs(ViewProfiles.order) do
+      local prof = ViewProfiles.profiles[pid]
+      local col = (idx - 1) % 3
+      local row = math.floor((idx - 1) / 3)
+      local cxCard = gx0 + col * (cardW + 10)
+      local cyCard = gy0 + row * (cardH + 10)
+      local isSel = (self.selectedProfileId == pid)
+      self:_addBtn("pm_prof_" .. pid, cxCard, cyCard, cardW, cardH, function()
+        self.selectedProfileId = pid
+      end)
+      g.setColor(isSel and C.rowSel or C.inputBg)
+      g.rectangle("fill", cxCard, cyCard, cardW, cardH, 6, 6)
+      local thumb = self:_getThumb("docs/capturas/perfil_" .. pid .. ".png")
+      if thumb then
+        local tw, th = thumb:getDimensions()
+        local sc = math.min((cardW - 8) / math.max(1, tw), 76 / math.max(1, th))
+        g.setColor(1, 1, 1, 1)
+        g.draw(thumb, cxCard + math.floor((cardW - tw * sc) * 0.5), cyCard + 4 + math.floor((76 - th * sc) * 0.5), 0, sc, sc)
+      end
+      g.setColor(isSel and C.accent or C.border)
+      g.setLineWidth(isSel and 2 or 1)
+      g.rectangle("line", cxCard, cyCard, cardW, cardH, 6, 6)
+      g.setFont(self.fontSmall)
+      g.setColor(isSel and { 1, 1, 1, 1 } or C.text)
+      g.printf(prof.name, cxCard + 4, cyCard + 84, cardW - 8, "center")
+      g.setColor(C.muted)
+      g.printf(prof.family, cxCard + 4, cyCard + 95, cardW - 8, "center")
+    end
 
-    dy = dy + 156
-    g.setColor(C.muted); g.print("ESCENARIOS DISPONIBLES", dx, dy); dy = dy + 22
+    -- Derecha: Vista previa ampliada de la imagen del perfil seleccionado + ficha técnica
+    local dx = mx + 498
+    local dy = my + 46
+    local dw = mw - 514
+    local selProf = ViewProfiles.profiles[self.selectedProfileId] or ViewProfiles.profiles.topdown
+    g.setColor(C.muted); g.print("VISTA PREVIA DEL PERFIL SELECCIONADO", dx, dy)
+    local pvY, pvH = dy + 18, 210
+    g.setColor(C.inputBg)
+    g.rectangle("fill", dx, pvY, dw, pvH, 6, 6)
+    local bigThumb = self:_getThumb("docs/capturas/perfil_" .. selProf.id .. ".png")
+    if bigThumb then
+      local tw, th = bigThumb:getDimensions()
+      local sc = math.min((dw - 12) / math.max(1, tw), (pvH - 12) / math.max(1, th))
+      g.setColor(1, 1, 1, 1)
+      g.draw(bigThumb, dx + math.floor((dw - tw * sc) * 0.5), pvY + math.floor((pvH - th * sc) * 0.5), 0, sc, sc)
+    end
+    g.setColor(C.border); g.setLineWidth(1); g.rectangle("line", dx, pvY, dw, pvH, 6, 6)
+
+    -- Ficha técnica debajo de la vista previa
+    local fy = pvY + pvH + 10
+    g.setColor(C.inputBg)
+    g.rectangle("fill", dx, fy, dw, 132, 6, 6)
+    g.setFont(self.fontBold)
+    g.setColor(C.amber)
+    g.print(selProf.name .. " · " .. selProf.tagline, dx + 12, fy + 8)
+    g.setFont(self.fontSmall)
+    g.setColor(C.muted)
+    g.printf(selProf.summary, dx + 12, fy + 26, dw - 24, "left")
+    g.setColor(C.cyan)
+    g.print("Proyección: " .. selProf.projection, dx + 12, fy + 76)
+    g.print(string.format("Profundidad: %s · Parallax: %s · Oclusión: %s",
+      selProf.depthMode, selProf.parallax and "Sí" or "No", selProf.occlusion), dx + 12, fy + 94)
+    g.setColor(C.green)
+    g.print("Movimientos: " .. table.concat(selProf.movements or {}, ", "), dx + 12, fy + 112)
+
+    -- Fila inferior completa: Escenarios disponibles + Botones de acción
+    local sy = my + mh - 122
+    g.setColor(C.divider); g.line(mx + 14, sy - 6, mx + mw - 14, sy - 6)
+    g.setFont(self.fontSmall)
+    g.setColor(C.muted); g.print("ESCENARIOS LISTOS PARA CARGAR", mx + 16, sy)
+    g.setFont(self.fontBody)
     local scenarios = {
-      { id = "temple", label = "Templo Nocturno (RPG Top-Down)", prof = "topdown" },
-      { id = "forest", label = "Bosque con Niebla (Top-Down)",   prof = "topdown" },
-      { id = "snow",   label = "Cumbres Nevadas (Supervivencia)", prof = "topdown" },
-      { id = "swamp",  label = "Pantano Lluvioso (Tormenta)",     prof = "topdown" },
+      { id = "temple", label = "1 · Templo Nocturno", prof = "topdown" },
+      { id = "forest", label = "2 · Bosque (Niebla)", prof = "topdown" },
+      { id = "snow",   label = "3 · Cumbres (Nieve)", prof = "topdown" },
+      { id = "swamp",  label = "4 · Pantano (Lluvia)", prof = "topdown" },
     }
     for idxSc, sc in ipairs(scenarios) do
-      local col = (idxSc - 1) % 2
-      local row = math.floor((idxSc - 1) / 2)
-      local bx = dx + col * 248
-      local bySc = dy + row * 34
-      drawChip(self, g, "pm_sc_" .. sc.id, bx, bySc, 238, 28, sc.label, w and w.levelId == sc.id, function()
+      local bx = mx + 16 + (idxSc - 1) * 234
+      drawChip(self, g, "pm_sc_" .. sc.id, bx, sy + 20, 224, 28, sc.label, w and w.levelId == sc.id, function()
         self.selectedProfileId = sc.prof
         if w and w.loadLevel then w:loadLevel(sc.id) end
         self.showProfilesModal = false
@@ -1195,12 +1233,11 @@ function StudioUI:draw(stats)
       end, C.accent)
     end
 
-    dy = dy + 82
-    drawChip(self, g, "pm_apply", dx, dy, 240, 30, "Aplicar Perfil a Proyecto", false, function()
+    drawChip(self, g, "pm_apply", mx + 16,  my + mh - 46, 280, 32, "Aplicar Perfil '" .. selProf.name .. "'", false, function()
       self:log("INFO", "Perfiles: perfil activo '" .. selProf.name .. "' (" .. selProf.id .. ")")
       self.showProfilesModal = false
     end, C.green)
-    drawChip(self, g, "pm_menu", dx + 252, dy, 234, 30, "Probar Menú UI (evol.Canvas)", self.showMenuPreview, function()
+    drawChip(self, g, "pm_menu",  mx + 308, my + mh - 46, 260, 32, "Probar Menú UI (evol.Canvas)", self.showMenuPreview, function()
       self.showProfilesModal = false
       self.showMenuPreview = not self.showMenuPreview
       if self.showMenuPreview and not self.menuCanvas then

@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""
+EVOL Engine — Generador / Sincronizador de GitHub Wiki desde docs/
+Genera Home.md, _Sidebar.md, _Footer.md y todas las páginas Markdown de docs/
+en un directorio destino (por defecto un clon de EVOL-Engine.wiki.git).
+
+Uso:
+  python tools/sync_wiki.py <carpeta_destino_wiki>
+"""
+
+from __future__ import annotations
+
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DOCS = ROOT / "docs"
+
+SECTIONS = [
+    ("API y Scripting", [
+        ("Fachada del Runtime (`evol.*`)", "EVOL_Facade_API"),
+        ("Scripting C# → Lua (Estilo Unity 6)", "Scripting_UnityAPI_Investigacion"),
+        ("Comparativa Unity y Hoja de Ruta", "COMPARATIVA_UNITY_Y_HOJA_DE_RUTA"),
+    ]),
+    ("Gráficos e Iluminación", [
+        ("Integración del Motor Gráfico PBR", "Integracion_MotorGfx"),
+        ("Iluminación Diferida 2D", "Lighting"),
+        ("Iluminación Avanzada y Sombras", "AdvancedLighting"),
+        ("Posproceso HDR y AgX", "PostProcessing"),
+        ("Sistema VFX y Partículas", "VFX"),
+    ]),
+    ("Sistemas 2D y Física", [
+        ("Física 2D (Box2D y Colliders)", "Physics"),
+        ("Animación 2D por Estados", "Animation2D"),
+        ("Sistemas de Plataformas", "PlatformerSystems"),
+        ("Módulos 2D Reutilizables", "Reusable2D"),
+        ("Perfiles de Vista 2D", "ViewProfiles"),
+        ("Catálogo de Perfiles", "ViewProfilesCatalog"),
+    ]),
+    ("IA, MCP y Rendimiento", [
+        ("Servidor MCP Local", "MCP"),
+        ("IA Local (ONNX Runtime)", "ONNX"),
+        ("Benchmark 720p", "benchmark"),
+        ("Benchmark 1080p", "benchmark_1080p"),
+    ]),
+]
+
+
+def build_sidebar() -> str:
+    lines = ["### EVOL Engine Wiki", "", "- **[Inicio](Home)**", "- [Portal Web (GitHub Pages)](https://leonidas10009.github.io/EVOL-Engine/)", ""]
+    for title, items in SECTIONS:
+        lines.append(f"#### {title}")
+        for label, slug in items:
+            lines.append(f"- [{label}]({slug})")
+        lines.append("")
+    return "\n".join(lines)
+
+
+def build_footer() -> str:
+    return (
+        "EVOL Engine · [Repositorio](https://github.com/leonidas10009/EVOL-Engine) · "
+        "[Documentación Web](https://leonidas10009.github.io/EVOL-Engine/)\n"
+    )
+
+
+def sync_wiki(target_dir: Path) -> int:
+    target_dir.mkdir(parents=True, exist_ok=True)
+    count = 0
+
+    # Portada Home.md desde docs/index.md (adaptando enlaces relativos .md -> slugs Wiki)
+    index_src = DOCS / "index.md"
+    if index_src.is_file():
+        home = index_src.read_text(encoding="utf-8")
+        for _, items in SECTIONS:
+            for _, slug in items:
+                home = home.replace(f"({slug}.md)", f"({slug})")
+        home = home.replace(
+            "(capturas/ruins_demo.png)",
+            "(https://raw.githubusercontent.com/leonidas10009/EVOL-Engine/main/docs/capturas/ruins_demo.png)",
+        )
+        (target_dir / "Home.md").write_text(home, encoding="utf-8")
+        count += 1
+
+    # Copiar todas las páginas de docs/*.md excepto index.md
+    for md in sorted(DOCS.glob("*.md")):
+        if md.name == "index.md":
+            continue
+        shutil.copy2(md, target_dir / md.name)
+        count += 1
+
+    (target_dir / "_Sidebar.md").write_text(build_sidebar(), encoding="utf-8")
+    (target_dir / "_Footer.md").write_text(build_footer(), encoding="utf-8")
+    return count
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print("Uso: python tools/sync_wiki.py <carpeta_destino_wiki>", file=sys.stderr)
+        return 1
+    dst = Path(sys.argv[1])
+    total = sync_wiki(dst)
+    print(f"[sync_wiki] Generadas {total} páginas + _Sidebar.md y _Footer.md en {dst}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

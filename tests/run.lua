@@ -4738,6 +4738,60 @@ test("EVOL Studio Oleada 4: Prefabs con Overrides (Revert/Apply All), Paleta de 
   st:draw({ drawCalls = 10 })
 end)
 
+test("InputMap (ApolloInput Nova): deadzone radial, gatillos, perfiles/prompts, neutralize y rumble", function()
+  local InputMap = require("src.engine.input_map")
+
+  -- 1. Deadzone radial con center-snap y preservación de diagonales
+  local x0, y0 = InputMap.sanitizeStick(0.10, 0.10, 0.20)
+  eq(x0, 0, "drift dentro de deadzone radial -> X=0")
+  eq(y0, 0, "drift dentro de deadzone radial -> Y=0")
+  -- Diagonal (0.20, 0.20) tiene magnitud ~0.283 > 0.25 (axial habría dado 0,0; radial responde suavemente)
+  local dx, dy = InputMap.sanitizeStick(0.20, 0.20, 0.25)
+  expect(dx > 0 and dy > 0, "deadzone radial responde en diagonal suave sin cruz muerta")
+  near(dx, dy, 1e-4, "diagonal conserva simetría X==Y")
+
+  -- 2. Deadzone independiente de gatillos
+  eq(InputMap.sanitizeTrigger(0.03, 0.05), 0, "ruido en gatillo < 5% filtrado")
+  near(InputMap.sanitizeTrigger(1.0, 0.05), 1.0, 1e-4, "gatillo a fondo llega a 1.0")
+
+  -- 3. Detección de perfiles y prompts dinámicos para HUD
+  eq(InputMap.detectProfile("DualSense Wireless Controller"), "dualsense", "detecta DualSense")
+  eq(InputMap.detectProfile("Nintendo Switch Pro Controller"), "switch_pro", "detecta Switch Pro")
+  eq(InputMap.detectProfile("Steam Deck"), "steam_deck", "detecta Steam Deck")
+  eq(InputMap.detectProfile("ds4"), "dualshock4", "alias ds4 -> dualshock4")
+
+  local im = InputMap.new(nil, { deadzone = 0.25, triggerDeadzone = 0.05 })
+  im:bind("Aim", { type = "gamepadTrigger", side = "left" })
+  im:setMockState({
+    profile = "dualsense",
+    gamepadButtons = { a = true },
+    gamepadAxes = { leftx = 0.20, lefty = 0.20, triggerleft = 0.55 },
+  })
+  eq(im:getActiveProfile(), "dualsense", "perfil activo desde mock")
+  eq(im:getPrompt("Interact", true), "[✕]", "prompt PlayStation para botón A")
+  eq(im:getPrompt("Aim", true), "[L2]", "prompt PlayStation para gatillo izquierdo")
+  eq(im:getPrompt("Interact", false), "[F]", "prompt teclado")
+
+  im.profileOverride = "switch_pro"
+  eq(im:getPrompt("Interact", true), "[B]", "prompt Nintendo para botón A")
+  eq(im:getPrompt("Aim", true), "[ZL]", "prompt Nintendo para gatillo izquierdo")
+  im.profileOverride = nil
+
+  -- 4. Neutralize tras pausa evita falsos isActionPressed mientras el botón sigue mantenido
+  im:neutralize()
+  im:update()
+  expect(im:isActionDown("Interact"), "acción sigue abajo")
+  expect(not im:isActionPressed("Interact"), "neutralize suprime falso isActionPressed tras pausa")
+  expect(im:getTrigger("left") > 0.5, "getTrigger devuelve valor filtrado > 0.5")
+
+  -- 5. Rumble / stopRumble
+  expect(im:rumble(0.8, 0.4, 0.25), "rumble devuelve true con mock")
+  near(im.lastRumble.left, 0.8, 1e-4, "rumble motor izquierdo")
+  near(im.lastRumble.right, 0.4, 1e-4, "rumble motor derecho")
+  im:stopRumble()
+  eq(im.lastRumble.left, 0, "stopRumble pone vibración a 0")
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}

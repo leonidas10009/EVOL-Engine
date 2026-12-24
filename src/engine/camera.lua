@@ -19,6 +19,16 @@ function Camera.new(opts)
     viewportHeight = opts.height or evol.graphics.getHeight(),
     bounds = nil, -- { x, y, w, h }
     followSpeed = opts.followSpeed or 0,
+    deadZoneW = opts.deadZoneW or 0,
+    deadZoneH = opts.deadZoneH or 0,
+    lookAhead = opts.lookAhead or 0,
+    lookAheadSpeed = opts.lookAheadSpeed or 5,
+    _lookX = 0,
+    _lookY = 0,
+    _lastTargetX = nil,
+    _lastTargetY = nil,
+    virtualCameras = {},
+    _blend = nil, -- { fromX, fromY, fromZoom, toX, toY, toZoom, timer, duration }
     _shakeTime = 0,
     _shakeDuration = 0,
     _shakeStrength = 0,
@@ -117,18 +127,110 @@ function Camera:moveTo(x, y)
   self:clampToBounds()
 end
 
--- Sigue un objetivo con suavizado exponencial (independiente de los FPS).
+-- Sigue un objetivo con suavizado exponencial, Dead Zone (zona muerta) y Look-Ahead opcionales.
 function Camera:follow(tx, ty, dt, speed)
   speed = speed or self.followSpeed
+  dt = dt or 0
+
+  -- Look-Ahead según la dirección de desplazamiento del objetivo
+  if (self.lookAhead or 0) > 0 and dt > 0 and self._lastTargetX then
+    local vx = (tx - self._lastTargetX) / dt
+    local vy = (ty - self._lastTargetY) / dt
+    local mag = math.sqrt(vx * vx + vy * vy)
+    local goalLX, goalLY = 0, 0
+    if mag > 5 then
+      goalLX = (vx / mag) * self.lookAhead
+      goalLY = (vy / mag) * self.lookAhead
+    end
+    local la = 1 - math.exp(-(self.lookAheadSpeed or 5) * dt)
+    self._lookX = self._lookX + (goalLX - self._lookX) * la
+    self._lookY = self._lookY + (goalLY - self._lookY) * la
+  else
+    self._lookX, self._lookY = 0, 0
+  end
+  self._lastTargetX, self._lastTargetY = tx, ty
+
+  local targetX = tx + self._lookX
+  local targetY = ty + self._lookY
+
+  -- Zona muerta (Dead Zone): la cámara solo se desplaza si el objetivo sale de la caja central
+  local halfDW = (self.deadZoneW or 0) * 0.5
+  local halfDH = (self.deadZoneH or 0) * 0.5
+  local desiredX, desiredY = self.x, self.y
+  if halfDW <= 0 then
+    desiredX = targetX
+  elseif targetX > self.x + halfDW then
+    desiredX = targetX - halfDW
+  elseif targetX < self.x - halfDW then
+    desiredX = targetX + halfDW
+  end
+  if halfDH <= 0 then
+    desiredY = targetY
+  elseif targetY > self.y + halfDH then
+    desiredY = targetY - halfDH
+  elseif targetY < self.y - halfDH then
+    desiredY = targetY + halfDH
+  end
+
   if speed <= 0 or dt <= 0 then
-    self.x = tx
-    self.y = ty
+    self.x = desiredX
+    self.y = desiredY
   else
     local alpha = 1 - math.exp(-speed * dt)
-    self.x = self.x + (tx - self.x) * alpha
-    self.y = self.y + (ty - self.y) * alpha
+    self.x = self.x + (desiredX - self.x) * alpha
+    self.y = self.y + (desiredY - self.y) * alpha
   end
   self:clampToBounds()
+end
+
+-- === Cámaras Virtuales con Prioridad y Blend suave (estilo Cinemachine 2D) ===
+
+function Camera:addVirtualCamera(id, cfg)
+  assert(type(id) == "string", "addVirtualCamera requiere id string")
+  cfg = cfg or {}
+  local vcam = {
+    id = id,
+    x = cfg.x,
+    y = cfg.y,
+    zoom = cfg.zoom or 1,
+    priority = cfg.priority or 10,
+    active = cfg.active ~= false,
+    blendDuration = cfg.blendDuration or 0.6,
+  }
+  self.virtualCameras[id] = vcam
+  return vcam
+end
+
+function Camera:getActiveVirtualCamera()
+  local best = nil
+  for _, vcam in pairs(self.virtualCameras) do
+    if vcam.active and (not best or vcam.priority > best.priority) then
+      best = vcam
+    end
+  end
+  return best
+end
+
+function Camera:blendTo(target, duration)
+  target = target or {}
+  self._blend = {
+    fromX = self.x,
+    fromY = self.y,
+    fromZoom = self.zoom,
+    toX = target.x or self.x,
+    toY = target.y or self.y,
+    toZoom = clamp(target.zoom or self.zoom, self.minZoom, self.maxZoom),
+    timer = 0,
+    duration = math.max(0.02, duration or target.blendDuration or 0.6),
+  }
+end
+
+function Camera:activateVirtualCamera(id, duration)
+  local vcam = self.virtualCameras[id]
+  if not vcam then return false end
+  vcam.active = true
+  self:blendTo(vcam, duration or vcam.blendDuration)
+  return true
 end
 
 function Camera:shake(strength, duration)
@@ -139,6 +241,18 @@ end
 
 function Camera:update(dt)
   self._time = self._time + dt
+  if self._blend then
+    local b = self._blend
+    b.timer = b.timer + dt
+    local t = clamp(b.timer / b.duration, 0, 1)
+    -- Smoothstep cúbico para transiciones cinematográficas suaves
+    local s = t * t * (3 - 2 * t)
+    self.x = b.fromX + (b.toX - b.fromX) * s
+    self.y = b.fromY + (b.toY - b.fromY) * s
+    self.zoom = clamp(b.fromZoom + (b.toZoom - b.fromZoom) * s, self.minZoom, self.maxZoom)
+    self:clampToBounds()
+    if t >= 1 then self._blend = nil end
+  end
   if self._shakeTime > 0 and self._shakeDuration > 0 then
     self._shakeTime = math.max(0, self._shakeTime - dt)
     local k = self._shakeTime / self._shakeDuration

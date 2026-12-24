@@ -423,12 +423,17 @@ end
 
 function StudioUI:_getSelectedTarget()
   local w = self.app and self.app.world
-  if self.selectedKind == "prop" and self.placedProps[self.selectedIdx] then
+  if self.selectedKind == "camera" and w and w.camera then
+    local c = w.camera
+    return c, "MainCamera", c.x or 0, c.y or 0, 0, c.zoom or 1
+  elseif self.selectedKind == "prop" and self.placedProps[self.selectedIdx] then
     local p = self.placedProps[self.selectedIdx]
     return p, p.name, p.x or 0, p.y or 0, p.rotation or 0, p.scale or 1
   elseif self.selectedKind == "entity" and self.selectedEntity then
     local e = self.selectedEntity
     return e, "Sprite #" .. tostring(e.id or "?"), e.x or 0, e.y or 0, e.rotation or 0, e.scale or 1
+  elseif self.selectedKind == "camera" and w and w.camera then
+    if w.camera.moveTo then w.camera:moveTo(wx, wy) else w.camera.x, w.camera.y = wx, wy end
   elseif self.selectedKind == "light" and w and w.lights and w.lights[self.selectedIdx] then
     local l = w.lights[self.selectedIdx]
     return l, l.name or ("Luz #" .. self.selectedIdx), l.x or 0, l.y or 0, 0, 1
@@ -466,6 +471,8 @@ function StudioUI:_setSelectedPos(wx, wy)
       w.portal.x, w.portal.y = (w.portal.x or 0) + dx, (w.portal.y or 0) + dy
       if w.portal.light then w.portal.light.x, w.portal.light.y = w.portal.light.x + dx, w.portal.light.y + dy end
     end
+  elseif self.selectedKind == "camera" and w and w.camera then
+    if w.camera.moveTo then w.camera:moveTo(wx, wy) else w.camera.x, w.camera.y = wx, wy end
   elseif self.selectedKind == "light" and w and w.lights and w.lights[self.selectedIdx] then
     w.lights[self.selectedIdx].x, w.lights[self.selectedIdx].y = wx, wy
   elseif self.selectedKind == "enemy" and w and w.enemies and w.enemies[self.selectedIdx] then
@@ -1082,10 +1089,27 @@ function StudioUI:draw(stats)
       end
     end
 
-    -- Gizmo de MainCamera estilo Unity (en la posición actual de cámara si estás alejado, o esquina de referencia)
+    -- Gizmo de MainCamera estilo Unity + Marco de Encuadre (Frustum) y Dead Zone al seleccionarla
     if cam.x and cam.y then
       local camSx, camSy = cam:toScreen(cam.x, cam.y - 110)
-      drawCameraGizmo(g, camSx, camSy, { 0.85, 0.90, 0.98, 0.88 })
+      local isCamSel = (self.selectedKind == "camera")
+      drawCameraGizmo(g, camSx, camSy, isCamSel and C.amber or { 0.85, 0.90, 0.98, 0.88 })
+      if isCamSel then
+        -- Marco blanco de encuadre de cámara (Camera Frustum)
+        g.setColor(1, 1, 1, 0.55)
+        g.setLineWidth(1.5)
+        g.rectangle("line", vpX + 16, vpY + TAB_H + 16, vpW - 32, vpH - TAB_H - 32)
+        -- Caja cian de Dead Zone (si deadZoneW/H > 0)
+        local dw = (cam.deadZoneW or 0) * zoom
+        local dh = (cam.deadZoneH or 0) * zoom
+        if dw > 4 or dh > 4 then
+          local cx0, cy0 = cam:toScreen(cam.x, cam.y)
+          g.setColor(C.cyan[1], C.cyan[2], C.cyan[3], 0.14)
+          g.rectangle("fill", cx0 - dw * 0.5, cy0 - dh * 0.5, dw, dh)
+          g.setColor(C.cyan)
+          g.rectangle("line", cx0 - dw * 0.5, cy0 - dh * 0.5, dw, dh)
+        end
+      end
     end
 
     -- Renderizar gizmos estilo Unity de componentes acoplados (ParticleEmitter2D, TriggerZone2D, AudioSource2D)
@@ -1361,6 +1385,11 @@ function StudioUI:draw(stats)
       drawTreeRow("hlvl_" .. lv.id, 14, lv.n, w.levelId == lv.id, C.amber, function() w:loadLevel(lv.id) end)
     end
   end
+
+  -- MainCamera (como Unity Hierarchy)
+  drawTreeRow("h_camera", 0, "MainCamera", self.selectedKind == "camera", C.blue, function()
+    self.selectedKind = "camera"; self.selectedIdx = 1; self.selectedEntity = nil
+  end)
 
   -- Jugador
   drawTreeRow("h_player", 0, "Lumen (Player)", self.selectedKind == "player", C.green, function()
@@ -1731,7 +1760,28 @@ function StudioUI:draw(stats)
   end
 
   -- Propiedades propias del tipo de GameObject (siempre ANTES de "+ Add Component", como Unity)
-  if self.selectedKind == "light" and selObj then
+  if self.selectedKind == "camera" and selObj then
+    sectionHeader("sec_cam2d", "Camera2D · Cinemachine", false, function() end)
+    g.setColor(C.blue); g.print(string.format("Zoom: %.2fx", selObj.zoom or 1), rx + 12, iy + 3)
+    drawChip(self, g, "cm_zm", rx + RIGHT_W - 72, iy, 28, 19, "-", false, function() if selObj.setZoom then selObj:setZoom((selObj.zoom or 1) - 0.15) end end)
+    drawChip(self, g, "cm_zp", rx + RIGHT_W - 40, iy, 28, 19, "+", false, function() if selObj.setZoom then selObj:setZoom((selObj.zoom or 1) + 0.15) end end)
+    iy = iy + 23
+    g.setColor(C.muted); g.print(string.format("Damping (Follow): %.1f", selObj.followSpeed or 0), rx + 12, iy + 3)
+    drawChip(self, g, "cm_fm", rx + RIGHT_W - 72, iy, 28, 19, "-", false, function() selObj.followSpeed = math.max(0, (selObj.followSpeed or 5) - 1) end)
+    drawChip(self, g, "cm_fp", rx + RIGHT_W - 40, iy, 28, 19, "+", false, function() selObj.followSpeed = math.min(20, (selObj.followSpeed or 5) + 1) end)
+    iy = iy + 23
+    g.setColor(C.cyan); g.print(string.format("Dead Zone: %dx%d", selObj.deadZoneW or 0, selObj.deadZoneH or 0), rx + 12, iy + 3)
+    drawChip(self, g, "cm_dm", rx + RIGHT_W - 72, iy, 28, 19, "-", false, function() selObj.deadZoneW = math.max(0, (selObj.deadZoneW or 0) - 20); selObj.deadZoneH = math.max(0, (selObj.deadZoneH or 0) - 16) end)
+    drawChip(self, g, "cm_dp", rx + RIGHT_W - 40, iy, 28, 19, "+", false, function() selObj.deadZoneW = math.min(400, (selObj.deadZoneW or 0) + 20); selObj.deadZoneH = math.min(260, (selObj.deadZoneH or 0) + 16) end)
+    iy = iy + 23
+    g.setColor(C.muted); g.print(string.format("Look-Ahead: %.0f px", selObj.lookAhead or 0), rx + 12, iy + 3)
+    drawChip(self, g, "cm_lm", rx + RIGHT_W - 72, iy, 28, 19, "-", false, function() selObj.lookAhead = math.max(0, (selObj.lookAhead or 0) - 15) end)
+    drawChip(self, g, "cm_lp", rx + RIGHT_W - 40, iy, 28, 19, "+", false, function() selObj.lookAhead = math.min(200, (selObj.lookAhead or 0) + 15) end)
+    iy = iy + 25
+    drawChip(self, g, "cm_shk", rx + 10,  iy, 118, 22, "Probar Shake", false, function() if selObj.shake then selObj:shake(10, 0.35) end end, C.amber)
+    drawChip(self, g, "cm_rst", rx + 134, iy, 122, 22, "Reset Zoom 1x", false, function() if selObj.setZoom then selObj:setZoom(1) end end, C.blue)
+    iy = iy + 28
+  elseif self.selectedKind == "light" and selObj then
     sectionHeader("sec_l2d", "PointLight2D (Componente)", false, function() end)
     g.setColor(C.muted); g.print(string.format("Radio: %.0f px", selObj.radius or 200), rx + 12, iy + 3)
     drawChip(self, g, "lr_m", rx + RIGHT_W - 72, iy, 28, 20, "-", false, function() selObj.radius = math.max(40, (selObj.radius or 200) - 30) end)

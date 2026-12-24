@@ -4406,6 +4406,37 @@ test("ProjectTemplates & 7 Perfiles de Vista: generación de proyectos, carga Sc
   eq(#ViewProfiles.order, 7)
 end)
 
+test("Camera Cinemachine 2D: Dead Zone, Look-Ahead y Cámaras Virtuales con Blend", function()
+  local Camera = require("src.engine.camera")
+  local cam = Camera.new({ x = 100, y = 100, width = 1280, height = 720, followSpeed = 0, deadZoneW = 80, deadZoneH = 60, lookAhead = 0 })
+
+  -- 1. Dentro de la Dead Zone (100 +/- 40, 100 +/- 30) la cámara NO se mueve
+  cam:follow(120, 110, 1 / 60)
+  eq(cam.x, 100, "Dead Zone mantiene X fija dentro del rango")
+  eq(cam.y, 100, "Dead Zone mantiene Y fija dentro del rango")
+
+  -- 2. Al salir de la Dead Zone (160 > 140), sigue exactamente por el borde (160 - 40 = 120)
+  cam:follow(160, 100, 1 / 60)
+  eq(cam.x, 120, "al salir de Dead Zone la cámara sigue desde el borde")
+
+  -- 3. Look-Ahead anticipa la dirección del movimiento
+  cam.deadZoneW, cam.deadZoneH = 0, 0
+  cam.lookAhead = 50
+  cam:follow(160, 100, 1 / 60)
+  cam:follow(200, 100, 1 / 60)
+  expect(cam.x > 200, "Look-Ahead desplaza la cámara por delante del objetivo")
+
+  -- 4. Cámaras virtuales por prioridad + Blend suave
+  cam:addVirtualCamera("explore", { x = 200, y = 100, zoom = 1.0, priority = 10 })
+  cam:addVirtualCamera("boss",    { x = 800, y = 400, zoom = 0.75, priority = 20, blendDuration = 0.4 })
+  eq(cam:getActiveVirtualCamera().id, "boss", "prioridad más alta selecciona cámara 'boss'")
+  cam:activateVirtualCamera("boss", 0.4)
+  for _ = 1, 30 do cam:update(1 / 60) end
+  near(cam.x, 800, 1, "blend llega a X destino")
+  near(cam.y, 400, 1, "blend llega a Y destino")
+  near(cam.zoom, 0.75, 0.02, "blend interpola zoom destino")
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}

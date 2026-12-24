@@ -100,7 +100,7 @@ function StudioUI.new(app, opts)
     unsavedModal = nil, -- { title, onContinue }
     sceneDrag = nil,
     _visScratch = {},
-    folded = { levels = false, lights = false, enemies = true, props = false, audio = false, render = false },
+    folded = { levels = false, lights = false, enemies = true, props = false, transform = false, audio = true, render = true },
     profiler = Profiler.new({ visible = true }),
     shaderEditor = ShaderGraphEditor.new({ active = false }),
     spriteEditor = nil,
@@ -293,7 +293,9 @@ end
 function StudioUI:_attachComponent(obj, compKind)
   if not obj then return false end
   obj.components = obj.components or {}
+  obj.componentOrder = obj.componentOrder or {}
   local w = self.app and self.app.world
+  local already = obj.components[compKind] ~= nil
   if compKind == "Collider2D" then
     obj.solid = true
     obj.collider2D = obj.collider2D or { kind = "box", offsetX = 0, offsetY = obj.collisionOffsetY or 0, radius = obj.collisionRadius or 20, w = 40, h = 40 }
@@ -301,12 +303,12 @@ function StudioUI:_attachComponent(obj, compKind)
   elseif compKind == "Light2D" then
     local light = {
       name = "Luz (" .. tostring(obj.id or obj.name or "Obj") .. ")",
-      x = obj.x or 0, y = obj.y or 0,
+      x = obj.x or (w and w.feetX) or 0, y = obj.y or (w and w.feetY) or 0,
       radius = 220, intensity = 1.1,
       color = { 1.0, 0.78, 0.42 }, height = 0.45,
     }
     if w and w.lights then w.lights[#w.lights + 1] = light end
-    if w and w.scene and w.scene.setParent then w.scene:setParent(light, obj) end
+    if w and w.scene and w.scene.setParent and obj.material then w.scene:setParent(light, obj) end
     obj.components.Light2D = light
   elseif compKind == "AudioSource2D" then
     obj.components.AudioSource2D = { clip = "select", bus = "sfx", volume = 0.8, maxDist = 420, loop = false }
@@ -317,10 +319,29 @@ function StudioUI:_attachComponent(obj, compKind)
   elseif compKind == "Script" then
     obj.components.Script = { file = "ShadowStalker.cs", enabled = true }
   end
+  if not already then
+    obj.componentOrder[#obj.componentOrder + 1] = compKind
+  end
   self.showAddComponent = false
   self:markDirty("add_" .. tostring(compKind))
   self:log("INFO", "AddComponent: añadido '" .. compKind .. "'")
   return true
+end
+
+function StudioUI:_moveComponent(obj, compKind, delta)
+  if not (obj and obj.componentOrder) then return false end
+  for i, k in ipairs(obj.componentOrder) do
+    if k == compKind then
+      local tgt = i + delta
+      if tgt >= 1 and tgt <= #obj.componentOrder then
+        obj.componentOrder[i], obj.componentOrder[tgt] = obj.componentOrder[tgt], obj.componentOrder[i]
+        self:markDirty("reorder_comp")
+        return true
+      end
+      break
+    end
+  end
+  return false
 end
 
 function StudioUI:_removeComponent(obj, compKind)
@@ -336,6 +357,11 @@ function StudioUI:_removeComponent(obj, compKind)
     end
   end
   obj.components[compKind] = nil
+  if obj.componentOrder then
+    for i = #obj.componentOrder, 1, -1 do
+      if obj.componentOrder[i] == compKind then table.remove(obj.componentOrder, i); break end
+    end
+  end
   self:markDirty("rm_" .. tostring(compKind))
   self:log("INFO", "Componente eliminado: " .. compKind)
   return true
@@ -1502,15 +1528,17 @@ function StudioUI:draw(stats)
     iy = iy + 25
   end
 
-  -- Sección Transform (X rojo, Y verde, Rotación ° y Escala editables)
-  sectionHeader("sec_tr", "Transform", false, function() end)
-  g.setColor(C.red);   g.print("X", rx + 14, iy + 3)
-  g.setColor(C.inputBg); g.rectangle("fill", rx + 28, iy, 88, 20, 2, 2)
-  g.setColor(C.text);  g.print(string.format("%.1f", selX), rx + 34, iy + 3)
-  g.setColor(C.green); g.print("Y", rx + 130, iy + 3)
-  g.setColor(C.inputBg); g.rectangle("fill", rx + 144, iy, 88, 20, 2, 2)
-  g.setColor(C.text);  g.print(string.format("%.1f", selY), rx + 150, iy + 3)
-  iy = iy + 24
+  -- Sección Transform plegable (X rojo, Y verde, Rotación ° y Escala editables)
+  sectionHeader("sec_tr", "Transform", self.folded.transform, function() self.folded.transform = not self.folded.transform end)
+  if not self.folded.transform then
+    g.setColor(C.red);   g.print("X", rx + 14, iy + 3)
+    g.setColor(C.inputBg); g.rectangle("fill", rx + 28, iy, 88, 20, 2, 2)
+    g.setColor(C.text);  g.print(string.format("%.1f", selX), rx + 34, iy + 3)
+    g.setColor(C.green); g.print("Y", rx + 130, iy + 3)
+    g.setColor(C.inputBg); g.rectangle("fill", rx + 144, iy, 88, 20, 2, 2)
+    g.setColor(C.text);  g.print(string.format("%.1f", selY), rx + 150, iy + 3)
+    iy = iy + 24
+  end
 
   if (self.selectedKind == "entity" or self.selectedKind == "prop") and selObj then
     local deg = math.floor(math.deg(selRot or 0) + 0.5)
@@ -1571,72 +1599,85 @@ function StudioUI:draw(stats)
       iy = iy + 26
     end
 
-    -- Componentes dinámicos añadidos mediante "+ Add Component" (Light2D, AudioSource2D, ParticleEmitter2D, TriggerZone2D, Script)
+    -- Componentes dinámicos plegables y reordenables (^ / v / x) para CUALQUIER GameObject seleccionado
     if selObj and selObj.components then
       local comps = selObj.components
-      if comps.Light2D then
-        local lt = comps.Light2D
-        g.setColor(C.amber); g.print(string.format("Light2D · R:%.0f I:%.1f", lt.radius, lt.intensity), rx + 12, iy + 2)
-        drawChip(self, g, "c_l_m", rx + RIGHT_W - 88, iy, 22, 18, "-", false, function() lt.radius = math.max(60, lt.radius - 30) end)
-        drawChip(self, g, "c_l_p", rx + RIGHT_W - 64, iy, 22, 18, "+", false, function() lt.radius = math.min(600, lt.radius + 30) end)
-        drawChip(self, g, "c_l_x", rx + RIGHT_W - 38, iy, 26, 18, "x", false, function() self:_removeComponent(selObj, "Light2D") end, C.red)
-        iy = iy + 22
+      local order = selObj.componentOrder or {}
+      if #order == 0 then
+        for k in pairs(comps) do order[#order + 1] = k end
       end
-      if comps.AudioSource2D then
-        local au = comps.AudioSource2D
-        g.setColor(C.blue); g.print("Audio2D · " .. au.clip, rx + 12, iy + 2)
-        drawChip(self, g, "c_a_t", rx + RIGHT_W - 94, iy, 52, 18, "Probar", false, function()
-          if app and app.audio and app.audio.playSfx then app.audio:playSfx(au.clip) end
-        end, C.blue)
-        drawChip(self, g, "c_a_x", rx + RIGHT_W - 38, iy, 26, 18, "x", false, function() self:_removeComponent(selObj, "AudioSource2D") end, C.red)
-        iy = iy + 22
-      end
-      if comps.ParticleEmitter2D then
-        local pe = comps.ParticleEmitter2D
-        g.setColor(C.accent); g.print("Partículas · " .. pe.preset, rx + 12, iy + 2)
-        drawChip(self, g, "c_p_t", rx + RIGHT_W - 88, iy, 46, 18, pe.active and "On" or "Off", pe.active, function() pe.active = not pe.active end, C.green)
-        drawChip(self, g, "c_p_x", rx + RIGHT_W - 38, iy, 26, 18, "x", false, function() self:_removeComponent(selObj, "ParticleEmitter2D") end, C.red)
-        iy = iy + 22
-      end
-      if comps.TriggerZone2D then
-        local tz = comps.TriggerZone2D
-        g.setColor(C.cyan); g.print(string.format("Trigger2D · R:%d", tz.radius), rx + 12, iy + 2)
-        drawChip(self, g, "c_t_m", rx + RIGHT_W - 88, iy, 22, 18, "-", false, function() tz.radius = math.max(20, tz.radius - 12) end)
-        drawChip(self, g, "c_t_p", rx + RIGHT_W - 64, iy, 22, 18, "+", false, function() tz.radius = math.min(300, tz.radius + 12) end)
-        drawChip(self, g, "c_t_x", rx + RIGHT_W - 38, iy, 26, 18, "x", false, function() self:_removeComponent(selObj, "TriggerZone2D") end, C.red)
-        iy = iy + 22
-      end
-      if comps.Script then
-        local sc = comps.Script
-        g.setColor(C.green); g.print("Script · " .. sc.file, rx + 12, iy + 2)
-        drawChip(self, g, "c_s_x", rx + RIGHT_W - 38, iy, 26, 18, "x", false, function() self:_removeComponent(selObj, "Script") end, C.red)
-        iy = iy + 22
+      for _, cKey in ipairs(order) do
+        local cVal = comps[cKey]
+        if cVal and iy < H - STAT_H - 64 then
+          local fKey = "comp_" .. cKey
+          local isFold = self.folded[fKey] == true
+          self:_addBtn("cfold_" .. cKey, rx + 2, iy, RIGHT_W - 76, 20, function() self.folded[fKey] = not self.folded[fKey] end)
+          g.setColor(C.header); g.rectangle("fill", rx + 2, iy, RIGHT_W - 4, 20)
+          g.setFont(self.fontBold); g.setColor(C.cyan)
+          g.print((isFold and "> " or "v ") .. cKey, rx + 10, iy + 3)
+          g.setFont(self.fontBody)
+          drawChip(self, g, "cup_" .. cKey, rx + RIGHT_W - 70, iy + 1, 20, 18, "^", false, function() self:_moveComponent(selObj, cKey, -1) end)
+          drawChip(self, g, "cdn_" .. cKey, rx + RIGHT_W - 48, iy + 1, 20, 18, "v", false, function() self:_moveComponent(selObj, cKey, 1) end)
+          local xBtnId = (cKey == "Light2D" and "c_l_x") or (cKey == "AudioSource2D" and "c_a_x") or (cKey == "ParticleEmitter2D" and "c_p_x") or (cKey == "TriggerZone2D" and "c_t_x") or ("cx_" .. cKey)
+          drawChip(self, g, xBtnId, rx + RIGHT_W - 26, iy + 1, 22, 18, "x", false, function() self:_removeComponent(selObj, cKey) end, C.red)
+          iy = iy + 23
+          if not isFold then
+            if cKey == "Light2D" then
+              g.setColor(C.amber); g.print(string.format("Radio: %.0f · Int: %.1f", cVal.radius, cVal.intensity), rx + 12, iy + 2)
+              drawChip(self, g, "c_l_m", rx + RIGHT_W - 60, iy, 24, 18, "-", false, function() cVal.radius = math.max(60, cVal.radius - 30) end)
+              drawChip(self, g, "c_l_p", rx + RIGHT_W - 34, iy, 24, 18, "+", false, function() cVal.radius = math.min(600, cVal.radius + 30) end)
+              iy = iy + 22
+            elseif cKey == "AudioSource2D" then
+              g.setColor(C.blue); g.print("Clip: " .. cVal.clip .. " (" .. cVal.bus .. ")", rx + 12, iy + 2)
+              drawChip(self, g, "c_a_t", rx + RIGHT_W - 68, iy, 58, 18, "Probar", false, function()
+                if app and app.audio and app.audio.playSfx then app.audio:playSfx(cVal.clip) end
+              end, C.blue)
+              iy = iy + 22
+            elseif cKey == "ParticleEmitter2D" then
+              g.setColor(C.accent); g.print("Preset: " .. cVal.preset, rx + 12, iy + 2)
+              drawChip(self, g, "c_p_t", rx + RIGHT_W - 58, iy, 48, 18, cVal.active and "On" or "Off", cVal.active, function() cVal.active = not cVal.active end, C.green)
+              iy = iy + 22
+            elseif cKey == "TriggerZone2D" then
+              g.setColor(C.cyan); g.print(string.format("Radio Trigger: %d px", cVal.radius), rx + 12, iy + 2)
+              drawChip(self, g, "c_t_m", rx + RIGHT_W - 60, iy, 24, 18, "-", false, function() cVal.radius = math.max(20, cVal.radius - 12) end)
+              drawChip(self, g, "c_t_p", rx + RIGHT_W - 34, iy, 24, 18, "+", false, function() cVal.radius = math.min(300, cVal.radius + 12) end)
+              iy = iy + 22
+            elseif cKey == "Script" then
+              g.setColor(C.green); g.print("Archivo: " .. cVal.file, rx + 12, iy + 2)
+              iy = iy + 20
+            elseif cKey == "Collider2D" then
+              g.setColor(C.green); g.print(string.format("Forma: %s · R:%.0f", cVal.kind or "box", cVal.radius or 20), rx + 12, iy + 2)
+              iy = iy + 20
+            end
+          end
+        end
       end
     end
+  end
 
-    -- Botón "+ Add Component" y selector desplegable (estilo Unity Inspector)
-    if selObj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
-      drawChip(self, g, "insp_add_comp", rx + 18, iy, RIGHT_W - 36, 23,
-        self.showAddComponent and "Cerrar Add Component" or "+ Add Component",
-        self.showAddComponent,
-        function() self.showAddComponent = not self.showAddComponent end, C.blue)
-      iy = iy + 27
-      if self.showAddComponent then
-        local menuItems = {
-          { id = "Collider2D",        label = "Collider 2D (Box/Círculo)" },
-          { id = "Light2D",           label = "Luz 2D (Light2D)" },
-          { id = "AudioSource2D",     label = "Audio 2D (AudioSource)" },
-          { id = "ParticleEmitter2D", label = "Partículas 2D (VFX)" },
-          { id = "TriggerZone2D",     label = "Trigger Zone 2D" },
-          { id = "Script",            label = "Script (C# / Lua)" },
-        }
-        for _, item in ipairs(menuItems) do
-          if iy < H - STAT_H - 22 then
-            drawChip(self, g, "addc_" .. item.id, rx + 22, iy, RIGHT_W - 44, 20, "+ " .. item.label, false, function()
-              self:_attachComponent(selObj, item.id)
-            end)
-            iy = iy + 22
-          end
+  -- Botón "+ Add Component" SIEMPRE visible abajo del Inspector para cualquier GameObject seleccionado
+  if selObj then
+    iy = iy + 4
+    drawChip(self, g, "insp_add_comp", rx + 18, iy, RIGHT_W - 36, 26,
+      self.showAddComponent and "Cerrar Add Component" or "+ Add Component",
+      self.showAddComponent,
+      function() self.showAddComponent = not self.showAddComponent end, C.blue)
+    iy = iy + 30
+    if self.showAddComponent then
+      local menuItems = {
+        { id = "Collider2D",        label = "Collider 2D (Box/Círculo)" },
+        { id = "Light2D",           label = "Luz 2D (Light2D)" },
+        { id = "AudioSource2D",     label = "Audio 2D (AudioSource)" },
+        { id = "ParticleEmitter2D", label = "Partículas 2D (VFX)" },
+        { id = "TriggerZone2D",     label = "Trigger Zone 2D" },
+        { id = "Script",            label = "Script (C# / Lua)" },
+      }
+      for _, item in ipairs(menuItems) do
+        if iy < H - STAT_H - 22 then
+          drawChip(self, g, "addc_" .. item.id, rx + 22, iy, RIGHT_W - 44, 21, "+ " .. item.label, false, function()
+            self:_attachComponent(selObj, item.id)
+          end)
+          iy = iy + 23
         end
       end
     end

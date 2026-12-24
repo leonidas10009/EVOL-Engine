@@ -18,6 +18,10 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 
 SECTIONS = [
+    ("EVOL Studio y UI", [
+        ("EVOL Studio IDE (Guía Visual)", "EVOL_Studio"),
+        ("Investigación UI y evol.Canvas", "UI_Canvas_Investigacion"),
+    ]),
     ("API y Scripting", [
         ("Fachada del Runtime (`evol.*`)", "EVOL_Facade_API"),
         ("EVOL Scripting API (C# → Lua)", "Scripting_UnityAPI_Investigacion"),
@@ -83,17 +87,22 @@ def sync_wiki(target_dir: Path) -> int:
             for _, slug in items:
                 home = home.replace(f"({slug}.md)", f"({slug})")
         home = home.replace(
-            "(capturas/ruins_demo.png)",
-            "(https://raw.githubusercontent.com/leonidas10009/EVOL-Engine/main/docs/capturas/ruins_demo.png)",
+            "(capturas/",
+            "(https://raw.githubusercontent.com/leonidas10009/EVOL-Engine/main/docs/capturas/",
         )
         (target_dir / "Home.md").write_text(home, encoding="utf-8")
         count += 1
 
-    # Copiar todas las páginas de docs/*.md excepto index.md
+    # Copiar todas las páginas de docs/*.md excepto index.md (convirtiendo rutas relativas de capturas a URLs raw)
     for md in sorted(DOCS.glob("*.md")):
         if md.name == "index.md":
             continue
-        shutil.copy2(md, target_dir / md.name)
+        text = md.read_text(encoding="utf-8")
+        text = text.replace(
+            "(capturas/",
+            "(https://raw.githubusercontent.com/leonidas10009/EVOL-Engine/main/docs/capturas/",
+        )
+        (target_dir / md.name).write_text(text, encoding="utf-8")
         count += 1
 
     (target_dir / "_Sidebar.md").write_text(build_sidebar(), encoding="utf-8")

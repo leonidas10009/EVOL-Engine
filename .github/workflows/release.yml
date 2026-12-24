@@ -51,26 +51,39 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: "EVOL Engine ${{ env.RELEASE_TAG }} — Primera Release"
+          name: "EVOL Engine ${{ env.RELEASE_TAG }}"
           generate_release_notes: true
           body: |
             ## EVOL Engine ${{ env.RELEASE_TAG }}
 
-            Primera versión pública de **EVOL Engine** (motor 2D PBR + Radiance GI + EVOL Studio IDE).
+            Motor de videojuegos 2D PBR + Radiance GI + **EVOL Studio IDE** acoplado de 5 paneles.
 
-            ### Destacado en esta versión
-            - **EVOL Studio IDE (5 paneles)**: Hierarchy, `# Scene | Game | Shader Graph | Sprite Editor`, `Inspector | Escenas | Asistente MCP`, `Project` (con miniaturas PNG) | `Console`, y `Animator` | `Profiler`.
-            - **Motor Gráfico PBR 2D**: G-Buffer diferido, Normal Maps, JFA/SDF, Radiance Cascades GI, agua con espuma/caústicas/sumersión, niebla volumétrica y clima por zonas (`TriggerZone`).
-            - **EVOL Sprite Editor & Atlas**: corte por silueta (`mergeGap`), cuadrícula, pivotes, colliders 2D y formato compatible `sprites-estudio-atlas` v1.
-            - **Sistema UI `evol.Canvas`**: `CanvasScaler`, `RectTransform` (Anchors/Pivot), `EventSystem` (ratón/teclado/mando) y widgets completos (`Button`, `Toggle`, `Slider`, `Dropdown`, `InputField`, `ScrollView`).
-            - **7 Perfiles de Visualización 2D y Proyectos Plantilla**: `Top`, `Side-Scroller`, `Top-Down`, `Aérea`, `Isométrica`, `Dimétrica 45°` y `Oblicua` en `projects/`.
-            - **Sistemas Comerciales P0/P1/P2**: `SceneManager` (orden de inicio `evol.project.json`), `SaveSystem`, `NavGrid A*`, `Audio` por buses, `InputMap`, `I18n`, `Dialogue`, `Skeleton2D`, `NetSync` y Scripting C# → Lua (`evol.*`).
+            ![EVOL Studio IDE](https://raw.githubusercontent.com/leonidas10009/EVOL-Engine/main/docs/capturas/evol_studio_ide.png)
+
+            ### Novedades y sistemas incluidos
+            - **EVOL Studio IDE (5 paneles estilo Unity 6)**:
+              - Menú desplegable **`Archivo v`**, controles **Play / Pausa / Stop (Modo Edición) / Paso**, `Pivot / Center`, `Local / Global` y `Layout Default / Wide`.
+              - **Navegación libre en `# Scene`** (Pan con Botón Derecho/Central o `Q`, Zoom con rueda, `F` Frame Selected, `W/E/R/T`, `Alt+Clic`, `Supr`, `Ctrl+Z`, `Ctrl+S` y aviso de cambios sin guardar `*`).
+              - **Iconos de Gizmos estilo Unity** (Sol Luz 2D, Cámara de cine, Altavoz Audio, Estrella Partículas, Rombo Trigger) e iconos vectoriales con tooltips en barras de herramientas.
+              - **Inspector profesional**: `Tag / Layer`, `Transform` con *drag-scrubbing* en `X`/`Y`, componentes plegables y reordenables (`^ / v / x`), **`+ Add Component`** (`Collider2D`, `Light2D`, `AudioSource2D`, `ParticleEmitter2D`, `TriggerZone2D`, `Script`) y **Drag & Drop directo** desde `Project Browser`.
+            - **EVOL Sprite Editor & Atlas (`sprites-estudio-atlas` v1)**: corte por silueta (`mergeGap`) y cuadrícula, 8 tiradores siempre activos en Recorte y Collider (`Box / Círculo`), Pivote, ajuste `X/Y/W/H` píxel a píxel, `Auto-Alfa` y `Clip -> Animator`.
+
+            ![EVOL Sprite Editor](https://raw.githubusercontent.com/leonidas10009/EVOL-Engine/main/docs/capturas/evol_sprite_editor.png)
+
+            - **Galería Visual de 7 Perfiles de Vista 2D y Proyectos Plantilla**: `Top`, `Side-Scroller`, `Top-Down`, `Aérea`, `Isométrica`, `Dimétrica 45°` y `Oblicua` en `projects/`.
+
+            ![Galería de Perfiles de Vista 2D](https://raw.githubusercontent.com/leonidas10009/EVOL-Engine/main/docs/capturas/evol_profiles_gallery.png)
+
+            - **Camera Cinemachine 2D (`src/engine/camera.lua`)**: Dead Zone, Look-Ahead, Cámaras Virtuales con prioridad y blend suave, y `MainCamera` editable en `EVOL Studio`.
+            - **Sistema UI `evol.Canvas`**: `CanvasScaler`, `RectTransform` (Anchors/Pivot), `EventSystem` (ratón/teclado/mando) y widgets (`Button`, `Toggle`, `Slider`, `Dropdown`, `InputField`, `ScrollView`).
+            - **Motor Gráfico PBR 2D + Sistemas P0/P1/P2**: G-Buffer diferido, JFA/SDF, Radiance GI, Shader Graph visual, VFX, Animator, `SceneManager` (`evol.project.json`), `SaveSystem`, `NavGrid A*`, `Audio` por buses, `InputMap`, `I18n`, `Dialogue`, `Skeleton2D`, `NetSync` y Scripting C# → Lua (`evol.*`).
 
             ### Cómo ejecutar
             Descarga **`${{ env.ZIP_NAME }}`**, descomprime y abre **`EVOL_Engine.exe`** (pulsa **`F10`** para abrir/ocultar EVOL Studio).
 
             ### Documentación online
-            - Portal MkDocs: https://leonidas10009.github.io/EVOL-Engine/
-            - Wiki: https://github.com/leonidas10009/EVOL-Engine/wiki
+            - **Portal MkDocs (con imágenes):** https://leonidas10009.github.io/EVOL-Engine/
+            - **Guía de EVOL Studio:** https://leonidas10009.github.io/EVOL-Engine/EVOL_Studio/
+            - **GitHub Wiki:** https://github.com/leonidas10009/EVOL-Engine/wiki
           files: |
             ${{ env.ZIP_NAME }}

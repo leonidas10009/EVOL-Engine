@@ -2,7 +2,9 @@
 
 La identidad de guardado de LÖVE sigue siendo `lumen2d` para conservar los ajustes y las capturas existentes. Las rutas históricas y los identificadores MCP se mantienen por compatibilidad.
 
-**Repositorio:** [github.com/leonidas10009/EVOL-Engine](https://github.com/leonidas10009/EVOL-Engine) — clónalo con `git clone https://github.com/leonidas10009/EVOL-Engine.git`. Documentación clave: [Portal Web](https://leonidas10009.github.io/EVOL-Engine/) · [Fachada del Runtime `evol`](docs/EVOL_Facade_API.md) · [EVOL Scripting API (C# → Lua)](docs/Scripting_UnityAPI_Investigacion.md) · [Ejemplos de Código](docs/Ejemplos_Codigo.md) · [Perfiles de vista 2D](docs/ViewProfiles.md).
+**Repositorio:** [github.com/leonidas10009/EVOL-Engine](https://github.com/leonidas10009/EVOL-Engine) — clónalo con `git clone https://github.com/leonidas10009/EVOL-Engine.git`. Documentación clave: [Portal Web](https://leonidas10009.github.io/EVOL-Engine/) · **[EVOL Studio IDE](docs/EVOL_Studio.md)** · [Fachada `evol`](docs/EVOL_Facade_API.md) · [EVOL Scripting API (C# → Lua)](docs/Scripting_UnityAPI_Investigacion.md) · [UI `evol.Canvas`](docs/UI_Canvas_Investigacion.md) · [Perfiles de vista 2D](docs/ViewProfiles.md).
+
+![EVOL Studio IDE — Editor Visual de 5 Paneles](docs/capturas/evol_studio_ide.png)
 
 Motor 2D sobre **LÖVE 11.5** (LuaJIT + OpenGL) para Windows x64. Incluye:
 
@@ -23,8 +25,10 @@ Motor 2D sobre **LÖVE 11.5** (LuaJIT + OpenGL) para Windows x64. Incluye:
 - **Demo «EVOL Engine»**: mundo de 2400 × 1500 con **644 sprites** procedurales (sin imágenes externas) y **10 luces** dinámicas.
 - **Pruebas, benchmark y capturas** reproducibles por línea de comandos.
 
-> **Estado del 23 de diciembre de 2026.** **EVOL Engine** cuenta con **51 módulos** en `src/engine/`, **23 shaders GLSL**, **44 materiales PBR de terreno/líquidos**, **fachada oficial `evol.*`**, **EVOL Scripting API (C# → Lua)** con transpilador `tools/cs2lua/cs2lua.py`, stubs C#, `HotReload`, `LayerMask` (`IgnoreRaycast`) y `Physics2D.RaycastAll`, **TriggerZone** con Volúmenes (`unbound`/`priority`/`blendRadius`), `EventBus` y `EventGate`, **Agua estilizada** con espuma en orillas, sumersión y puentes transitables, **TerrainBlend 6 capas** (`F8`), **Atmosphere** volumétrica, **EVOL UI Toolkit**, **SceneAudit** (`--audit-scene=ruins` con `0` incidencias), **servidor MCP con 22 integraciones**, **98 pruebas automatizadas**, **Portal Web** (<https://leonidas10009.github.io/EVOL-Engine/>) y **GitHub Wiki** sincronizados automáticamente. [Auditoría Comercial y Hoja de Ruta](docs/Auditoria_Motor_Comercial.md)
+> **Estado `v1.0.1` (24 de diciembre de 2026).** **EVOL Engine** incluye **EVOL Studio IDE** (5 paneles, menú `Archivo v`, Gizmos estilo Unity, `+ Add Component`, Drag & Drop, `Ctrl+Z`, aviso de cambios sin guardar `*`, **Sprite Editor & Atlas** con 8 tiradores y `sprites-estudio-atlas` v1, **Galería Visual de 7 Perfiles de Vista 2D** y **7 proyectos plantilla en `projects/`**), **Camera Cinemachine 2D** (Dead Zone, Look-Ahead y Cámaras Virtuales), **`evol.Canvas`** (CanvasScaler, RectTransform, EventSystem y widgets), **Shader Graph**, **Animator**, **VFX**, **sistemas comerciales P0/P1/P2**, **servidor MCP con 34 integraciones**, **118 pruebas automatizadas**, **Portal Web** (<https://leonidas10009.github.io/EVOL-Engine/>), **GitHub Wiki** y **GitHub Releases** automáticas para Windows x64. [Guía de EVOL Studio](docs/EVOL_Studio.md)
 
+![EVOL Sprite Editor — 8 tiradores y colliders 2D](docs/capturas/evol_sprite_editor.png)
+![Galería de los 7 Perfiles de Visualización 2D](docs/capturas/evol_profiles_gallery.png)
 ![EVOL Engine — demo técnica Ruinas](docs/capturas/ruins_demo.png)
 
 ## Inicio rápido

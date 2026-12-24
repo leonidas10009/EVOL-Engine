@@ -4792,6 +4792,65 @@ test("InputMap (ApolloInput Nova): deadzone radial, gatillos, perfiles/prompts, 
   eq(im.lastRumble.left, 0, "stopRumble pone vibración a 0")
 end)
 
+test("Collider2D (Estilo Unity): Box, Circle, Capsule, isTrigger, Composite, resolveCircle y Edit Collider", function()
+  local Scene = require("src.engine.scene")
+  local ColliderEditor = require("src.engine.studio.collider_editor")
+
+  local sc = Scene.new({ width = 1000, height = 1000 })
+  local mat = { width = 64, height = 64 }
+
+  -- 1. BoxCollider2D continuo (muro rectangular 120x30) + resolución MTV suave
+  local wall = sc:add({
+    material = mat, x = 200, y = 200, solid = true,
+    collider2D = { kind = "box", w = 120, h = 30, offsetX = 0, offsetY = 0 },
+  })
+  eq(#sc:queryCircle(255, 200, 10), 1, "BoxCollider2D detecta extremo del muro donde un círculo central fallaría")
+  local rx, ry, hit = sc:resolveCircle(200, 220, 12)
+  expect(hit and ry >= 227, "resolveCircle empuja fuera de la cara inferior del muro Box")
+
+  -- 2. CapsuleCollider2D (vertical 24x60)
+  sc:add({
+    material = mat, x = 400, y = 200, solid = true,
+    collider2D = { kind = "capsule", w = 24, h = 60, direction = "vertical", offsetX = 0, offsetY = 0 },
+  })
+  eq(#sc:queryCircle(400, 175, 8), 1, "CapsuleCollider2D detecta extremo superior redondeado")
+  eq(#sc:queryCircle(425, 200, 8), 0, "CapsuleCollider2D no solapa fuera de su ancho")
+
+  -- 3. isTrigger: no bloquea queryCircle sólido, sí aparece en queryTriggers
+  sc:add({
+    material = mat, x = 600, y = 200, solid = true,
+    collider2D = { kind = "box", w = 60, h = 60, isTrigger = true },
+  })
+  eq(#sc:queryCircle(600, 200, 10), 0, "isTrigger no bloquea colisión sólida")
+  eq(#sc:queryTriggers(600, 200, 10), 1, "queryTriggers detecta entidad con isTrigger=true")
+
+  -- 4. CompositeCollider2D: fusiona 3 bloques de muro horizontal en 1 solo rectángulo continuo
+  local b1 = { x = 100, y = 500, solid = true, collider2D = { kind = "box", w = 64, h = 30 } }
+  local b2 = { x = 160, y = 500, solid = true, collider2D = { kind = "box", w = 64, h = 30 } }
+  local b3 = { x = 220, y = 500, solid = true, collider2D = { kind = "box", w = 64, h = 30 } }
+  local comp = Scene.buildCompositeBoxes({ b1, b2, b3 })
+  eq(#comp, 1, "CompositeCollider2D fusiona 3 muros contiguos en 1 caja continua")
+  eq(comp[1].count, 3, "caja compuesta agrupa los 3 segmentos")
+  near(comp[1].w, 184, 1, "ancho compuesto exacto (68..252 = 184)")
+
+  -- 5. Edit Collider interactivo (arrastre de tirador + Auto-Fit + Undo/Redo)
+  local ce = ColliderEditor.new()
+  ce.active = true
+  local cam = { zoom = 1, toScreen = function(_, x, y) return x, y end, toWorld = function(_, x, y) return x, y end }
+  -- Tirador derecho de wall está en x = 200 + 60 = 260, y = 200
+  expect(ce:mousepressed(260, 200, 1, cam, wall), "Edit Collider captura tirador derecho del Box")
+  expect(ce:mousemoved(280, 200, cam, wall, 32, false, false), "arrastrar tirador derecho redimensiona Box")
+  local cmd = ce:mousereleased()
+  expect(cmd ~= nil and wall.collider2D.w == 140, "Box creció de 120 a 140 px")
+  cmd.undo()
+  eq(wall.collider2D.w, 120, "Undo restaura ancho original del collider")
+  cmd.redo()
+  eq(wall.collider2D.w, 140, "Redo reaplica el nuevo ancho")
+
+  ColliderEditor.autoFit(wall)
+  expect(wall.collider2D.w > 0 and wall.collider2D.h > 0, "Auto-Fit ajusta Box a dimensiones del sprite")
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}

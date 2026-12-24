@@ -2,6 +2,7 @@
 /tmp_*
 /check_artifacts/
 /test_output.txt
+/dist/
 
 # Local tooling and environments
 /.venv-mcp/

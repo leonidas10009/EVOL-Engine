@@ -64,6 +64,7 @@ local function addProp(scene, mat, x, y, opts)
     dynamic = opts.dynamic == true,
     collisionRadius = opts.radius or 24,
     collisionOffsetY = opts.offsetY or 0,
+    collider2D = opts.collider2D,
     collisionHalfWidth = opts.halfWidth or mat.width * scale * 0.30,
     collisionHalfHeight = opts.halfHeight or mat.height * scale * 0.18,
     shadowHeight = opts.height or 28,
@@ -179,12 +180,16 @@ local function addDungeonWallH(scene, x1, x2, y)
   local wH = Assets.dungeonWall("wall_h")
   local scale = 0.50
   local tileW = wH.width * scale
+  local tileH = math.max(28, math.floor(wH.height * scale * 0.52))
   local step = tileW - 6
   local leftX, rightX = math.min(x1, x2), math.max(x1, x2)
   local x = leftX + tileW * 0.5
   while x - tileW * 0.5 < rightX do
     local clampedX = math.min(x, rightX - tileW * 0.5)
-    addProp(scene, wH, clampedX, y, { scale = scale, solid = true, radius = 24, offsetY = -6, height = 74 })
+    addProp(scene, wH, clampedX, y, {
+      scale = scale, solid = true, radius = 24, offsetY = -6, height = 74,
+      collider2D = { kind = "box", w = math.floor(tileW), h = tileH, offsetX = 0, offsetY = -6 },
+    })
     if clampedX >= rightX - tileW * 0.5 - 1 then break end
     x = x + step
   end
@@ -194,13 +199,17 @@ end
 local function addDungeonWallV(scene, x, y1, y2)
   local wV = Assets.dungeonWall("wall_v")
   local scale = 0.50
+  local tileW = math.max(26, math.floor(wV.width * scale * 0.68))
   local tileH = wV.height * scale
   local step = tileH - 10
   local topY, botY = math.min(y1, y2), math.max(y1, y2)
   local y = topY + tileH * 0.5
   while y - tileH * 0.5 < botY do
     local clampedY = math.min(y, botY - tileH * 0.5)
-    addProp(scene, wV, x, clampedY, { scale = scale, solid = true, radius = 18, offsetY = 0, height = 74 })
+    addProp(scene, wV, x, clampedY, {
+      scale = scale, solid = true, radius = 18, offsetY = 0, height = 74,
+      collider2D = { kind = "box", w = tileW, h = math.floor(tileH), offsetX = 0, offsetY = 0 },
+    })
     if clampedY >= botY - tileH * 0.5 - 1 then break end
     y = y + step
   end

@@ -6,7 +6,12 @@ local app, editorLevel = nil, nil
 
 function evol.load(argv)
   evol.applyWindowIcon()
-  local opts, err = CLI.parse(CLI.collect(argv))
+  local tokens = CLI.collect(argv)
+  if #tokens == 0 and evol.filesystem and evol.filesystem.getInfo and evol.filesystem.getInfo("evol_boot_defaults.lua") then
+    local okDef, defArgs = pcall(require, "evol_boot_defaults")
+    if okDef and type(defArgs) == "table" then tokens = defArgs end
+  end
+  local opts, err = CLI.parse(tokens)
   if not opts then
     print("Error de argumentos: " .. tostring(err))
     print(CLI.usage())

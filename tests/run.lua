@@ -4304,7 +4304,14 @@ test("EVOL Studio Verificación Completa: todos los paneles, pestañas, Sprite E
   clickBtn("pm_menu"); expect(st.showMenuPreview == true and st.menuCanvas ~= nil, "Probar Menú UI abre evol.Canvas")
   redraw()
   expect(st:keypressed("escape") == true and st.showMenuPreview == false, "Escape cierra vista previa del menú")
-  expect(st:keypressed("f10") == true and st.open == false, "F10 colapsa EVOL Studio")
+
+  -- 8. Aviso de cambios sin guardar al intentar cerrar Studio (F10) + borrado con Supr
+  expect(st.dirty == true, "editar escena marca dirty = true")
+  st:keypressed("f10")
+  expect(st.open == true and st.unsavedModal ~= nil, "F10 con cambios sin guardar muestra aviso modal")
+  redraw()
+  clickBtn("uns_disc")
+  expect(st.open == false and st.dirty == false, "Descartar cierra Studio y limpia dirty")
   redraw()
   expect(st:keypressed("f10") == true and st.open == true, "F10 reabre EVOL Studio")
   canvas:release()

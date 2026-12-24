@@ -96,6 +96,8 @@ function StudioUI.new(app, opts)
     selectedIdx = 1,
     selectedEntity = nil,
     showAddComponent = false,
+    dirty = false,
+    unsavedModal = nil, -- { title, onContinue }
     sceneDrag = nil,
     _visScratch = {},
     folded = { levels = false, lights = false, enemies = true, props = false, audio = false, render = false },
@@ -130,7 +132,54 @@ function StudioUI:log(level, msg)
   if #self.logs > 40 then table.remove(self.logs, 1) end
 end
 
-function StudioUI:toggle()
+function StudioUI:markDirty(reason)
+  self.dirty = true
+  if reason then self._lastDirtyReason = reason end
+end
+
+function StudioUI:requestWithSaveGuard(title, onContinue)
+  if not self.dirty then
+    if onContinue then onContinue() end
+    return true
+  end
+  self.unsavedModal = { title = title or "Hay cambios sin guardar en la escena", onContinue = onContinue }
+  return false
+end
+
+function StudioUI:deleteSelectedObject()
+  local w = self.app and self.app.world
+  if self.selectedKind == "prop" and self.placedProps[self.selectedIdx] then
+    local name = self.placedProps[self.selectedIdx].name
+    table.remove(self.placedProps, self.selectedIdx)
+    self.selectedKind, self.selectedIdx, self.selectedEntity = "player", 1, nil
+    self:markDirty("delete_prop")
+    self:log("INFO", "Eliminado prop: " .. tostring(name))
+    return true
+  elseif self.selectedKind == "entity" and self.selectedEntity then
+    local e = self.selectedEntity
+    if w and w.scene and w.scene.remove then w.scene:remove(e) end
+    self.selectedKind, self.selectedIdx, self.selectedEntity = "player", 1, nil
+    self:markDirty("delete_entity")
+    self:log("INFO", "Eliminado sprite #" .. tostring(e.id or "?"))
+    return true
+  elseif self.selectedKind == "light" and w and w.lights and w.lights[self.selectedIdx] and self.selectedIdx > 1 then
+    local name = w.lights[self.selectedIdx].name or ("Luz #" .. self.selectedIdx)
+    table.remove(w.lights, self.selectedIdx)
+    self.selectedKind, self.selectedIdx = "player", 1
+    self:markDirty("delete_light")
+    self:log("INFO", "Eliminada luz: " .. tostring(name))
+    return true
+  end
+  return false
+end
+
+function StudioUI:toggle(force)
+  if self.open and self.dirty and not force then
+    self:requestWithSaveGuard("Tienes cambios sin guardar antes de salir de EVOL Studio", function()
+      self:toggle(true)
+    end)
+    return self.open
+  end
   self.open = not self.open
   if not self.open then
     self.shaderEditor.active = false
@@ -269,6 +318,7 @@ function StudioUI:_attachComponent(obj, compKind)
     obj.components.Script = { file = "ShadowStalker.cs", enabled = true }
   end
   self.showAddComponent = false
+  self:markDirty("add_" .. tostring(compKind))
   self:log("INFO", "AddComponent: añadido '" .. compKind .. "'")
   return true
 end
@@ -286,6 +336,7 @@ function StudioUI:_removeComponent(obj, compKind)
     end
   end
   obj.components[compKind] = nil
+  self:markDirty("rm_" .. tostring(compKind))
   self:log("INFO", "Componente eliminado: " .. compKind)
   return true
 end
@@ -508,6 +559,7 @@ function StudioUI:placePropAtScreen(sx, sy)
   self.selectedKind = "prop"
   self.selectedIdx = #self.placedProps
   self.placeAsset = nil
+  self:markDirty("place_prop")
   self:log("INFO", string.format("Escena: colocado '%s' en (%.0f, %.0f)", prop.name, wx, wy))
   return prop
 end
@@ -522,6 +574,7 @@ function StudioUI:quickSave()
     xp = w.xp or 0, level = w.level or 1,
   }, { savedFrom = "EVOL Studio" })
   self:log(ok and "INFO" or "ERROR", ok and "SaveSystem: guardado rápido en ranura 'quicksave'" or ("Error al guardar: " .. tostring(err)))
+  if ok then self.dirty = false end
   if self.app and self.app.setToast then
     self.app:setToast(ok and "Partida guardada (quicksave)" or ("Error: " .. tostring(err)))
   end
@@ -1007,7 +1060,7 @@ function StudioUI:draw(stats)
   end
   g.setFont(self.fontBold)
   g.setColor(C.amber)
-  g.print("EVOL Studio", 36, 9)
+  g.print(self.dirty and "EVOL Studio*" or "EVOL Studio", 36, 9)
   g.setFont(self.fontBody)
 
   -- Toggles Pivot/Center y Local/Global (como la barra de herramientas de Unity)
@@ -1049,7 +1102,7 @@ function StudioUI:draw(stats)
     self.layoutMode = (self.layoutMode == "default") and "wide" or "default"
   end, C.cyan)
   drawChip(self, g, "top_prof",  W - 320, 5, 72, 24, "Perfiles", self.showProfilesModal, function() self.showProfilesModal = not self.showProfilesModal end, C.blue)
-  drawChip(self, g, "top_save",  W - 242, 5, 68, 24, "Guardar", false, function() self:quickSave() end)
+  drawChip(self, g, "top_save",  W - 242, 5, 68, 24, self.dirty and "Guardar*" or "Guardar", self.dirty, function() self:quickSave() end, C.amber)
   drawChip(self, g, "top_load",  W - 168, 5, 64, 24, "Cargar", false, function() self:quickLoad() end)
   drawChip(self, g, "top_close", W - 98,  5, 90, 24, "Salir [F10]", false, function() self:toggle() end)
 
@@ -2044,6 +2097,40 @@ function StudioUI:draw(stats)
     end
   end
 
+  -- === 10. AVISO MODAL DE CAMBIOS SIN GUARDAR ===
+  if self.unsavedModal then
+    g.setColor(0.03, 0.04, 0.06, 0.76)
+    g.rectangle("fill", 0, 0, W, H)
+    local mw, mh = 460, 152
+    local mx, my = math.floor((W - mw) * 0.5), math.floor((H - mh) * 0.5)
+    g.setColor(C.panel)
+    g.rectangle("fill", mx, my, mw, mh, 8, 8)
+    g.setColor(C.amber)
+    g.setLineWidth(1.5)
+    g.rectangle("line", mx, my, mw, mh, 8, 8)
+    g.setFont(self.fontBold)
+    g.setColor(C.amber)
+    g.print("Cambios sin guardar", mx + 18, my + 14)
+    g.setFont(self.fontBody)
+    g.setColor(C.text)
+    g.printf(self.unsavedModal.title, mx + 18, my + 44, mw - 36, "left")
+    drawChip(self, g, "uns_save", mx + 18,  my + mh - 42, 154, 28, "Guardar y continuar", true, function()
+      local cb = self.unsavedModal and self.unsavedModal.onContinue
+      self:quickSave()
+      self.unsavedModal = nil
+      if cb then cb() end
+    end, C.green)
+    drawChip(self, g, "uns_disc", mx + 182, my + mh - 42, 130, 28, "Descartar", false, function()
+      local cb = self.unsavedModal and self.unsavedModal.onContinue
+      self.dirty = false
+      self.unsavedModal = nil
+      if cb then cb() end
+    end, C.red)
+    drawChip(self, g, "uns_canc", mx + 322, my + mh - 42, 120, 28, "Cancelar", false, function()
+      self.unsavedModal = nil
+    end)
+  end
+
   g.pop()
 end
 
@@ -2073,12 +2160,15 @@ function StudioUI:mousepressed(x, y, button)
       local cx, cy = d.origX, d.origY
       if cam and cam.toScreen then cx, cy = cam:toScreen(d.origX, d.origY) end
       d.obj.rotation = math.atan2(y - cy, x - cx)
+      self:markDirty("rotate")
     elseif (d.tool == "scale" or d.tool == "rect") and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
       d.obj.scale = math.max(0.2, math.min(3.5, d.origScale + (x - d.startMouseX) * 0.008))
+      self:markDirty("scale")
     else
       local wx, wy = x, y
       if cam and cam.toWorld then wx, wy = cam:toWorld(x, y) end
       self:_setSelectedPos(d.origX + (wx - d.startWorldX), d.origY + (wy - d.startWorldY))
+      self:markDirty("move")
     end
     return true
   end
@@ -2169,12 +2259,15 @@ function StudioUI:mousemoved(x, y)
       local cx, cy = d.origX, d.origY
       if cam and cam.toScreen then cx, cy = cam:toScreen(d.origX, d.origY) end
       d.obj.rotation = math.atan2(y - cy, x - cx)
+      self:markDirty("rotate")
     elseif (d.tool == "scale" or d.tool == "rect") and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
       d.obj.scale = math.max(0.2, math.min(3.5, d.origScale + (x - d.startMouseX) * 0.008))
+      self:markDirty("scale")
     else
       local wx, wy = x, y
       if cam and cam.toWorld then wx, wy = cam:toWorld(x, y) end
       self:_setSelectedPos(d.origX + (wx - d.startWorldX), d.origY + (wy - d.startWorldY))
+      self:markDirty("move")
     end
     return true
   end
@@ -2215,12 +2308,15 @@ function StudioUI:mousereleased(x, y, button)
       local cx, cy = d.origX, d.origY
       if cam and cam.toScreen then cx, cy = cam:toScreen(d.origX, d.origY) end
       d.obj.rotation = math.atan2(y - cy, x - cx)
+      self:markDirty("rotate")
     elseif (d.tool == "scale" or d.tool == "rect") and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
       d.obj.scale = math.max(0.2, math.min(3.5, d.origScale + (x - d.startMouseX) * 0.008))
+      self:markDirty("scale")
     else
       local wx, wy = x, y
       if cam and cam.toWorld then wx, wy = cam:toWorld(x, y) end
       self:_setSelectedPos(d.origX + (wx - d.startWorldX), d.origY + (wy - d.startWorldY))
+      self:markDirty("move")
     end
     return true
   end
@@ -2249,6 +2345,14 @@ function StudioUI:wheelmoved(dx, dy)
 end
 
 function StudioUI:keypressed(key)
+  if self.unsavedModal then
+    if key == "escape" then self.unsavedModal = nil; return true end
+    return true
+  end
+  if self.open and key == "s" and evol and evol.keyboard and evol.keyboard.isDown and evol.keyboard.isDown("lctrl", "rctrl") then
+    self:quickSave()
+    return true
+  end
   if self.showMenuPreview and self.menuCanvas then
     if key == "escape" then self.showMenuPreview = false; return true end
     return self.menuCanvas:keypressed(key)
@@ -2263,7 +2367,8 @@ function StudioUI:keypressed(key)
   elseif self.open and self.centerTab == "sprite" and self.spriteEditor and self.spriteEditor.keypressed then
     if self.spriteEditor:keypressed(key) then return true end
   elseif self.open and self.centerTab == "scene" and self.playState == "edit" then
-    if key == "q" then self.activeTool = "hand"; return true
+    if key == "delete" then return self:deleteSelectedObject()
+    elseif key == "q" then self.activeTool = "hand"; return true
     elseif key == "w" then self.activeTool = "move"; return true
     elseif key == "e" then self.activeTool = "rotate"; return true
     elseif key == "r" then self.activeTool = "scale"; return true

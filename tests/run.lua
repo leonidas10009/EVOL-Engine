@@ -4245,10 +4245,11 @@ test("EVOL Studio Verificación Completa: todos los paneles, pestañas, Sprite E
   clickBtn("ctab_game"); eq(st.centerTab, "game"); redraw()
   clickBtn("ctab_shader"); eq(st.centerTab, "shader"); st:update(0.016); redraw()
 
-  -- 4. Sprite Editor: Slicer, Pivote, Collider (Box/Círculo, Auto-Alfa, ajustes manuales X/Y/W/H, flechas), Zoom, Crear Clip -> Animator, Exportar Atlas
+  -- 4. Sprite Editor: al seleccionar un asset PNG en Project Browser, abrir Sprite Editor lo carga automáticamente (sin hoja antigua)
+  st.selectedAsset = "assets/biomes/forest/props/bush.png"
   clickBtn("ctab_sprite"); eq(st.centerTab, "sprite"); redraw()
   local se = st:_ensureSpriteEditor()
-  expect(#se.sprites >= 1, "Sprite Editor carga y recorta spritesheet")
+  expect(#se.sprites >= 1, "Sprite Editor carga y recorta el asset PNG seleccionado")
   local sp0 = se:getSelected()
   local oldCx = sp0.collider.x
   clickBtn("sp_kcir"); eq(sp0.collider.kind, "circle", "cambia collider a Círculo")
@@ -4856,17 +4857,17 @@ test("Animator Editor & Animation Preview: Parameters, Grafo arrastrable, Onion 
 
   local dummyImg = love.graphics.newImage(love.image.newImageData(16, 16))
   local dummyMats = {
-    { image = dummyImg, width = 16, height = 16 },
-    { image = dummyImg, width = 16, height = 16 },
-    { image = dummyImg, width = 16, height = 16 },
-    { image = dummyImg, width = 16, height = 16 },
+    { texture = dummyImg, width = 16, height = 16 },
+    { texture = dummyImg, width = 16, height = 16 },
+    { texture = dummyImg, width = 16, height = 16 },
+    { texture = dummyImg, width = 16, height = 16 },
   }
   local mockApp = {
     fpsSmooth = 60, msSmooth = 16.6,
     world = {
       levelId = "temple", feetX = 100, feetY = 100,
       lights = {}, enemies = {},
-      playerClips = { idle = dummyMats, walk_down = dummyMats, walk_up = dummyMats, cast = dummyMats, dash = dummyMats },
+      playerClips = { idle = dummyMats, walk_down = dummyMats, walk_up = dummyMats, walk_left = dummyMats, walk_right = dummyMats, cast = dummyMats, dash = dummyMats },
       camera = { x = 100, y = 100, zoom = 1 },
     },
   }
@@ -4897,12 +4898,21 @@ test("Animator Editor & Animation Preview: Parameters, Grafo arrastrable, Onion 
   eq(tl:cyclePlayMode(), "once", "cicla modo loop -> once")
   eq(tl:cyclePlayMode(), "pingpong", "cicla modo once -> pingpong")
 
-  -- 3. Grafo: añadir estado nuevo + dibujo completo con Onion Skinning y miniaturas sin errores
+  -- 3. Grafo: añadir estado nuevo + BlendTree 2D interactivo (pesos, punto rojo y dibujo)
   local prevNodes = #ae.nodes
   ae:addCustomState("Victory")
   eq(#ae.nodes, prevNodes + 1, "addCustomState añade nodo al grafo")
   ae.onionSkin = true
   ae.flipX = true
+  st:draw({ drawCalls = 10 })
+
+  ae.viewMode = "blendtree"
+  ae:setBlendPoint(-1, 0)
+  local weights, bestIdx = ae:computeBlendWeights()
+  eq(ae.blendTree.motions[bestIdx].clip, "walk_left", "BlendTree 2D selecciona walk_left en (-1, 0)")
+  expect(weights[bestIdx] > 0.7, "peso dominante > 70% en (-1, 0)")
+  eq(ae:resolveActiveClip(st).name, "BT: Walk_Left", "vista previa sincronizada con BlendTree 2D")
+  expect(ae:cycleBlendType() == "2D Freeform Directional", "cicla Blend Type")
   st:draw({ drawCalls = 10 })
 end)
 
@@ -4922,6 +4932,196 @@ test("EVOL Hub integración: CLI --project=<ruta> y carga de evol.project.json e
   expect(st.activeProject ~= nil, "StudioUI carga activeProject desde app.opts.project")
   eq(st.activeProject.profile, "topdown", "lee el perfil desde evol.project.json")
   st:draw({ drawCalls = 8 })
+end)
+
+test("EVOL Studio Docking & Sprite Editor Unity: paneles movibles, presets y lienzo limpio", function()
+  local StudioUI = require("src.engine.studio_ui")
+  local SpriteEditor = require("src.engine.sprite_editor")
+
+  -- 1. Sprite Editor arranca limpio (sin precargar hojas antiguas), permite crear lienzo y limpiar
+  local se = SpriteEditor.new()
+  eq(se.image, nil, "SpriteEditor arranca sin imagen antigua cargada")
+  eq(#se.sprites, 0, "SpriteEditor arranca sin cajas antiguas")
+  expect(se:createBlank(128, 128, "heroe_nuevo") == true, "createBlank crea lienzo limpio")
+  expect(se.image ~= nil and #se.sprites == 1, "lienzo nuevo genera 1 sprite inicial")
+  se:clear()
+  eq(se.image, nil, "clear vacía el lienzo actual")
+
+  -- 2. Docking reposicionable en EVOL Studio (arrastrar pestañas y presets Default/Mirrored/Tall)
+  local mockApp = {
+    fpsSmooth = 60, msSmooth = 16.6,
+    world = { levelId = "temple", feetX = 100, feetY = 100, lights = {}, enemies = {}, camera = { x = 100, y = 100, zoom = 1 } },
+  }
+  local st = StudioUI.new(mockApp, { open = true })
+  local L0 = st.layout:compute(1280, 720, "default")
+  eq(L0.panels.hierarchy.slot, "left", "Hierarchy inicia en slot izquierdo")
+  eq(L0.panels.inspector.slot, "right", "Inspector inicia en slot derecho")
+
+  -- Arrastrar pestaña Hierarchy al borde derecho -> intercambia slots con Inspector
+  st.layout:beginPanelDrag("hierarchy", "left", 80, 80)
+  st.layout:updatePanelDrag(1180, 300, 1280, 720)
+  local moved, pnl, slot = st.layout:endPanelDrag()
+  expect(moved == true and pnl == "hierarchy" and slot == "right", "arrastrar Hierarchy a derecha lo ancla allí")
+  local L1 = st.layout:compute(1280, 720, "default")
+  eq(L1.panels.hierarchy.slot, "right", "Hierarchy quedó en slot derecho")
+  eq(L1.panels.inspector.slot, "left", "Inspector quedó en slot izquierdo")
+  st:draw({ drawCalls = 10 })
+
+  -- Preset Default restaura la distribución original
+  st.layout:applyPreset("default")
+  local L2 = st.layout:compute(1280, 720, "default")
+  eq(L2.panels.hierarchy.slot, "left", "preset Default restaura Hierarchy a la izquierda")
+  eq(L2.panels.inspector.slot, "right", "preset Default restaura Inspector a la derecha")
+
+  -- Abrir Sprite Editor desde Studio sin asset seleccionado mantiene el lienzo limpio
+  st.selectedAsset = nil
+  st.centerTab = "sprite"
+  local seStudio = st:_ensureSpriteEditor()
+  eq(seStudio.image, nil, "Studio Sprite Editor abre limpio si no hay PNG seleccionado")
+  st:draw({ drawCalls = 10 })
+
+  -- Al seleccionar un PNG en Project Browser, Sprite Editor lo abre automáticamente
+  st.selectedAsset = "assets/biomes/forest/props/bush.png"
+  seStudio = st:_ensureSpriteEditor()
+  eq(seStudio.imagePath, "assets/biomes/forest/props/bush.png", "Studio Sprite Editor abre el PNG seleccionado")
+  expect(#seStudio.sprites >= 1, "asset seleccionado se recorta automáticamente")
+end)
+
+test("Demo Mecánicas 2D (Sandbox): señales AND/OR, láser+espejos, portales, superficies, combate, IA A* y diálogo", function()
+  local CLI = require("src.util.cli")
+  local Sandbox = require("src.demo.mechanics_sandbox")
+  local Systems = require("src.demo.sandbox.systems")
+
+  local opts, err = CLI.parse({ "--mechanics", "--audio=0" })
+  expect(opts ~= nil and err == nil and opts.mechanics == true, "CLI reconoce --mechanics")
+
+  local sb = Sandbox.new(opts)
+  expect(#sb.level.zones == 6, "Sandbox carga las 6 salas interactivas")
+
+  -- 1. Superficies físicas (hielo, barro, cinta, viento)
+  local ice = Systems.sampleSurface(sb.level.surfaces, 950, 150)
+  eq(ice.kind, "ice", "detecta zona de hielo")
+  expect(ice.friction < 2.0, "hielo reduce fricción")
+  local mud = Systems.sampleSurface(sb.level.surfaces, 1300, 150)
+  eq(mud.kind, "mud", "detecta zona de barro")
+  expect(mud.speedMult < 0.6, "barro reduce velocidad")
+  local conv = Systems.sampleSurface(sb.level.surfaces, 950, 350)
+  eq(conv.kind, "conveyor", "detecta cinta transportadora")
+  expect(conv.pushX > 100, "cinta empuja hacia la derecha")
+
+  -- 2. Red de señales: 2 cajas en placas A y B -> compuerta AND abre Puerta Lógica
+  local c1, c2 = sb.level.crates[1], sb.level.crates[2]
+  local dLogic = sb.level.doors[1]
+  eq(dLogic.open, false, "Puerta AND inicia cerrada")
+  c1.x, c1.y = sb.level.plates[1].x, sb.level.plates[1].y
+  c2.x, c2.y = sb.level.plates[2].x, sb.level.plates[2].y
+  sb:update(0.016, { mx = 0, my = 0 })
+  eq(dLogic.open, true, "2 placas activas abren la Puerta AND")
+
+  -- 3. Óptica: rotar Espejo 1 (45°) y Espejo 3 (135°) -> láser activa Receptor y abre Puerta Óptica
+  local dOptic = sb.level.doors[3]
+  eq(dOptic.open, false, "Puerta Óptica inicia cerrada")
+  sb.level.mirrors[1].angle = math.pi * 0.25
+  sb.level.mirrors[2].angle = math.pi * 0.25
+  sb.level.mirrors[3].angle = math.pi * 0.75
+  sb:update(0.016, { mx = 0, my = 0 })
+  eq(sb.level.laserReceivers[1].hit, true, "rayo láser reflejado por 3 espejos golpea el receptor")
+  eq(dOptic.open, true, "Receptor óptico abre la Puerta Óptica")
+
+  -- 4. Portales bidireccionales teletransportan al jugador
+  sb.player.x, sb.player.y = sb.level.portals[1].a.x, sb.level.portals[1].a.y
+  sb:update(0.016, { mx = 0, my = 0 })
+  expect(Systems.dist(sb.player.x, sb.player.y, sb.level.portals[1].b.x, sb.level.portals[1].b.y) < 45, "Portal A teletransporta al Portal B")
+  expect(sb.stats.portalUses >= 1, "registra uso de portal")
+
+  -- 5. Combate: Dash, Espada rompe cajas y enciende antorchas, Orbe con rebote, Enemigo A*
+  sb:teleportToZone(5)
+  expect(sb:triggerDash() == true, "Dash se ejecuta correctamente")
+  sb.player.x, sb.player.y = 890, 940
+  sb.player.facingX, sb.player.facingY = 1, 0
+  sb:triggerSword()
+  sb:triggerShoot()
+  expect(#sb.projectiles >= 1, "Orbe de energía se dispara")
+  for _ = 1, 10 do sb:update(0.016, { mx = 0, my = 0 }) end
+
+  -- 6. Diálogo NPC (Ing. Vega) entrega Llave Dorada y alterna modo Noche
+  sb:teleportToZone(1)
+  sb.player.x, sb.player.y = sb.level.npcs[1].x - 28, sb.level.npcs[1].y
+  expect(sb:interact() == true and sb.dialogue:isActive(), "interactuar con NPC abre Dialogue")
+  sb.dialogue:choose(2) -- Pedir Llave Dorada
+  expect(sb.player.keys >= 1, "elección de diálogo entrega Llave Dorada")
+  sb.dialogue:close()
+
+  -- 7. Dibujo completo en modo Día, Noche y Debug sin errores
+  sb:draw()
+  sb.nightMode = true
+  sb.debugDraw = true
+  sb:draw()
+end)
+
+test("evol.Mechanics2D: módulos reutilizables (SignalNetwork, LaserOptics, SurfacePhysics, PortalSystem, Combat2D)", function()
+  local evol = require("src.engine.evol")
+  expect(evol.Mechanics2D ~= nil, "evol.Mechanics2D expuesto en fachada evol")
+  expect(evol.SignalNetwork ~= nil and evol.LaserOptics ~= nil and evol.SurfacePhysics ~= nil
+    and evol.PortalSystem ~= nil and evol.Combat2D ~= nil and evol.Geometry2D ~= nil,
+    "todos los módulos individuales expuestos en evol.*")
+
+  local mech = evol.Mechanics2D.new()
+
+  -- 1. SignalNetwork: placas + switch temporizado + compuertas AND / XOR / NOT + callback onChange
+  local notified = 0
+  mech.signals:addPlate({ id = "p1", x = 100, y = 100, r = 20 })
+  mech.signals:addSwitch({ id = "sw1", kind = "timed", duration = 0.5 })
+  mech.signals:addGate({ op = "AND", inputs = { "p1", "sw1" }, output = "door_sig" })
+  mech.signals:addGate({ op = "XOR", inputs = { "p1", "sw1" }, output = "xor_sig" })
+  mech.signals:addGate({ op = "NOT", inputs = { "door_sig" }, output = "inv_sig" })
+  mech.signals:onChange("door_sig", function(val) if val then notified = notified + 1 end end)
+
+  local door = { x = 300, y = 100, w = 24, h = 80, open = false, signal = "door_sig" }
+  local player = { x = 100, y = 100, vx = 0, vy = 0, r = 14 }
+  mech.signals:triggerSwitch("sw1")
+  mech:update(0.016, { player = player, doors = { door } })
+  eq(mech.signals:get("door_sig"), true, "AND se activa con placa + switch")
+  eq(mech.signals:get("xor_sig"), false, "XOR es false cuando ambas entradas son true")
+  eq(mech.signals:get("inv_sig"), false, "NOT invierte door_sig")
+  eq(door.open, true, "Mechanics2D abre automáticamente puertas vinculadas por señal")
+  eq(notified, 1, "onChange notifica cambio de señal")
+
+  -- Al expirar el botón temporizado, la señal cae y la puerta cierra
+  mech:update(0.6, { player = player, doors = { door } })
+  eq(door.open, false, "al expirar switch temporizado se cierra la puerta")
+
+  -- 2. LaserOptics integrado con SignalNetwork
+  mech.lasers:addEmitter({ x = 20, y = 200, angle = 0 })
+  local mir = mech.lasers:addMirror({ x = 120, y = 200, angle = math.pi * 0.25, len = 40 })
+  mech.lasers:addReceiver({ x = 120, y = 300, r = 18, signal = "optic_sig" })
+  mech:update(0.016, { player = player })
+  eq(mech.signals:get("optic_sig"), true, "LaserOptics refleja el haz y activa señal optic_sig")
+  mech.lasers:rotateMirror(mir)
+  mech:update(0.016, { player = player })
+  eq(mech.signals:get("optic_sig"), false, "rotar espejo desconecta el receptor")
+
+  -- 3. SurfacePhysics: hielo, bumper y plataforma móvil
+  mech.surfaces:addSurface({ kind = "ice", x = 400, y = 400, w = 200, h = 100 })
+  mech.surfaces:addBumper({ x = 500, y = 450, r = 20, power = 400 })
+  mech.surfaces:addPlatform({ ax = 600, ay = 400, bx = 700, by = 400, w = 80, h = 60, speed = 100 })
+  local body = { x = 420, y = 420, vx = 0, vy = 0, r = 14 }
+  local surf = mech.surfaces:applyToBody(body, 0.016, 1, 0, 200)
+  eq(surf.kind, "ice", "applyToBody aplica física de hielo")
+  body.x, body.y = 505, 450
+  expect(mech.surfaces:applyBumpers(body, 0.016) ~= nil and math.abs(body.vx) > 200, "bumper impulsa al cuerpo")
+
+  -- 4. PortalSystem + Combat2D (proyectil rebotante + parry/deflect)
+  mech.portals:addPair({ x = 800, y = 200, r = 20 }, { x = 950, y = 200, r = 20, exitDx = 1, exitDy = 0 })
+  local pr = mech.combat:spawnProjectile({ x = 800, y = 200, vx = 100, vy = 0, owner = "enemy", bouncesLeft = 1 })
+  mech:update(0.016, { player = player })
+  expect(pr.x > 940, "proyectil cruza portal bidireccional")
+  local deflected = mech.combat:deflectInRadius(pr.x, pr.y, 40, math.pi, 350)
+  eq(deflected, 1, "deflectInRadius refleja proyectil enemigo")
+  eq(pr.owner, "player", "proyectil reflejado pasa a ser del jugador")
+
+  -- 5. Dibujo unificado sin errores
+  mech:draw(evol.graphics, 1.0)
 end)
 
 -- === Ejecución ===

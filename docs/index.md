@@ -22,7 +22,10 @@ cd EVOL-Engine
 # Demo técnica RPG cenital «The Last Lantern»
 .\scripts\ejecutar.ps1 --ruins
 
-# Ejecutar la suite de 126 pruebas automatizadas
+# Demo interactiva de Sistemas y Mecánicas 2D (6 salas)
+.\INICIAR_DEMO_MECANICAS.bat
+
+# Ejecutar la suite de 129 pruebas automatizadas
 .\tools\love-11.5\love-11.5-win64\lovec.exe . --test
 ```
 
@@ -32,7 +35,8 @@ cd EVOL-Engine
 
 | Sección | Contenido |
 | :--- | :--- |
-| **[EVOL Studio IDE & EVOL Hub](EVOL_Studio.md)** | Gestor externo de proyectos (`EVOL Hub`), editor Pro IDE de 5 paneles redimensionables, `Edit Collider`, `Animator Preview` con Onion Skinning, `Prefabs`, `Quick Search (Ctrl+K)` y `Sprite Editor`. |
+| **[EVOL Studio IDE & EVOL Hub](EVOL_Studio.md)** | Gestor externo de proyectos (`EVOL Hub`), editor Pro IDE con **Docking reposicionable**, `Edit Collider`, `Animator Preview` + **BlendTree 2D**, `Prefabs`, `Quick Search (Ctrl+K)` y `Sprite Editor` bajo demanda. |
+| **[Mecánicas Interactivas 2D (`evol.Mechanics2D`)](Mecanicas_2D.md)** | Módulos reutilizables *plug & play* (`SignalNetwork`, `LaserOptics`, `SurfacePhysics`, `PortalSystem`, `Combat2D`) + Demo Sandbox de 6 salas (`--mechanics`). |
 | **[Fachada `evol.*`](EVOL_Facade_API.md)** | API oficial del runtime (`evol.graphics`, `evol.physics`, `evol.audio`, `evol.Canvas`, `evol.SpriteAtlas`, `evol.SceneManager`). |
 | **[EVOL Scripting API (C# → Lua)](Scripting_UnityAPI_Investigacion.md)** | `Mathf`, `Vector2`, `Time`, `MonoBehaviour`, `Coroutines`, `HotReload`, stubs C# y transpilador `cs2lua`. |
 | **[Investigación UI y `evol.Canvas`](UI_Canvas_Investigacion.md)** | `CanvasScaler`, `RectTransform` (Anchors/Pivot), `EventSystem` (ratón/teclado/mando) y widgets interactivos. |

@@ -321,10 +321,14 @@ class HubStore:
 
 
 def resolve_engine_launcher() -> tuple[list[str], str]:
-    """Devuelve el comando base para lanzar EVOL Studio (prioriza EVOL_Studio.exe o love.exe)."""
-    dist_exe = ENGINE_ROOT / "dist" / "EVOL_Studio" / "EVOL_Studio.exe"
-    if dist_exe.is_file():
-        return [str(dist_exe)], "EVOL_Studio.exe"
+    """Devuelve el comando base para lanzar EVOL Studio (prioriza EVOL_Engine.exe, EVOL_Studio.exe o love.exe)."""
+    for rel, label in (
+        (("dist", "EVOL_Engine", "EVOL_Engine.exe"), "EVOL_Engine.exe"),
+        (("dist", "EVOL_Studio", "EVOL_Studio.exe"), "EVOL_Studio.exe"),
+    ):
+        cand = ENGINE_ROOT.joinpath(*rel)
+        if cand.is_file():
+            return [str(cand)], label
     love_exe = ENGINE_ROOT / "tools" / "love-11.5" / "love-11.5-win64" / "love.exe"
     if love_exe.is_file():
         return [str(love_exe), str(ENGINE_ROOT)], "love.exe"

@@ -89,6 +89,13 @@ local P0_MODULES = {
   ViewProfiles      = "src.engine.view_profiles",
   ProjectTemplates  = "src.engine.project_templates",
   StudioUI          = "src.engine.studio_ui",
+  Mechanics2D       = "src.engine.mechanics",
+  SignalNetwork     = "src.engine.mechanics.signals",
+  LaserOptics       = "src.engine.mechanics.lasers",
+  SurfacePhysics    = "src.engine.mechanics.surfaces",
+  PortalSystem      = "src.engine.mechanics.portals",
+  Combat2D          = "src.engine.mechanics.combat",
+  Geometry2D        = "src.engine.mechanics.geometry",
   JSON              = "src.util.json",
 }
 

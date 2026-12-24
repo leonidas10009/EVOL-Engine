@@ -47,17 +47,63 @@ function SpriteEditor.new(opts)
     panY = 48,
     drag = nil,
     buttons = {},
-    statusMsg = "Listo · Abre un PNG desde Project o pulsa Auto-Slice",
+    statusMsg = "Sin sprite · Selecciona un PNG en Project, arrastra desde Windows o pulsa [Nuevo]",
     lastExportPath = nil,
     vpW = 760,
     vpH = 440,
   }, SpriteEditor)
 
-  local defaultPath = opts.imagePath or "assets/ruins/dungeon_props/sheet.png"
-  if evol and evol.filesystem and evol.filesystem.getInfo and evol.filesystem.getInfo(defaultPath) then
-    self:loadImage(defaultPath, true)
+  -- Estilo Unity Sprite Editor: no carga trabajos antiguos fijos; solo abre el asset explícito que estés trabajando.
+  if opts.imagePath and evol and evol.filesystem and evol.filesystem.getInfo and evol.filesystem.getInfo(opts.imagePath) then
+    self:loadImage(opts.imagePath, true)
   end
   return self
+end
+
+function SpriteEditor:clear()
+  self.imagePath = nil
+  self.imageData = nil
+  self.image = nil
+  self.imgW = 0
+  self.imgH = 0
+  self.sprites = {}
+  self.selectedIdx = 1
+  self.drag = nil
+  self.statusMsg = "Lienzo limpio · Selecciona un PNG en Project o arrastra una imagen desde Windows"
+end
+
+--- Crea un nuevo lienzo vacío en memoria para empezar un sprite desde cero (estilo Unity / Aseprite).
+function SpriteEditor:createBlank(w, h, name)
+  if not (evol and evol.image and evol.graphics) then return false end
+  w = math.max(16, math.min(2048, math.floor(w or 128)))
+  h = math.max(16, math.min(2048, math.floor(h or 128)))
+  local data = evol.image.newImageData(w, h)
+  -- Rellenar un marco sutil guía en el centro para que el lienzo sea visible al instante
+  local cx, cy = math.floor(w * 0.5), math.floor(h * 0.5)
+  for y = cy - 12, cy + 12 do
+    for x = cx - 12, cx + 12 do
+      if x >= 0 and x < w and y >= 0 and y < h then
+        data:setPixel(x, y, 0.35, 0.72, 1.0, 0.45)
+      end
+    end
+  end
+  local img = evol.graphics.newImage(data)
+  self.imagePath = name or ("nuevo_sprite_" .. w .. "x" .. h .. ".png")
+  self.imageData = data
+  self.image = img
+  self.imgW, self.imgH = w, h
+  self.sprites = {
+    {
+      name = (self.imagePath:match("([^/\\]+)%.") or "sprite") .. "_001",
+      x = 0, y = 0, w = w, h = h,
+      pivot = { x = math.floor(w * 0.5), y = math.floor(h * 0.9) },
+      collider = { kind = "box", x = math.floor(w * 0.15), y = math.floor(h * 0.55), w = math.floor(w * 0.7), h = math.floor(h * 0.4) },
+    }
+  }
+  self.selectedIdx = 1
+  self:fitView()
+  self.statusMsg = string.format("Nuevo lienzo %dx%d listo · Edita recorte, pivote o collider", w, h)
+  return true
 end
 
 function SpriteEditor:loadImage(path, autoSlice)
@@ -350,6 +396,23 @@ function SpriteEditor:draw(vpW, vpH, onLog)
     g.setColor(C.border)
     g.setLineWidth(1)
     g.rectangle("line", ix0, iy0, iw, ih)
+  else
+    -- Pantalla limpia estilo Unity Sprite Editor cuando no hay hoja cargada
+    local bw, bh = math.min(440, self.vpW - 40), 156
+    local bx = math.floor((self.vpW - bw) * 0.5)
+    local by = math.floor((self.vpH - bh) * 0.5)
+    g.setColor(0.11, 0.12, 0.16, 0.96)
+    g.rectangle("fill", bx, by, bw, bh, 8, 8)
+    g.setColor(C.border)
+    g.setLineWidth(1)
+    g.rectangle("line", bx, by, bw, bh, 8, 8)
+    g.setColor(C.amber)
+    g.printf("EVOL Sprite Editor — Sin imagen cargada", bx + 16, by + 18, bw - 32, "center")
+    g.setColor(C.muted)
+    g.printf("Selecciona un PNG en el Project Browser, elige un Prop en # Scene,\narrastra un archivo PNG desde tu PC o crea un lienzo nuevo.", bx + 16, by + 46, bw - 32, "center")
+    self:_btn(g, "se_new_empty", bx + math.floor((bw - 184) * 0.5), by + 102, 184, 28, "+ Nuevo Lienzo 128x128", false, function()
+      self:createBlank(128, 128, "sprite_nuevo")
+    end, C.green)
   end
 
   -- Dibujar todas las cajas de recorte, colliders y pivotes
@@ -429,9 +492,11 @@ function SpriteEditor:draw(vpW, vpH, onLog)
   g.line(0, TOOLBAR_H, self.vpW, TOOLBAR_H)
 
   local x = 6
+  self:_btn(g, "se_new",  x, 4, 48, 22, "Nuevo",      false, function() self:createBlank(128, 128, "sprite_nuevo") end, C.green); x = x + 51
+  self:_btn(g, "se_clr",  x, 4, 42, 22, "Limp.",      false, function() self:clear() end); x = x + 46
   self:_btn(g, "se_sil",  x, 4, 52, 22, "Silueta",    self.sliceMode == "silhouette", function() self.sliceMode = "silhouette"; self:autoSlice() end, C.accent); x = x + 55
   self:_btn(g, "se_grd",  x, 4, 66, 22, "Cuadrícula", self.sliceMode == "grid",       function() self.sliceMode = "grid"; self:autoSlice() end, C.accent); x = x + 69
-  self:_btn(g, "se_run",  x, 4, 62, 22, "Auto",       false, function() self:autoSlice() end); x = x + 65
+  self:_btn(g, "se_run",  x, 4, 42, 22, "Auto",       false, function() self:autoSlice() end); x = x + 45
   self:_btn(g, "se_add",  x, 4, 52, 22, "+ Caja",     false, function() self:addManualBox() end, C.blue); x = x + 55
   self:_btn(g, "se_fit",  x, 4, 34, 22, "Fit",        false, function() self:fitSelectedToContent() end); x = x + 38
 

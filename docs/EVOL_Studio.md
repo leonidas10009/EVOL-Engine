@@ -10,8 +10,8 @@
 .\tools\love-11.5\love-11.5-win64\lovec.exe . --ruins --studio
 .\dist\EVOL_Studio\EVOL_Studio.exe --project="C:\MisJuegos\MiRPG"
 
-# Compilar EVOL_Studio.exe autónomo con icono oficial de EVOL Engine
-.\.venv-mcp\Scripts\python.exe tools\build_release.py --name EVOL_Studio --out dist --studio
+# Compilar EVOL_Engine.exe autónomo con icono oficial de EVOL Engine
+.\.venv-mcp\Scripts\python.exe tools\build_release.py --name EVOL_Engine --out dist --studio
 
 # Abrir directamente el Sprite Editor o la Galería de Perfiles
 .\tools\love-11.5\love-11.5-win64\lovec.exe . --ruins --sprite-editor
@@ -26,13 +26,13 @@
 
 - **Barra superior (2 filas):**
   - **Menús desplegables:** **`Archivo v`** (`Guardar Ctrl+S`, `Cargar`, `Perfiles de Vista 2D...`, `Layout`, `Salir F10`), **`Editar v`** (`Deshacer Ctrl+Z`, `Rehacer Ctrl+Y`, `Duplicar Ctrl+D`, `Eliminar Supr`, `Restaurar Layout`), **`GameObject v`** (`Luz 2D`, `Sprite/Prop`, `Trigger Zone`, `Enfocar`, `Alinear a rejilla`), **`Ventana v`**, **`Ayuda v`** (`Atajos F1`) y **`Buscar (Ctrl+K)`** (*Quick Search* sobre comandos, paneles, objetos y assets).
-  - **Barra de herramientas:** toggles **`Pivot / Center`**, **`Local / Global`**, **`Snap:32`** + **`Grid+`** (`8/16/32/64 px`), controles centrados **Play (`▶`) · Pausa (`⏸`) · Stop (`■`) · Paso (`⏭`)** con **tinte visual de Play Mode + snapshot/restore automático** al pulsar Stop, y selector **`Layout: Def / Wide`**.
-  - **Layout flexible:** divisores (**splitters**) arrastrables entre todos los paneles con persistencia JSON y maximizado instantáneo de cualquier panel con **`Shift + Space`**.
+  - **Barra de herramientas:** toggles **`Pivot / Center`**, **`Local / Global`**, **`Snap:32`** + **`Grid+`** (`8/16/32/64 px`), controles centrados **Play (`▶`) · Pausa (`⏸`) · Stop (`■`) · Paso (`⏭`)** con **tinte visual de Play Mode + snapshot/restore automático** al pulsar Stop, y selector **`Layout: Def / Wide / Mirrored / Tall`**.
+  - **Docking flexible estilo Unity:** divisores (**splitters**) arrastrables entre todos los paneles, **arrastrar y soltar pestañas** (`Hierarchy` / `Inspector`) con zonas de anclaje visibles (`Anclar a Izquierda` / `Anclar a Derecha`), persistencia JSON de tamaños y slots, y maximizado instantáneo con **`Shift + Space`**.
 - **Panel izquierdo (`Hierarchy`):** buscador en tiempo real (por nombre o tipo `t:light`, `t:enemy`, `t:prop`), botón **`+ Crear`**, controles por fila de **Ojo** (`O`/`-` visibilidad) y **Candado** (`L`/`.` bloqueo de selección), multiselección (`Ctrl+Clic`), renombrado inline (`F2`), menú contextual (clic derecho), sangría padre-hijo (`└`) e instancias de **Prefab (`[P]`)**.
 - **Viewport central (`# Scene | Game | Animator | Shader Graph | Sprite Editor`):**
   - **`# Scene`:** 7 herramientas vectoriales (`Q/W/E/R/T/F8/Nodos`), selección por caja (**Marquee / Box Select**), **Snapping** a rejilla y `15°` (`Ctrl`), **Modo `Edit Collider`** con tiradores verdes arrastrables para `Box`, `Círculo` y `Cápsula` (`Alt` simétrico, `Ctrl` snap, `Auto-Ajustar` y `Trigger`), menú contextual (clic derecho rápido), píldora de coordenadas del cursor + grid y **Paleta Visual de Terreno PBR (6 capas)** al activar `F8`.
   - **`Game`:** selector de relación de aspecto (`Free Aspect`, `16:9 720p`, `16:9 1080p`, `4:3`, `Pixel 2x`) con *letterboxing*, **`MaxPlay`**, **`Mute`** de audio y overlay **`Stats`** (FPS, ms p95, Draw Calls, Sprites, Luces y VRAM).
-  - **`Animator`:** panel lateral **`Parameters`** interactivo (`moving`, `facing` 4D, `Trigger: Cast`, `Trigger: Dash`, `+ Nuevo Estado`), grafo de estados arrastrable con **barra de progreso azul en vivo**, visor **`Animation Preview`** (fondo ajedrezado, **Onion Skinning**, **Flip H**, **Guía de Pivote/Suelo**, **Zoom `1x–4x`** y destello de *Frame Events*) y **Timeline Dopesheet** con transporte completo (`|< < ▶ > >|`), modos `Loop / Once / PingPong`, velocidad `0.25x–2x` y miniaturas por fotograma.
+  - **`Animator`:** panel lateral **`Parameters`** interactivo (`moving`, `facing` 4D, `Trigger: Cast`, `Trigger: Dash`, `+ Nuevo Estado`), grafo de estados arrastrable con **barra de progreso azul en vivo**, **Editor Visual de `BlendTree 2D`** (plano cartesiano `moveX/moveY` arrastrable, círculos de influencia, pesos `%` en tiempo real y tabla de *Motions*), visor **`Animation Preview`** (fondo ajedrezado, **Onion Skinning**, **Flip H**, **Guía de Pivote/Suelo**, **Zoom `1x–4x`** y destello de *Frame Events*) y **Timeline Dopesheet** con transporte completo (`|< < ▶ > >|`), modos `Loop / Once / PingPong`, velocidad `0.25x–2x` y miniaturas por fotograma.
 - **Panel derecho (`Inspector | Escenas | Asistente`):**
   - **`Inspector`:** diseño Pro IDE en 2 columnas con **Sliders rellenos** estilo Blender 4 / Unreal 5 (`Radio`, `Intensidad`, `Escala`, `Zoom`, `Damping`, `Dead Zone`, `Look-Ahead`), botón **`Lock`**, cabecera de **multi-edición**, barra de **Prefabs (`.prefab.json`)** con *Overrides* (`Revert` / `Apply All` / `+ Instanciar`), campos **`NumberField`** con expresiones aritméticas (`128+32`, `512/2`) + `Tab`, **Color Picker** RGB/Hex, sección **`Collider2D`** (`Box | Círculo | Cápsula`, `Trigger`, `Edit Collider`, `Auto`, `OffX/OffY`), menú de componente (`:`) y **`+ Add Component`**.
   - **`Escenas`** y **`Asistente`**: gestión de orden de inicio (`evol.project.json`) y accesos MCP (34 integraciones).
@@ -68,6 +68,7 @@
 
 ![EVOL Sprite Editor — Corte por silueta, 8 tiradores y colliders 2D](capturas/evol_sprite_editor.png)
 
+- **Apertura limpia bajo demanda (estilo Unity):** el editor no precarga hojas antiguas fijas; abre automáticamente el **PNG seleccionado en `Project Browser`**, el sprite del **Prop seleccionado en `# Scene`** o cualquier **PNG arrastrado desde Windows**, y ofrece botones **`Nuevo`** (`+ Nuevo Lienzo 128x128`) y **`Limp.`** cuando no hay imagen cargada.
 - **Auto-Slice por Silueta** (componentes conexos + `mergeGap` + `Fit to Content`) y **Slice por Cuadrícula** portados a LuaJIT en `src/engine/sprite_atlas.lua` y `src/engine/sprite_editor.lua`.
 - **8 tiradores interactivos siempre activos** tanto en el **Recorte** (ámbar) como en el **Collider 2D** (verde, `Box` o `Círculo`) + **cruz de Pivote** (cian) + botón **`ZoomS`** para enfocar el sprite seleccionado.
 - **Ajuste manual píxel a píxel** en el `Inspector` (`-4 / - / + / +4` para `X, Y, W, H, PX, PY, CX, CY, CW, CH`), preset **`Auto-Alfa`**, **`Clip -> Anim`** y exportación a **`.atlas.json`**.

@@ -106,6 +106,8 @@ function CLI.parse(argv)
         opts.vfxSeed = seed
       elseif key == "radiance-lab" then
         opts.radianceLab = true
+      elseif key == "mechanics" or key == "sandbox" then
+        opts.mechanics = true
       elseif key == "project" then
         if val == "" or not body:find("=", 1, true) then
           return nil, "--project necesita una ruta de carpeta"
@@ -352,6 +354,7 @@ function CLI.usage()
     "Modos:",
     "  (sin opciones)            Demo interactiva.",
     "  --physics-lab             Laboratorio interactivo de física 2D.",
+    "  --mechanics, --sandbox    Demo completa de sistemas interactivos y mecánicas 2D (6 salas).",
     "  --platformer              Prueba jugable de plataformas 2D.",
     "  --canopy                  Abre Ruinas del Dosel, el segundo nivel lateral.",
     "  --ruins                   Abre la demo técnica cenital con los sprites de assets/ruins.",

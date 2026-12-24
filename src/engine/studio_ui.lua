@@ -558,6 +558,10 @@ function StudioUI:filedropped(file)
     end
     self.projectFilesCache = nil
     self.selectedAsset = dest
+    if self.centerTab == "sprite" and base:lower():match("%.png$") then
+      local se = self:_ensureSpriteEditor()
+      se:loadImage(dest, true)
+    end
     self.toast:show("Importado: " .. base, C.green, 2.2)
     self:log("INFO", "Asset importado (Drag & Drop SO): " .. dest)
     return true
@@ -1596,6 +1600,14 @@ function StudioUI:_ensureSpriteEditor()
   if not self.spriteEditor then
     self.spriteEditor = SpriteEditor.new()
   end
+  -- Estilo Unity: si el usuario tiene un PNG seleccionado en Project o un Prop en Scene, trabajar sobre ese asset actual
+  if not self.spriteEditor.image then
+    if self.selectedAsset and self.selectedAsset:lower():match("%.png$") then
+      self.spriteEditor:loadImage(self.selectedAsset, true)
+    elseif self.selectedKind == "prop" and self.placedProps[self.selectedIdx] and self.placedProps[self.selectedIdx].path then
+      self.spriteEditor:loadImage(self.placedProps[self.selectedIdx].path, true)
+    end
+  end
   return self.spriteEditor
 end
 
@@ -2030,8 +2042,18 @@ function StudioUI:draw(stats)
     g.setFont(self.fontBody)
   end
 
-  drawChip(self, g, "top_lay", W - 94, tbY + 4, 86, 22, self.layoutMode == "wide" and "Layout: Wide" or "Layout: Def", self.layoutMode == "wide", function()
-    self.layoutMode = (self.layoutMode == "default") and "wide" or "default"
+  local layLbl = self.layoutMode == "wide" and "Layout: Wide"
+    or (self.layoutMode == "mirrored" and "Layout: Mirror"
+    or (self.layoutMode == "tall" and "Layout: Tall" or "Layout: Def"))
+  drawChip(self, g, "top_lay", W - 102, tbY + 4, 94, 22, layLbl, self.layoutMode ~= "default", function()
+    local order = { "default", "wide", "mirrored", "tall" }
+    local nxt = "default"
+    for i, m in ipairs(order) do
+      if m == self.layoutMode then nxt = order[(i % #order) + 1]; break end
+    end
+    self.layoutMode = nxt
+    self.layout:applyPreset(nxt)
+    self.toast:show("Layout: " .. nxt:upper(), C.cyan, 1.4)
   end, C.cyan)
 
   -- === 2. CABECERA DEL VIEWPORT CENTRAL (# Scene | Game | Animator | Shader Graph | Sprite Editor) ===
@@ -2185,14 +2207,22 @@ function StudioUI:draw(stats)
   end
   end -- fin vpW > 0
 
-  -- === 3. PANEL IZQUIERDO SUPERIOR: HIERARCHY (redimensionable, con botón + Crear y scroll) ===
-  if LEFT_W > 0 then
+  -- === 3. PANEL HIERARCHY (reposicionable entre slot Izquierda / Derecha estilo Unity) ===
+  local hRect = L.panels.hierarchy
+  if hRect and hRect.w > 0 and hRect.h > 0 then
+  local hx, hyTop, hw, hh = hRect.x, hRect.y, hRect.w, hRect.h
+  g.push()
+  g.translate(hx, 0)
+  local LEFT_W = hw
+  local midH = hh
   g.setColor(C.panel)
-  g.rectangle("fill", 0, TOP_H, LEFT_W, midH)
+  g.rectangle("fill", 0, hyTop, LEFT_W, midH)
   g.setColor(C.bar)
-  g.rectangle("fill", 0, TOP_H, LEFT_W, TAB_H)
-  drawTab(self, g, "tab_hier", 0, TOP_H, 102, "Hierarchy", true, function() end)
-  drawChip(self, g, "hier_add", LEFT_W - 68, TOP_H + 3, 62, 18, "+ Crear", self.showCreateMenu, function()
+  g.rectangle("fill", 0, hyTop, LEFT_W, TAB_H)
+  drawTab(self, g, "tab_hier", 0, hyTop, 102, "Hierarchy", true, function()
+    self.layout:beginPanelDrag("hierarchy", hRect.slot, self.mouseX, self.mouseY)
+  end)
+  drawChip(self, g, "hier_add", LEFT_W - 68, hyTop + 3, 62, 18, "+ Crear", self.showCreateMenu, function()
     self.showCreateMenu = not self.showCreateMenu
   end, C.blue)
 
@@ -2236,7 +2266,7 @@ function StudioUI:draw(stats)
     hyStart = hyStart + 70
   end
 
-  g.setScissor(0, hyStart, LEFT_W, math.max(1, TOP_H + midH - hyStart))
+  g.setScissor(hx, hyStart, LEFT_W, math.max(1, TOP_H + midH - hyStart))
   local hy = hyStart + 2 - (self.hierScroll or 0)
   local function drawTreeRow(id, indent, label, selected, dotCol, onClick, rowMeta)
     if rowMeta and not Selection.matchesSearch(self.hierSearch, label, rowMeta.kind) then
@@ -2347,18 +2377,35 @@ function StudioUI:draw(stats)
       end
     end
   end
+  -- Ajustar hitboxes de botones de Hierarchy a coordenadas globales de pantalla
+  if hx ~= 0 then
+    for i = #self.buttons, 1, -1 do
+      local b = self.buttons[i]
+      if b.id == "tab_hier" or b.id == "hier_add" or b.id == "hier_search_btn" or b.id == "hier_sclr"
+        or b.id:match("^hc_") or b.id:match("^fold_") or b.id:match("^hlvl_")
+        or b.id:match("^h_") or b.id:match("^hlight_") or b.id:match("^henemy_") or b.id:match("^hprop_") then
+        b.x = b.x + hx
+      end
+    end
+  end
   g.setScissor()
-  end -- fin LEFT_W > 0
+  g.pop()
+  end -- fin Hierarchy
 
-  -- === 4. PANEL DERECHO: INSPECTOR | ESCENAS | ASISTENTE (altura completa sobre Status Bar) ===
-  local rx = L.rx
-  if RIGHT_W > 0 then
-  local rH = H - TOP_H - STAT_H
+  -- === 4. PANEL INSPECTOR | ESCENAS | ASISTENTE (reposicionable entre slot Derecha / Izquierda) ===
+  local iRect = L.panels.inspector
+  local rx = iRect and iRect.x or L.rx
+  if iRect and iRect.w > 0 and iRect.h > 0 then
+  local RIGHT_W = iRect.w
+  local rH = iRect.h
   g.setColor(C.panel)
   g.rectangle("fill", rx, TOP_H, RIGHT_W, rH)
   g.setColor(C.bar)
   g.rectangle("fill", rx, TOP_H, RIGHT_W, TAB_H)
-  drawTab(self, g, "tab_insp", rx,       TOP_H, 86,  "Inspector", self.rightTab == "inspector", function() self.rightTab = "inspector" end)
+  drawTab(self, g, "tab_insp", rx,       TOP_H, 86,  "Inspector", self.rightTab == "inspector", function()
+    self.rightTab = "inspector"
+    self.layout:beginPanelDrag("inspector", iRect.slot, self.mouseX, self.mouseY)
+  end)
   drawTab(self, g, "tab_scn",  rx + 86,  TOP_H, 78,  "Escenas",   self.rightTab == "scenes",    function() self.rightTab = "scenes" end)
   drawTab(self, g, "tab_asst", rx + 164, TOP_H, 104, "Asistente", self.rightTab == "assistant", function() self.rightTab = "assistant" end)
 
@@ -3566,11 +3613,12 @@ function StudioUI:draw(stats)
     end)
   end
 
-  -- Notificación Toast, ColorPicker, Menú Contextual y Quick Search siempre por encima
+  -- Notificación Toast, ColorPicker, Menú Contextual, Quick Search y Drop Zones de Docking siempre por encima
   self.toast:draw(g, self.fontSmall, (vpW > 0 and (vpX + vpW) or W), (vpH > 0 and (vpY + vpH) or (H - STAT_H)))
   self.colorPicker:draw(g, self.fontSmall)
   self.contextMenu:draw(g, self.fontSmall)
   self.quickSearch:draw(g, self.fontBody, self.fontSmall, W, H)
+  self.layout:drawDropZones(g, self.fontSmall, W, H)
 
   g.pop()
 end
@@ -3608,7 +3656,8 @@ function StudioUI:mousepressed(x, y, button)
   end
   if self.showProfilesModal then return true end
   local L = self.layout:compute(W, H, self.layoutMode)
-  if self.open and button == 2 and L.leftW > 0 and x <= L.leftW and y > TOP_H + TAB_H and y < L.by then
+  local hp = L.panels and L.panels.hierarchy
+  if self.open and button == 2 and hp and hp.w > 0 and x >= hp.x and x <= hp.x + hp.w and y > hp.y + TAB_H and y < hp.y + hp.h then
     self:openHierarchyContextMenu(x, y)
     return true
   end
@@ -3842,6 +3891,14 @@ function StudioUI:mousereleased(x, y, button)
     if rect then self:selectInMarquee(rect) end
     return true
   end
+  if self.layout.panelDrag then
+    local moved, pnl, slot = self.layout:endPanelDrag()
+    Theme.setCursor("arrow")
+    if moved then
+      self.toast:show("Panel " .. tostring(pnl) .. " movido a " .. (slot == "left" and "Izquierda" or "Derecha"), C.cyan, 1.8)
+    end
+    return true
+  end
   if self.layout:mousereleased() then
     Theme.setCursor("arrow")
     return true
@@ -3935,11 +3992,13 @@ function StudioUI:wheelmoved(dx, dy)
   local W, H = (evol and evol.graphics) and evol.graphics.getDimensions() or 1280, 720
   local L = self.layout:compute(W, H, self.layoutMode)
   local mx, my = self.mouseX or 0, self.mouseY or 0
-  -- Scroll independiente por panel (Hierarchy, Inspector, Project Browser)
-  if L.leftW > 0 and mx <= L.leftW and my > TOP_H and my < L.by then
+  -- Scroll independiente por panel (Hierarchy, Inspector, Project Browser) respetando su slot de Docking
+  local hp = L.panels and L.panels.hierarchy
+  local ip = L.panels and L.panels.inspector
+  if hp and hp.w > 0 and mx >= hp.x and mx <= hp.x + hp.w and my > hp.y and my < hp.y + hp.h then
     self.hierScroll = math.max(0, (self.hierScroll or 0) - dy * 28)
     return true
-  elseif L.rightW > 0 and mx >= L.rx and my > TOP_H and my < H - STAT_H then
+  elseif ip and ip.w > 0 and mx >= ip.x and mx <= ip.x + ip.w and my > ip.y and my < ip.y + ip.h then
     self.inspScroll = math.max(0, (self.inspScroll or 0) - dy * 28)
     return true
   elseif L.botH > 0 and my >= L.by and mx < L.dockW then

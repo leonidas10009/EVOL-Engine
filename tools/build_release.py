@@ -150,15 +150,18 @@ def build_release(name: str, out_root: Path, include_onnx: bool = False, dry_run
         if boot_studio:
             zf.writestr("evol_boot_defaults.lua", 'return { "--ruins", "--studio" }\n')
 
-    # 1. Copiar love.exe e incrustar el icono oficial de EVOL Engine ANTES de fusionar el .love
-    shutil.copy2(love_exe, final_exe)
-    icon_png = ROOT / "assets" / "branding" / "evol-engine-icon.png"
-    icon_ok = embed_windows_icon(final_exe, icon_png)
+    try:
+        # 1. Copiar love.exe e incrustar el icono oficial de EVOL Engine ANTES de fusionar el .love
+        shutil.copy2(love_exe, final_exe)
+        icon_png = ROOT / "assets" / "branding" / "evol-engine-icon.png"
+        icon_ok = embed_windows_icon(final_exe, icon_png)
 
-    # 2. Fusión binaria oficial love.exe (con icono EVOL) + juego.love -> juego.exe
-    with open(final_exe, "ab") as out_f:
-        out_f.write(love_pkg.read_bytes())
-    love_pkg.unlink()
+        # 2. Fusión binaria oficial love.exe (con icono EVOL) + juego.love -> juego.exe
+        with open(final_exe, "ab") as out_f:
+            out_f.write(love_pkg.read_bytes())
+    finally:
+        if love_pkg.exists():
+            love_pkg.unlink()
 
     for dll in RUNTIME_DLLS:
         src = LOVE_DIR / dll

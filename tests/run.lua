@@ -4203,6 +4203,20 @@ test("EVOL Studio Verificación Completa: todos los paneles, pestañas, Sprite E
   expect(ent.x ~= oldEntX, "arrastrar mueve el sprite estático en w.scene")
   expect(child.x == oldChildX + (ent.x - oldEntX), "mover padre propaga desplazamiento exacto al hijo")
 
+  -- Probar "+ Add Component" (Light2D, AudioSource2D, ParticleEmitter2D, TriggerZone2D, Script)
+  local lightsBefore = #mockApp.world.lights
+  clickBtn("insp_add_comp")
+  clickBtn("addc_Light2D")
+  expect(#mockApp.world.lights == lightsBefore + 1 and ent.components.Light2D ~= nil, "AddComponent Light2D acopla luz hija al sprite")
+  clickBtn("insp_add_comp"); clickBtn("addc_AudioSource2D")
+  clickBtn("insp_add_comp"); clickBtn("addc_ParticleEmitter2D")
+  clickBtn("insp_add_comp"); clickBtn("addc_TriggerZone2D")
+  clickBtn("insp_add_comp"); clickBtn("addc_Script")
+  expect(ent.components.AudioSource2D and ent.components.ParticleEmitter2D and ent.components.TriggerZone2D and ent.components.Script, "todos los componentes acoplados correctamente")
+  redraw()
+  clickBtn("c_l_x")
+  expect(#mockApp.world.lights == lightsBefore, "quitar Light2D limpia la luz de la escena")
+
   -- Pan libre de cámara con Botón Derecho (RMB) + Zoom con rueda + Frame Selected (F)
   local oldCamX = mockApp.world.camera.x
   st:mousepressed(500, 300, 2)

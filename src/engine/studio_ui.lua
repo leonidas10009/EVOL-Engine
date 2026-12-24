@@ -94,6 +94,7 @@ function StudioUI.new(app, opts)
     selectedKind = "player",   -- "player" | "light" | "enemy" | "prop" | "entity"
     selectedIdx = 1,
     selectedEntity = nil,
+    showAddComponent = false,
     sceneDrag = nil,
     _visScratch = {},
     folded = { levels = false, lights = false, enemies = true, props = false, audio = false, render = false },
@@ -236,6 +237,55 @@ function StudioUI:startPlacingAsset(path)
   self.placeAsset = path
   self.centerTab = "scene"
   self:log("INFO", "Escena: haz clic en # Scene para colocar " .. (path:match("([^/\\]+)$") or path))
+  return true
+end
+
+function StudioUI:_attachComponent(obj, compKind)
+  if not obj then return false end
+  obj.components = obj.components or {}
+  local w = self.app and self.app.world
+  if compKind == "Collider2D" then
+    obj.solid = true
+    obj.collider2D = obj.collider2D or { kind = "box", offsetX = 0, offsetY = obj.collisionOffsetY or 0, radius = obj.collisionRadius or 20, w = 40, h = 40 }
+    obj.components.Collider2D = obj.collider2D
+  elseif compKind == "Light2D" then
+    local light = {
+      name = "Luz (" .. tostring(obj.id or obj.name or "Obj") .. ")",
+      x = obj.x or 0, y = obj.y or 0,
+      radius = 220, intensity = 1.1,
+      color = { 1.0, 0.78, 0.42 }, height = 0.45,
+    }
+    if w and w.lights then w.lights[#w.lights + 1] = light end
+    if w and w.scene and w.scene.setParent then w.scene:setParent(light, obj) end
+    obj.components.Light2D = light
+  elseif compKind == "AudioSource2D" then
+    obj.components.AudioSource2D = { clip = "select", bus = "sfx", volume = 0.8, maxDist = 420, loop = false }
+  elseif compKind == "ParticleEmitter2D" then
+    obj.components.ParticleEmitter2D = { preset = "Chispas", rate = 18, color = { 1.0, 0.68, 0.25 }, active = true }
+  elseif compKind == "TriggerZone2D" then
+    obj.components.TriggerZone2D = { radius = 72, event = "onEnterZone", active = true }
+  elseif compKind == "Script" then
+    obj.components.Script = { file = "ShadowStalker.cs", enabled = true }
+  end
+  self.showAddComponent = false
+  self:log("INFO", "AddComponent: añadido '" .. compKind .. "'")
+  return true
+end
+
+function StudioUI:_removeComponent(obj, compKind)
+  if not (obj and obj.components) then return false end
+  local w = self.app and self.app.world
+  if compKind == "Collider2D" then
+    obj.solid = false
+    obj.collider2D = nil
+  elseif compKind == "Light2D" and obj.components.Light2D and w and w.lights then
+    local target = obj.components.Light2D
+    for i = #w.lights, 1, -1 do
+      if w.lights[i] == target then table.remove(w.lights, i); break end
+    end
+  end
+  obj.components[compKind] = nil
+  self:log("INFO", "Componente eliminado: " .. compKind)
   return true
 end
 
@@ -785,6 +835,42 @@ function StudioUI:draw(stats)
         g.setLineWidth(1.5)
         g.circle("line", lx, ly, isSelL and 9 or 6)
         g.circle("fill", lx, ly, 2.5)
+      end
+    end
+
+    -- Renderizar gizmos de componentes acoplados (ParticleEmitter2D, TriggerZone2D, AudioSource2D)
+    local boundsC = self:_getCameraBounds(cam)
+    if w.scene and w.scene.collectVisible and boundsC then
+      local visC = w.scene:collectVisible(boundsC, self._visScratch)
+      local tNow = (evol.timer and evol.timer.getTime and evol.timer.getTime()) or 0
+      for i = 1, #visC do
+        local e = visC[i]
+        if e.components then
+          local ex, ey = cam:toScreen(e.x, e.y)
+          local pe = e.components.ParticleEmitter2D
+          if pe and pe.active then
+            for k = 1, 6 do
+              local ph = (tNow * 1.8 + k * 0.17) % 1
+              local px = ex + math.sin(k * 2.3 + tNow * 3) * 14 * ph * zoom
+              local py = ey - ph * 34 * zoom
+              g.setColor(pe.color[1], pe.color[2], pe.color[3], (1 - ph) * 0.9)
+              g.circle("fill", px, py, (3.2 * (1 - ph * 0.6)) * zoom)
+            end
+          end
+          local tz = e.components.TriggerZone2D
+          if tz and tz.active then
+            g.setColor(C.cyan[1], C.cyan[2], C.cyan[3], 0.12)
+            g.circle("fill", ex, ey, tz.radius * zoom)
+            g.setColor(C.cyan[1], C.cyan[2], C.cyan[3], 0.78)
+            g.circle("line", ex, ey, tz.radius * zoom)
+          end
+          local aud = e.components.AudioSource2D
+          if aud then
+            g.setColor(C.blue[1], C.blue[2], C.blue[3], 0.7)
+            g.circle("line", ex, ey, 10)
+            g.circle("line", ex, ey, 16)
+          end
+        end
       end
     end
 
@@ -1358,6 +1444,76 @@ function StudioUI:draw(stats)
           end
         end, C.cyan)
       iy = iy + 26
+    end
+
+    -- Componentes dinámicos añadidos mediante "+ Add Component" (Light2D, AudioSource2D, ParticleEmitter2D, TriggerZone2D, Script)
+    if selObj and selObj.components then
+      local comps = selObj.components
+      if comps.Light2D then
+        local lt = comps.Light2D
+        g.setColor(C.amber); g.print(string.format("Light2D · R:%.0f I:%.1f", lt.radius, lt.intensity), rx + 12, iy + 2)
+        drawChip(self, g, "c_l_m", rx + RIGHT_W - 88, iy, 22, 18, "-", false, function() lt.radius = math.max(60, lt.radius - 30) end)
+        drawChip(self, g, "c_l_p", rx + RIGHT_W - 64, iy, 22, 18, "+", false, function() lt.radius = math.min(600, lt.radius + 30) end)
+        drawChip(self, g, "c_l_x", rx + RIGHT_W - 38, iy, 26, 18, "x", false, function() self:_removeComponent(selObj, "Light2D") end, C.red)
+        iy = iy + 22
+      end
+      if comps.AudioSource2D then
+        local au = comps.AudioSource2D
+        g.setColor(C.blue); g.print("Audio2D · " .. au.clip, rx + 12, iy + 2)
+        drawChip(self, g, "c_a_t", rx + RIGHT_W - 94, iy, 52, 18, "Probar", false, function()
+          if app and app.audio and app.audio.playSfx then app.audio:playSfx(au.clip) end
+        end, C.blue)
+        drawChip(self, g, "c_a_x", rx + RIGHT_W - 38, iy, 26, 18, "x", false, function() self:_removeComponent(selObj, "AudioSource2D") end, C.red)
+        iy = iy + 22
+      end
+      if comps.ParticleEmitter2D then
+        local pe = comps.ParticleEmitter2D
+        g.setColor(C.accent); g.print("Partículas · " .. pe.preset, rx + 12, iy + 2)
+        drawChip(self, g, "c_p_t", rx + RIGHT_W - 88, iy, 46, 18, pe.active and "On" or "Off", pe.active, function() pe.active = not pe.active end, C.green)
+        drawChip(self, g, "c_p_x", rx + RIGHT_W - 38, iy, 26, 18, "x", false, function() self:_removeComponent(selObj, "ParticleEmitter2D") end, C.red)
+        iy = iy + 22
+      end
+      if comps.TriggerZone2D then
+        local tz = comps.TriggerZone2D
+        g.setColor(C.cyan); g.print(string.format("Trigger2D · R:%d", tz.radius), rx + 12, iy + 2)
+        drawChip(self, g, "c_t_m", rx + RIGHT_W - 88, iy, 22, 18, "-", false, function() tz.radius = math.max(20, tz.radius - 12) end)
+        drawChip(self, g, "c_t_p", rx + RIGHT_W - 64, iy, 22, 18, "+", false, function() tz.radius = math.min(300, tz.radius + 12) end)
+        drawChip(self, g, "c_t_x", rx + RIGHT_W - 38, iy, 26, 18, "x", false, function() self:_removeComponent(selObj, "TriggerZone2D") end, C.red)
+        iy = iy + 22
+      end
+      if comps.Script then
+        local sc = comps.Script
+        g.setColor(C.green); g.print("Script · " .. sc.file, rx + 12, iy + 2)
+        drawChip(self, g, "c_s_x", rx + RIGHT_W - 38, iy, 26, 18, "x", false, function() self:_removeComponent(selObj, "Script") end, C.red)
+        iy = iy + 22
+      end
+    end
+
+    -- Botón "+ Add Component" y selector desplegable (estilo Unity Inspector)
+    if selObj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
+      drawChip(self, g, "insp_add_comp", rx + 18, iy, RIGHT_W - 36, 23,
+        self.showAddComponent and "Cerrar Add Component" or "+ Add Component",
+        self.showAddComponent,
+        function() self.showAddComponent = not self.showAddComponent end, C.blue)
+      iy = iy + 27
+      if self.showAddComponent then
+        local menuItems = {
+          { id = "Collider2D",        label = "Collider 2D (Box/Círculo)" },
+          { id = "Light2D",           label = "Luz 2D (Light2D)" },
+          { id = "AudioSource2D",     label = "Audio 2D (AudioSource)" },
+          { id = "ParticleEmitter2D", label = "Partículas 2D (VFX)" },
+          { id = "TriggerZone2D",     label = "Trigger Zone 2D" },
+          { id = "Script",            label = "Script (C# / Lua)" },
+        }
+        for _, item in ipairs(menuItems) do
+          if iy < H - STAT_H - 22 then
+            drawChip(self, g, "addc_" .. item.id, rx + 22, iy, RIGHT_W - 44, 20, "+ " .. item.label, false, function()
+              self:_attachComponent(selObj, item.id)
+            end)
+            iy = iy + 22
+          end
+        end
+      end
     end
   end
 

@@ -585,8 +585,69 @@ end
 local function drawMoveIcon(g, cx, cy, col)
   g.setColor(col)
   g.setLineWidth(1.5)
-  g.line(cx - 6, cy, cx + 6, cy)
-  g.line(cx, cy - 6, cx, cy + 6)
+  g.line(cx - 7, cy, cx + 7, cy)
+  g.line(cx, cy - 7, cx, cy + 7)
+  g.polygon("fill", cx + 8, cy, cx + 4, cy - 3, cx + 4, cy + 3)
+  g.polygon("fill", cx - 8, cy, cx - 4, cy - 3, cx - 4, cy + 3)
+  g.polygon("fill", cx, cy - 8, cx - 3, cy - 4, cx + 3, cy - 4)
+  g.polygon("fill", cx, cy + 8, cx - 3, cy + 4, cx + 3, cy + 4)
+end
+
+local function drawHandIcon(g, cx, cy, col)
+  g.setColor(col)
+  g.setLineWidth(1.5)
+  -- Palma + 4 dedos + pulgar
+  g.rectangle("fill", cx - 4, cy, 8, 6, 2, 2)
+  g.line(cx - 4, cy, cx - 4, cy - 5)
+  g.line(cx - 1.5, cy, cx - 1.5, cy - 7)
+  g.line(cx + 1.5, cy, cx + 1.5, cy - 7)
+  g.line(cx + 4, cy, cx + 4, cy - 5)
+  g.line(cx - 4, cy + 3, cx - 7, cy)
+end
+
+local function drawRotateIcon(g, cx, cy, col)
+  g.setColor(col)
+  g.setLineWidth(1.6)
+  g.arc("line", "open", cx, cy, 6.5, -math.pi * 0.8, math.pi * 0.65)
+  g.polygon("fill", cx + 6, cy - 5, cx + 2, cy - 7, cx + 6, cy - 1)
+end
+
+local function drawScaleIcon(g, cx, cy, col)
+  g.setColor(col)
+  g.setLineWidth(1.5)
+  g.rectangle("line", cx - 6, cy - 6, 12, 12, 1, 1)
+  g.rectangle("fill", cx - 7, cy - 7, 4, 4)
+  g.rectangle("fill", cx + 3, cy + 3, 4, 4)
+  g.line(cx - 3, cy - 3, cx + 3, cy + 3)
+end
+
+local function drawRectToolIcon(g, cx, cy, col)
+  g.setColor(col)
+  g.setLineWidth(1.4)
+  g.rectangle("line", cx - 6, cy - 6, 12, 12)
+  g.circle("fill", cx - 6, cy - 6, 2)
+  g.circle("fill", cx + 6, cy - 6, 2)
+  g.circle("fill", cx - 6, cy + 6, 2)
+  g.circle("fill", cx + 6, cy + 6, 2)
+  g.circle("line", cx, cy, 2.5)
+end
+
+local function drawBrushIcon(g, cx, cy, col)
+  g.setColor(col)
+  g.setLineWidth(1.8)
+  g.line(cx - 5, cy + 5, cx + 5, cy - 5)
+  g.circle("fill", cx - 5, cy + 5, 3)
+  g.polygon("fill", cx + 3, cy - 6, cx + 7, cy - 3, cx + 5, cy - 1)
+end
+
+local function drawNodesIcon(g, cx, cy, col)
+  g.setColor(col)
+  g.setLineWidth(1.4)
+  g.rectangle("fill", cx - 7, cy - 5, 5, 4, 1, 1)
+  g.rectangle("fill", cx + 2, cy + 1, 5, 4, 1, 1)
+  g.line(cx - 2, cy - 3, cx + 2, cy + 3)
+  g.circle("fill", cx - 6, cy + 4, 2)
+  g.line(cx - 4, cy + 4, cx + 2, cy + 3)
 end
 
 local function drawTab(self, g, id, x, y, w, label, active, onClick)
@@ -1013,36 +1074,46 @@ function StudioUI:draw(stats)
   local terrOn = w and w.terrainPainter and w.terrainPainter.active
   drawChip(self, g, "vp_f8",   vx + 322, vpY + 3, 64, 18, "Terreno",   terrOn, function() if w and w.terrainPainter then w.terrainPainter:keypressed("f8") end end)
 
-  -- Barra vertical flotante de herramientas dentro de Scene View (Mano Q, Mover W, Rotar E, Escalar R, Rect T, Terreno F8, Shader)
+  -- Barra vertical flotante de herramientas dentro de Scene View con iconos vectoriales descriptivos + tooltips
   if self.centerTab == "scene" then
     local tx, ty = vpX + 10, vpY + TAB_H + 10
-    g.setColor(0.10, 0.11, 0.14, 0.92)
-    g.rectangle("fill", tx, ty, 30, 196, 4, 4)
+    g.setColor(0.10, 0.11, 0.14, 0.94)
+    g.rectangle("fill", tx, ty, 32, 206, 5, 5)
     g.setColor(C.border)
-    g.rectangle("line", tx, ty, 30, 196, 4, 4)
+    g.setLineWidth(1)
+    g.rectangle("line", tx, ty, 32, 206, 5, 5)
     local tools = {
-      { id = "hand",    label = "Q",  fn = function() self.activeTool = "hand" end },
-      { id = "move",    label = "W",  fn = function() self.activeTool = "move" end },
-      { id = "rotate",  label = "E",  fn = function() self.activeTool = "rotate" end },
-      { id = "scale",   label = "R",  fn = function() self.activeTool = "scale" end },
-      { id = "rect",    label = "T",  fn = function() self.activeTool = "rect" end },
-      { id = "terrain", label = "F8", fn = function() self.activeTool = "terrain"; if w and w.terrainPainter then w.terrainPainter:keypressed("f8") end end },
-      { id = "shader",  label = "SG", fn = function() self.centerTab = "shader" end },
+      { id = "hand",    tip = "Mover cámara (Q)",    draw = drawHandIcon,     fn = function() self.activeTool = "hand" end },
+      { id = "move",    tip = "Mover objeto (W)",    draw = drawMoveIcon,     fn = function() self.activeTool = "move" end },
+      { id = "rotate",  tip = "Rotar objeto (E)",    draw = drawRotateIcon,   fn = function() self.activeTool = "rotate" end },
+      { id = "scale",   tip = "Escalar objeto (R)",  draw = drawScaleIcon,    fn = function() self.activeTool = "scale" end },
+      { id = "rect",    tip = "Rectángulo 2D (T)",   draw = drawRectToolIcon, fn = function() self.activeTool = "rect" end },
+      { id = "terrain", tip = "Pintar terreno (F8)", draw = drawBrushIcon,    fn = function() self.activeTool = "terrain"; if w and w.terrainPainter then w.terrainPainter:keypressed("f8") end end },
+      { id = "shader",  tip = "Shader Graph (Nodos)", draw = drawNodesIcon,   fn = function() self.centerTab = "shader" end },
     }
+    local hoveredTip, hoveredY = nil, nil
     for i, tl in ipairs(tools) do
-      local by = ty + 4 + (i - 1) * 27
+      local by = ty + 4 + (i - 1) * 28
+      local btnId = "vtool_" .. tl.id
       local isOn = (self.activeTool == tl.id) or (tl.id == "terrain" and terrOn)
-      self:_addBtn("vtool_" .. tl.id, tx + 3, by, 24, 24, tl.fn)
-      g.setColor(isOn and C.rowSel or C.header)
-      g.rectangle("fill", tx + 3, by, 24, 24, 3, 3)
-      if tl.id == "move" then
-        drawMoveIcon(g, tx + 15, by + 12, C.text)
-      else
-        g.setFont(self.fontSmall)
-        g.setColor(C.text)
-        g.printf(tl.label, tx + 3, by + 6, 24, "center")
-        g.setFont(self.fontBody)
-      end
+      local isHov = (self.hoverId == btnId)
+      self:_addBtn(btnId, tx + 3, by, 26, 25, tl.fn)
+      g.setColor(isOn and C.rowSel or (isHov and C.rowHover or C.header))
+      g.rectangle("fill", tx + 3, by, 26, 25, 3, 3)
+      tl.draw(g, tx + 16, by + 12.5, isOn and { 1, 1, 1, 1 } or C.text)
+      if isHov then hoveredTip, hoveredY = tl.tip, by end
+    end
+    if hoveredTip then
+      g.setFont(self.fontSmall)
+      local tw = self.fontSmall:getWidth(hoveredTip) + 14
+      g.setColor(0.08, 0.09, 0.12, 0.96)
+      g.rectangle("fill", tx + 38, hoveredY + 2, tw, 21, 4, 4)
+      g.setColor(C.blue)
+      g.setLineWidth(1)
+      g.rectangle("line", tx + 38, hoveredY + 2, tw, 21, 4, 4)
+      g.setColor(C.text)
+      g.print(hoveredTip, tx + 45, hoveredY + 6)
+      g.setFont(self.fontBody)
     end
   end
 

@@ -98,6 +98,13 @@ function StudioUI.new(app, opts)
     showAddComponent = false,
     dirty = false,
     unsavedModal = nil, -- { title, onContinue }
+    showCreateMenu = false,
+    hierScroll = 0,
+    inspScroll = 0,
+    projScroll = 0,
+    consoleFilter = "ALL", -- "ALL" | "INFO" | "WARN" | "ERROR"
+    undoStack = {},
+    scrub = nil,
     sceneDrag = nil,
     _visScratch = {},
     folded = { levels = false, lights = false, enemies = true, props = false, transform = false, audio = true, render = true },
@@ -130,6 +137,53 @@ end
 function StudioUI:log(level, msg)
   self.logs[#self.logs + 1] = { level = level or "INFO", msg = tostring(msg) }
   if #self.logs > 40 then table.remove(self.logs, 1) end
+end
+
+function StudioUI:pushUndo(entry)
+  self.undoStack[#self.undoStack + 1] = entry
+  if #self.undoStack > 30 then table.remove(self.undoStack, 1) end
+end
+
+function StudioUI:undo()
+  local item = table.remove(self.undoStack)
+  if not item then return false end
+  if item.kind == "move" and item.apply then
+    item.apply(item.ox, item.oy)
+    self:log("INFO", "Deshacer (Ctrl+Z): posición restaurada")
+    return true
+  end
+  return false
+end
+
+function StudioUI:createSceneObject(kind)
+  local w = self.app and self.app.world
+  local cam = w and w.camera
+  local wx = (cam and cam.x) or (w and w.feetX) or 500
+  local wy = (cam and cam.y) or (w and w.feetY) or 500
+  self.showCreateMenu = false
+  if kind == "light" and w and w.lights then
+    local idx = #w.lights + 1
+    w.lights[idx] = { name = "Luz Nueva " .. idx, x = wx, y = wy, radius = 240, intensity = 1.1, color = { 1.0, 0.80, 0.45 }, height = 0.45 }
+    self.selectedKind, self.selectedIdx, self.selectedEntity = "light", idx, nil
+    self:markDirty("create_light")
+    self:log("INFO", "Hierarchy (+): creada Luz 2D en (" .. math.floor(wx) .. ", " .. math.floor(wy) .. ")")
+    return true
+  elseif kind == "prop" then
+    self.placeAsset = "assets/biomes/forest/props/bush.png"
+    local p = self:placePropAtScreen(640, 320)
+    if p then p.x, p.y = wx, wy end
+    return true
+  elseif kind == "trigger" and w and w.lights then
+    self.placeAsset = "assets/branding/evol-engine-icon.png"
+    local p = self:placePropAtScreen(640, 320)
+    if p then
+      p.x, p.y = wx, wy
+      p.name = "TriggerZone_" .. #self.placedProps
+      self:_attachComponent(p, "TriggerZone2D")
+    end
+    return true
+  end
+  return false
 end
 
 function StudioUI:markDirty(reason)
@@ -1197,31 +1251,44 @@ function StudioUI:draw(stats)
     end
   end
 
-  -- === 3. PANEL IZQUIERDO SUPERIOR: HIERARCHY (230 px) ===
+  -- === 3. PANEL IZQUIERDO SUPERIOR: HIERARCHY (230 px, con botón + Crear y scroll) ===
   g.setColor(C.panel)
   g.rectangle("fill", 0, TOP_H, LEFT_W, midH)
   g.setColor(C.bar)
   g.rectangle("fill", 0, TOP_H, LEFT_W, TAB_H)
   drawTab(self, g, "tab_hier", 0, TOP_H, 102, "Hierarchy", true, function() end)
+  drawChip(self, g, "hier_add", LEFT_W - 68, TOP_H + 3, 62, 18, "+ Crear", self.showCreateMenu, function()
+    self.showCreateMenu = not self.showCreateMenu
+  end, C.blue)
 
-  local hy = TOP_H + TAB_H + 6
+  local hyStart = TOP_H + TAB_H + 4
+  if self.showCreateMenu then
+    drawChip(self, g, "hc_light", 6, hyStart,      LEFT_W - 12, 20, "+ Luz 2D (PointLight)", false, function() self:createSceneObject("light") end, C.amber)
+    drawChip(self, g, "hc_prop",  6, hyStart + 22, LEFT_W - 12, 20, "+ Sprite / Prop 2D",    false, function() self:createSceneObject("prop") end, C.green)
+    drawChip(self, g, "hc_trig",  6, hyStart + 44, LEFT_W - 12, 20, "+ Trigger Zone 2D",     false, function() self:createSceneObject("trigger") end, C.cyan)
+    hyStart = hyStart + 70
+  end
+
+  g.setScissor(0, hyStart, LEFT_W, math.max(1, TOP_H + midH - hyStart))
+  local hy = hyStart + 2 - (self.hierScroll or 0)
   local function drawTreeRow(id, indent, label, selected, dotCol, onClick)
-    if hy > TOP_H + midH - 20 then return end
-    self:_addBtn(id, 2, hy, LEFT_W - 4, 19, onClick)
-    local hover = (self.hoverId == id)
-    if selected then
-      g.setColor(C.rowSel)
-      g.rectangle("fill", 2, hy, LEFT_W - 4, 19)
-    elseif hover then
-      g.setColor(C.rowHover)
-      g.rectangle("fill", 2, hy, LEFT_W - 4, 19)
+    if hy + 19 >= hyStart and hy <= TOP_H + midH then
+      self:_addBtn(id, 2, hy, LEFT_W - 4, 19, onClick)
+      local hover = (self.hoverId == id)
+      if selected then
+        g.setColor(C.rowSel)
+        g.rectangle("fill", 2, hy, LEFT_W - 4, 19)
+      elseif hover then
+        g.setColor(C.rowHover)
+        g.rectangle("fill", 2, hy, LEFT_W - 4, 19)
+      end
+      if dotCol then
+        g.setColor(dotCol)
+        g.circle("fill", 12 + indent, hy + 9.5, 3.2)
+      end
+      g.setColor(selected and { 1, 1, 1, 1 } or C.text)
+      g.print(label, 20 + indent, hy + 3)
     end
-    if dotCol then
-      g.setColor(dotCol)
-      g.circle("fill", 12 + indent, hy + 9.5, 3.2)
-    end
-    g.setColor(selected and { 1, 1, 1, 1 } or C.text)
-    g.print(label, 20 + indent, hy + 3)
     hy = hy + 20
   end
 
@@ -1242,19 +1309,19 @@ function StudioUI:draw(stats)
 
   -- Jugador
   drawTreeRow("h_player", 0, "Lumen (Player)", self.selectedKind == "player", C.green, function()
-    self.selectedKind = "player"; self.selectedIdx = 1
+    self.selectedKind = "player"; self.selectedIdx = 1; self.selectedEntity = nil
   end)
 
-  -- Luces
+  -- Luces (todas accesibles con scroll!)
   local lights = (w and w.lights) or {}
   drawTreeRow("fold_lights", 0, (self.folded.lights and "> " or "v ") .. "Luces (" .. #lights .. ")", false, C.amber, function()
     self.folded.lights = not self.folded.lights
   end)
   if not self.folded.lights then
-    for i = 1, math.min(#lights, 10) do
+    for i = 1, #lights do
       local l = lights[i]
       drawTreeRow("hlight_" .. i, 14, (l.name or ("Luz " .. i)):sub(1, 22), self.selectedKind == "light" and self.selectedIdx == i, C.amber, function()
-        self.selectedKind = "light"; self.selectedIdx = i
+        self.selectedKind = "light"; self.selectedIdx = i; self.selectedEntity = nil
       end)
     end
   end
@@ -1265,10 +1332,10 @@ function StudioUI:draw(stats)
     self.folded.enemies = not self.folded.enemies
   end)
   if not self.folded.enemies then
-    for i = 1, math.min(#enemies, 8) do
+    for i = 1, #enemies do
       local e = enemies[i]
       drawTreeRow("henemy_" .. i, 14, (e.kind or "Enemigo") .. " #" .. i, self.selectedKind == "enemy" and self.selectedIdx == i, C.red, function()
-        self.selectedKind = "enemy"; self.selectedIdx = i
+        self.selectedKind = "enemy"; self.selectedIdx = i; self.selectedEntity = nil
       end)
     end
   end
@@ -1281,11 +1348,12 @@ function StudioUI:draw(stats)
     if not self.folded.props then
       for i, prop in ipairs(self.placedProps) do
         drawTreeRow("hprop_" .. i, 14, prop.name:sub(1, 22), self.selectedKind == "prop" and self.selectedIdx == i, C.cyan, function()
-          self.selectedKind = "prop"; self.selectedIdx = i
+          self.selectedKind = "prop"; self.selectedIdx = i; self.selectedEntity = nil
         end)
       end
     end
   end
+  g.setScissor()
 
   -- === 4. PANEL DERECHO: INSPECTOR | ESCENAS | ASISTENTE (altura completa sobre Status Bar) ===
   local rx = W - RIGHT_W
@@ -1298,7 +1366,8 @@ function StudioUI:draw(stats)
   drawTab(self, g, "tab_scn",  rx + 86,  TOP_H, 78,  "Escenas",   self.rightTab == "scenes",    function() self.rightTab = "scenes" end)
   drawTab(self, g, "tab_asst", rx + 164, TOP_H, 104, "Asistente", self.rightTab == "assistant", function() self.rightTab = "assistant" end)
 
-  local iy = TOP_H + TAB_H + 8
+  local iy = TOP_H + TAB_H + 8 - (self.rightTab == "inspector" and self.centerTab ~= "sprite" and (self.inspScroll or 0) or 0)
+  g.setScissor(rx, TOP_H + TAB_H, RIGHT_W, rH - TAB_H)
   local function sectionHeader(id, title, isFolded, onToggle)
     self:_addBtn(id, rx + 2, iy, RIGHT_W - 4, 21, onToggle)
     g.setColor(C.header)
@@ -1528,16 +1597,22 @@ function StudioUI:draw(stats)
     iy = iy + 25
   end
 
-  -- Sección Transform plegable (X rojo, Y verde, Rotación ° y Escala editables)
+  -- Sección Transform plegable con arrastre numérico (drag-scrubbing) en X e Y
   sectionHeader("sec_tr", "Transform", self.folded.transform, function() self.folded.transform = not self.folded.transform end)
   if not self.folded.transform then
+    self:_addBtn("scrub_x", rx + 12, iy, 106, 20, function()
+      self.scrub = { axis = "x", startMouseX = self.mouseX, origX = selX, origY = selY }
+    end)
+    self:_addBtn("scrub_y", rx + 128, iy, 106, 20, function()
+      self.scrub = { axis = "y", startMouseX = self.mouseX, origX = selX, origY = selY }
+    end)
     g.setColor(C.red);   g.print("X", rx + 14, iy + 3)
     g.setColor(C.inputBg); g.rectangle("fill", rx + 28, iy, 88, 20, 2, 2)
     g.setColor(C.text);  g.print(string.format("%.1f", selX), rx + 34, iy + 3)
     g.setColor(C.green); g.print("Y", rx + 130, iy + 3)
     g.setColor(C.inputBg); g.rectangle("fill", rx + 144, iy, 88, 20, 2, 2)
     g.setColor(C.text);  g.print(string.format("%.1f", selY), rx + 150, iy + 3)
-    iy = iy + 24
+    iy = iy + 26
   end
 
   if (self.selectedKind == "entity" or self.selectedKind == "prop") and selObj then
@@ -1598,66 +1673,92 @@ function StudioUI:draw(stats)
         end, C.cyan)
       iy = iy + 26
     end
+  end
 
-    -- Componentes dinámicos plegables y reordenables (^ / v / x) para CUALQUIER GameObject seleccionado
-    if selObj and selObj.components then
-      local comps = selObj.components
-      local order = selObj.componentOrder or {}
-      if #order == 0 then
-        for k in pairs(comps) do order[#order + 1] = k end
-      end
-      for _, cKey in ipairs(order) do
-        local cVal = comps[cKey]
-        if cVal and iy < H - STAT_H - 64 then
-          local fKey = "comp_" .. cKey
-          local isFold = self.folded[fKey] == true
-          self:_addBtn("cfold_" .. cKey, rx + 2, iy, RIGHT_W - 76, 20, function() self.folded[fKey] = not self.folded[fKey] end)
-          g.setColor(C.header); g.rectangle("fill", rx + 2, iy, RIGHT_W - 4, 20)
-          g.setFont(self.fontBold); g.setColor(C.cyan)
-          g.print((isFold and "> " or "v ") .. cKey, rx + 10, iy + 3)
-          g.setFont(self.fontBody)
-          drawChip(self, g, "cup_" .. cKey, rx + RIGHT_W - 70, iy + 1, 20, 18, "^", false, function() self:_moveComponent(selObj, cKey, -1) end)
-          drawChip(self, g, "cdn_" .. cKey, rx + RIGHT_W - 48, iy + 1, 20, 18, "v", false, function() self:_moveComponent(selObj, cKey, 1) end)
-          local xBtnId = (cKey == "Light2D" and "c_l_x") or (cKey == "AudioSource2D" and "c_a_x") or (cKey == "ParticleEmitter2D" and "c_p_x") or (cKey == "TriggerZone2D" and "c_t_x") or ("cx_" .. cKey)
-          drawChip(self, g, xBtnId, rx + RIGHT_W - 26, iy + 1, 22, 18, "x", false, function() self:_removeComponent(selObj, cKey) end, C.red)
-          iy = iy + 23
-          if not isFold then
-            if cKey == "Light2D" then
-              g.setColor(C.amber); g.print(string.format("Radio: %.0f · Int: %.1f", cVal.radius, cVal.intensity), rx + 12, iy + 2)
-              drawChip(self, g, "c_l_m", rx + RIGHT_W - 60, iy, 24, 18, "-", false, function() cVal.radius = math.max(60, cVal.radius - 30) end)
-              drawChip(self, g, "c_l_p", rx + RIGHT_W - 34, iy, 24, 18, "+", false, function() cVal.radius = math.min(600, cVal.radius + 30) end)
-              iy = iy + 22
-            elseif cKey == "AudioSource2D" then
-              g.setColor(C.blue); g.print("Clip: " .. cVal.clip .. " (" .. cVal.bus .. ")", rx + 12, iy + 2)
-              drawChip(self, g, "c_a_t", rx + RIGHT_W - 68, iy, 58, 18, "Probar", false, function()
-                if app and app.audio and app.audio.playSfx then app.audio:playSfx(cVal.clip) end
-              end, C.blue)
-              iy = iy + 22
-            elseif cKey == "ParticleEmitter2D" then
-              g.setColor(C.accent); g.print("Preset: " .. cVal.preset, rx + 12, iy + 2)
-              drawChip(self, g, "c_p_t", rx + RIGHT_W - 58, iy, 48, 18, cVal.active and "On" or "Off", cVal.active, function() cVal.active = not cVal.active end, C.green)
-              iy = iy + 22
-            elseif cKey == "TriggerZone2D" then
-              g.setColor(C.cyan); g.print(string.format("Radio Trigger: %d px", cVal.radius), rx + 12, iy + 2)
-              drawChip(self, g, "c_t_m", rx + RIGHT_W - 60, iy, 24, 18, "-", false, function() cVal.radius = math.max(20, cVal.radius - 12) end)
-              drawChip(self, g, "c_t_p", rx + RIGHT_W - 34, iy, 24, 18, "+", false, function() cVal.radius = math.min(300, cVal.radius + 12) end)
-              iy = iy + 22
-            elseif cKey == "Script" then
-              g.setColor(C.green); g.print("Archivo: " .. cVal.file, rx + 12, iy + 2)
-              iy = iy + 20
-            elseif cKey == "Collider2D" then
-              g.setColor(C.green); g.print(string.format("Forma: %s · R:%.0f", cVal.kind or "box", cVal.radius or 20), rx + 12, iy + 2)
-              iy = iy + 20
-            end
+  -- Propiedades propias del tipo de GameObject (siempre ANTES de "+ Add Component", como Unity)
+  if self.selectedKind == "light" and selObj then
+    sectionHeader("sec_l2d", "PointLight2D (Componente)", false, function() end)
+    g.setColor(C.muted); g.print(string.format("Radio: %.0f px", selObj.radius or 200), rx + 12, iy + 3)
+    drawChip(self, g, "lr_m", rx + RIGHT_W - 72, iy, 28, 20, "-", false, function() selObj.radius = math.max(40, (selObj.radius or 200) - 30) end)
+    drawChip(self, g, "lr_p", rx + RIGHT_W - 40, iy, 28, 20, "+", false, function() selObj.radius = math.min(800, (selObj.radius or 200) + 30) end)
+    iy = iy + 24
+    g.setColor(C.muted); g.print(string.format("Intensidad: %.2f", selObj.intensity or 1), rx + 12, iy + 3)
+    drawChip(self, g, "li_m", rx + RIGHT_W - 72, iy, 28, 20, "-", false, function() selObj.intensity = math.max(0.05, (selObj.intensity or 1) - 0.15) end)
+    drawChip(self, g, "li_p", rx + RIGHT_W - 40, iy, 28, 20, "+", false, function() selObj.intensity = math.min(3.0, (selObj.intensity or 1) + 0.15) end)
+    iy = iy + 28
+  elseif self.selectedKind == "prop" and selObj then
+    g.setColor(C.muted); g.print(string.format("Escala: %.2f", selObj.scale or 1), rx + 12, iy + 3)
+    drawChip(self, g, "pr_sm", rx + RIGHT_W - 106, iy, 26, 20, "-", false, function() selObj.scale = math.max(0.2, (selObj.scale or 1) - 0.15) end)
+    drawChip(self, g, "pr_sp", rx + RIGHT_W - 76,  iy, 26, 20, "+", false, function() selObj.scale = math.min(3.0, (selObj.scale or 1) + 0.15) end)
+    drawChip(self, g, "pr_rm", rx + RIGHT_W - 46,  iy, 36, 20, "Del", false, function() self:deleteSelectedObject() end, C.red)
+    iy = iy + 28
+  elseif self.selectedKind == "player" and w then
+    sectionHeader("sec_pctrl", "PlayerController (Componente)", false, function() end)
+    g.setColor(C.muted); g.print(string.format("Salud (HP): %.0f / %.0f", w.hp or 100, w.maxHp or 100), rx + 12, iy + 2)
+    iy = iy + 18
+    g.setColor(C.amber); g.print(string.format("Energía Linterna: %.0f", w.lanternEnergy or 100), rx + 12, iy + 2)
+    iy = iy + 24
+  end
+
+  -- Componentes añadidos dinámicamente (plegables y reordenables ^ / v / x)
+  if selObj and selObj.components then
+    local comps = selObj.components
+    local order = selObj.componentOrder or {}
+    if #order == 0 then
+      for k in pairs(comps) do order[#order + 1] = k end
+    end
+    for _, cKey in ipairs(order) do
+      local cVal = comps[cKey]
+      if cVal then
+        local fKey = "comp_" .. cKey
+        local isFold = self.folded[fKey] == true
+        self:_addBtn("cfold_" .. cKey, rx + 2, iy, RIGHT_W - 76, 20, function() self.folded[fKey] = not self.folded[fKey] end)
+        g.setColor(C.header); g.rectangle("fill", rx + 2, iy, RIGHT_W - 4, 20)
+        g.setFont(self.fontBold); g.setColor(C.cyan)
+        g.print((isFold and "> " or "v ") .. cKey, rx + 10, iy + 3)
+        g.setFont(self.fontBody)
+        drawChip(self, g, "cup_" .. cKey, rx + RIGHT_W - 70, iy + 1, 20, 18, "^", false, function() self:_moveComponent(selObj, cKey, -1) end)
+        drawChip(self, g, "cdn_" .. cKey, rx + RIGHT_W - 48, iy + 1, 20, 18, "v", false, function() self:_moveComponent(selObj, cKey, 1) end)
+        local xBtnId = (cKey == "Light2D" and "c_l_x") or (cKey == "AudioSource2D" and "c_a_x") or (cKey == "ParticleEmitter2D" and "c_p_x") or (cKey == "TriggerZone2D" and "c_t_x") or ("cx_" .. cKey)
+        drawChip(self, g, xBtnId, rx + RIGHT_W - 26, iy + 1, 22, 18, "x", false, function() self:_removeComponent(selObj, cKey) end, C.red)
+        iy = iy + 23
+        if not isFold then
+          if cKey == "Light2D" then
+            g.setColor(C.amber); g.print(string.format("Radio: %.0f · Int: %.1f", cVal.radius, cVal.intensity), rx + 12, iy + 2)
+            drawChip(self, g, "c_l_m", rx + RIGHT_W - 60, iy, 24, 18, "-", false, function() cVal.radius = math.max(60, cVal.radius - 30) end)
+            drawChip(self, g, "c_l_p", rx + RIGHT_W - 34, iy, 24, 18, "+", false, function() cVal.radius = math.min(600, cVal.radius + 30) end)
+            iy = iy + 22
+          elseif cKey == "AudioSource2D" then
+            g.setColor(C.blue); g.print("Clip: " .. cVal.clip .. " (" .. cVal.bus .. ")", rx + 12, iy + 2)
+            drawChip(self, g, "c_a_t", rx + RIGHT_W - 68, iy, 58, 18, "Probar", false, function()
+              if app and app.audio and app.audio.playSfx then app.audio:playSfx(cVal.clip) end
+            end, C.blue)
+            iy = iy + 22
+          elseif cKey == "ParticleEmitter2D" then
+            g.setColor(C.accent); g.print("Preset: " .. cVal.preset, rx + 12, iy + 2)
+            drawChip(self, g, "c_p_t", rx + RIGHT_W - 58, iy, 48, 18, cVal.active and "On" or "Off", cVal.active, function() cVal.active = not cVal.active end, C.green)
+            iy = iy + 22
+          elseif cKey == "TriggerZone2D" then
+            g.setColor(C.cyan); g.print(string.format("Radio Trigger: %d px", cVal.radius), rx + 12, iy + 2)
+            drawChip(self, g, "c_t_m", rx + RIGHT_W - 60, iy, 24, 18, "-", false, function() cVal.radius = math.max(20, cVal.radius - 12) end)
+            drawChip(self, g, "c_t_p", rx + RIGHT_W - 34, iy, 24, 18, "+", false, function() cVal.radius = math.min(300, cVal.radius + 12) end)
+            iy = iy + 22
+          elseif cKey == "Script" then
+            g.setColor(C.green); g.print("Archivo: " .. cVal.file, rx + 12, iy + 2)
+            iy = iy + 20
+          elseif cKey == "Collider2D" then
+            g.setColor(C.green); g.print(string.format("Forma: %s · R:%.0f", cVal.kind or "box", cVal.radius or 20), rx + 12, iy + 2)
+            iy = iy + 20
           end
         end
       end
     end
   end
 
-  -- Botón "+ Add Component" SIEMPRE visible abajo del Inspector para cualquier GameObject seleccionado
+  -- Botón "+ Add Component" SIEMPRE AL FINAL de los componentes del GameObject (exacto a Unity)
   if selObj then
-    iy = iy + 4
+    iy = iy + 6
+    g.setColor(C.divider); g.line(rx + 12, iy, rx + RIGHT_W - 12, iy); iy = iy + 8
     drawChip(self, g, "insp_add_comp", rx + 18, iy, RIGHT_W - 36, 26,
       self.showAddComponent and "Cerrar Add Component" or "+ Add Component",
       self.showAddComponent,
@@ -1673,42 +1774,17 @@ function StudioUI:draw(stats)
         { id = "Script",            label = "Script (C# / Lua)" },
       }
       for _, item in ipairs(menuItems) do
-        if iy < H - STAT_H - 22 then
-          drawChip(self, g, "addc_" .. item.id, rx + 22, iy, RIGHT_W - 44, 21, "+ " .. item.label, false, function()
-            self:_attachComponent(selObj, item.id)
-          end)
-          iy = iy + 23
-        end
+        drawChip(self, g, "addc_" .. item.id, rx + 22, iy, RIGHT_W - 44, 21, "+ " .. item.label, false, function()
+          self:_attachComponent(selObj, item.id)
+        end)
+        iy = iy + 23
       end
     end
   end
 
-  -- Propiedades específicas de la Luz seleccionada
-  if self.selectedKind == "light" and selObj then
-    g.setColor(C.muted); g.print(string.format("Radio: %.0f px", selObj.radius or 200), rx + 12, iy + 3)
-    drawChip(self, g, "lr_m", rx + RIGHT_W - 72, iy, 28, 20, "-", false, function() selObj.radius = math.max(40, (selObj.radius or 200) - 30) end)
-    drawChip(self, g, "lr_p", rx + RIGHT_W - 40, iy, 28, 20, "+", false, function() selObj.radius = math.min(800, (selObj.radius or 200) + 30) end)
-    iy = iy + 24
-    g.setColor(C.muted); g.print(string.format("Intensidad: %.2f", selObj.intensity or 1), rx + 12, iy + 3)
-    drawChip(self, g, "li_m", rx + RIGHT_W - 72, iy, 28, 20, "-", false, function() selObj.intensity = math.max(0.05, (selObj.intensity or 1) - 0.15) end)
-    drawChip(self, g, "li_p", rx + RIGHT_W - 40, iy, 28, 20, "+", false, function() selObj.intensity = math.min(3.0, (selObj.intensity or 1) + 0.15) end)
-    iy = iy + 28
-  elseif self.selectedKind == "prop" and selObj then
-    g.setColor(C.muted); g.print(string.format("Escala: %.2f", selObj.scale or 1), rx + 12, iy + 3)
-    drawChip(self, g, "pr_sm", rx + RIGHT_W - 106, iy, 26, 20, "-", false, function() selObj.scale = math.max(0.2, (selObj.scale or 1) - 0.15) end)
-    drawChip(self, g, "pr_sp", rx + RIGHT_W - 76,  iy, 26, 20, "+", false, function() selObj.scale = math.min(3.0, (selObj.scale or 1) + 0.15) end)
-    drawChip(self, g, "pr_rm", rx + RIGHT_W - 46,  iy, 36, 20, "Del", false, function()
-      table.remove(self.placedProps, self.selectedIdx)
-      self.selectedKind = "player"; self.selectedIdx = 1
-    end, C.red)
-    iy = iy + 28
-  elseif self.selectedKind == "player" and w then
-    g.setColor(C.muted); g.print(string.format("HP: %.0f/%.0f · Luz: %.0f", w.hp or 100, w.maxHp or 100, w.lanternEnergy or 100), rx + 12, iy + 3)
-    iy = iy + 24
-  end
-
-  -- Sección Render PBR
-  sectionHeader("sec_ren", "Renderizador PBR", self.folded.render, function() self.folded.render = not self.folded.render end)
+  -- Ajustes globales de Escena (plegados al fondo del Inspector para no mezclar con el GameObject)
+  iy = iy + 8
+  sectionHeader("sec_ren", "Ajustes · Render PBR", self.folded.render, function() self.folded.render = not self.folded.render end)
   if not self.folded.render then
     g.setColor(C.muted); g.print("Calidad: " .. tostring((app and app.quality) or "alta"), rx + 12, iy + 3)
     drawChip(self, g, "insp_q", rx + RIGHT_W - 82, iy, 70, 20, "Cambiar", false, function() if app then app:keypressed("q") end end)
@@ -1717,11 +1793,10 @@ function StudioUI:draw(stats)
     g.setColor(C.muted); g.print(string.format("Exposición HDR: %.2f", exp), rx + 12, iy + 3)
     drawChip(self, g, "ex_m", rx + RIGHT_W - 72, iy, 28, 20, "-", false, function() if w and w.frame then w.frame.exposure = math.max(0.5, (w.frame.exposure or 1.2) - 0.1) end end)
     drawChip(self, g, "ex_p", rx + RIGHT_W - 40, iy, 28, 20, "+", false, function() if w and w.frame then w.frame.exposure = math.min(2.2, (w.frame.exposure or 1.2) + 0.1) end end)
-    iy = iy + 28
+    iy = iy + 26
   end
 
-  -- Sección Audio Buses
-  sectionHeader("sec_aud", "Audio · Buses", self.folded.audio, function() self.folded.audio = not self.folded.audio end)
+  sectionHeader("sec_aud", "Ajustes · Audio Buses", self.folded.audio, function() self.folded.audio = not self.folded.audio end)
   if not self.folded.audio and app and app.audio and app.audio.getBusVolume then
     local audio = app.audio
     for _, bus in ipairs({ { id = "master", n = "Master" }, { id = "music", n = "Música" }, { id = "sfx", n = "SFX" } }) do
@@ -1736,6 +1811,7 @@ function StudioUI:draw(stats)
     end
   end
   end -- fin rightTab == "inspector"
+  g.setScissor()
 
   -- === 5. DOCK INFERIOR (200 px en Default, oculto en Wide para maximizar el viewport) ===
   local by = H - curBotH - STAT_H
@@ -1797,14 +1873,15 @@ function StudioUI:draw(stats)
     local areaX, areaY = 148, by + TAB_H + 26
     local cardW, cardH = 88, 66
     local cols = math.max(2, math.floor((leftDockW - 154) / (cardW + 6)))
-    for i = 1, math.min(#files, cols * 2) do
+    g.setScissor(141, by + TAB_H + 21, leftDockW - 141, BOT_H - TAB_H - 22)
+    for i = 1, #files do
       local fname = files[i]
       local fullPath = self.projectFolder .. "/" .. fname
       local colIdx = (i - 1) % cols
       local rowIdx = math.floor((i - 1) / cols)
       local cxCard = areaX + colIdx * (cardW + 6)
-      local cyCard = areaY + rowIdx * (cardH + 6)
-      if cyCard + cardH <= by + BOT_H - 4 then
+      local cyCard = areaY + rowIdx * (cardH + 6) - (self.projScroll or 0)
+      if cyCard + cardH >= by + TAB_H + 20 and cyCard <= by + BOT_H then
         local ext = (fname:match("%.([^%.]+)$") or "dir"):lower()
         local isAssetSel = (self.selectedAsset == fullPath)
         self:_addBtn("asset_" .. i, cxCard, cyCard, cardW, cardH, function()
@@ -1843,13 +1920,26 @@ function StudioUI:draw(stats)
         g.printf(fname:sub(1, 13), cxCard + 2, cyCard + 46, cardW - 4, "center")
       end
     end
+    g.setScissor()
     g.setFont(self.fontBody)
   else
-    local ly = by + TAB_H + 6
+    -- Barra de Console con Limpiar + filtros (ALL / INFO / WARN / ERROR)
+    g.setColor(C.bar); g.rectangle("fill", 0, by + TAB_H, leftDockW, 22)
+    drawChip(self, g, "con_clr",  6,   by + TAB_H + 2, 54, 18, "Limpiar", false, function() self.logs = {} end)
+    drawChip(self, g, "con_all",  66,  by + TAB_H + 2, 46, 18, "Todo",    self.consoleFilter == "ALL",   function() self.consoleFilter = "ALL" end, C.blue)
+    drawChip(self, g, "con_inf",  116, by + TAB_H + 2, 46, 18, "Info",    self.consoleFilter == "INFO",  function() self.consoleFilter = "INFO" end, C.green)
+    drawChip(self, g, "con_wrn",  166, by + TAB_H + 2, 48, 18, "Warn",    self.consoleFilter == "WARN",  function() self.consoleFilter = "WARN" end, C.amber)
+    drawChip(self, g, "con_err",  218, by + TAB_H + 2, 50, 18, "Error",   self.consoleFilter == "ERROR", function() self.consoleFilter = "ERROR" end, C.red)
+
+    local ly = by + TAB_H + 26
     g.setFont(self.fontSmall)
-    local startIdx = math.max(1, #self.logs - 7)
-    for i = startIdx, #self.logs do
-      local item = self.logs[i]
+    local shown = {}
+    for _, item in ipairs(self.logs) do
+      if self.consoleFilter == "ALL" or item.level == self.consoleFilter then shown[#shown + 1] = item end
+    end
+    local startIdx = math.max(1, #shown - 6)
+    for i = startIdx, #shown do
+      local item = shown[i]
       g.setColor(item.level == "ERROR" and C.red or (item.level == "WARN" and C.amber or C.green))
       g.print("[" .. item.level .. "]", 8, ly)
       g.setColor(C.text)
@@ -2271,6 +2361,16 @@ end
 
 function StudioUI:mousemoved(x, y)
   self.mouseX, self.mouseY = x, y
+  if self.scrub then
+    local dx = (x - self.scrub.startMouseX) * 1.5
+    if self.scrub.axis == "x" then
+      self:_setSelectedPos(self.scrub.origX + dx, self.scrub.origY)
+    else
+      self:_setSelectedPos(self.scrub.origX, self.scrub.origY + dx)
+    end
+    self:markDirty("scrub")
+    return true
+  end
   if self.assetDrag then
     if not self.assetDrag.dragging and ((x - self.assetDrag.startX) ^ 2 + (y - self.assetDrag.startY) ^ 2) >= 64 then
       self.assetDrag.dragging = true
@@ -2321,7 +2421,26 @@ function StudioUI:mousemoved(x, y)
 end
 
 function StudioUI:mousereleased(x, y, button)
+  if self.sceneDrag and self.sceneDrag.tool == "move" then
+    local d = self.sceneDrag
+    local kind, idx, ent = self.selectedKind, self.selectedIdx, self.selectedEntity
+    self:pushUndo({ kind = "move", ox = d.origX, oy = d.origY, apply = function(ox, oy)
+      self.selectedKind, self.selectedIdx, self.selectedEntity = kind, idx, ent
+      self:_setSelectedPos(ox, oy)
+    end })
+  end
   self.sceneDrag = nil
+  self.scrub = nil
+  if self.scrub then
+    local dx = (x - self.scrub.startMouseX) * 1.5
+    if self.scrub.axis == "x" then
+      self:_setSelectedPos(self.scrub.origX + dx, self.scrub.origY)
+    else
+      self:_setSelectedPos(self.scrub.origX, self.scrub.origY + dx)
+    end
+    self:markDirty("scrub")
+    return true
+  end
   if self.assetDrag then
     local drag = self.assetDrag
     self.assetDrag = nil
@@ -2370,9 +2489,24 @@ function StudioUI:mousereleased(x, y, button)
 end
 
 function StudioUI:wheelmoved(dx, dy)
-  if self.open and self.centerTab == "sprite" and self.spriteEditor then
+  if not self.open then return false end
+  local W, H = (evol and evol.graphics) and evol.graphics.getDimensions() or 1280, 720
+  local curBotH = (self.layoutMode == "wide") and 0 or BOT_H
+  local mx, my = self.mouseX or 0, self.mouseY or 0
+  -- Scroll independiente por panel (Hierarchy, Inspector, Project Browser)
+  if mx <= LEFT_W and my > TOP_H and my < H - curBotH - STAT_H then
+    self.hierScroll = math.max(0, (self.hierScroll or 0) - dy * 28)
+    return true
+  elseif mx >= W - RIGHT_W and my > TOP_H and my < H - STAT_H then
+    self.inspScroll = math.max(0, (self.inspScroll or 0) - dy * 28)
+    return true
+  elseif curBotH > 0 and my >= H - curBotH - STAT_H and mx < (W - RIGHT_W) * 0.44 then
+    self.projScroll = math.max(0, (self.projScroll or 0) - dy * 28)
+    return true
+  end
+  if self.centerTab == "sprite" and self.spriteEditor then
     return self.spriteEditor:wheelmoved(dy)
-  elseif self.open and self.centerTab == "scene" and not self.activeProfileLab then
+  elseif self.centerTab == "scene" and not self.activeProfileLab then
     local w = self.app and self.app.world
     local cam = w and w.camera
     if cam and cam.setZoom then
@@ -2390,9 +2524,10 @@ function StudioUI:keypressed(key)
     if key == "escape" then self.unsavedModal = nil; return true end
     return true
   end
-  if self.open and key == "s" and evol and evol.keyboard and evol.keyboard.isDown and evol.keyboard.isDown("lctrl", "rctrl") then
-    self:quickSave()
-    return true
+  if self.open and evol and evol.keyboard and evol.keyboard.isDown and evol.keyboard.isDown("lctrl", "rctrl") then
+    if key == "s" then self:quickSave(); return true
+    elseif key == "z" then return self:undo()
+    end
   end
   if self.showMenuPreview and self.menuCanvas then
     if key == "escape" then self.showMenuPreview = false; return true end

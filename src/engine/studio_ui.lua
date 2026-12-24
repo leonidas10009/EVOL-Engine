@@ -774,6 +774,60 @@ local function drawBrushIcon(g, cx, cy, col)
   g.polygon("fill", cx + 3, cy - 6, cx + 7, cy - 3, cx + 5, cy - 1)
 end
 
+-- === Iconos de Gizmos de Escena estilo Unity (Sol Luz, Altavoz Audio, Cámara, Partículas, Trigger) ===
+local function drawSunGizmo(g, cx, cy, r, col)
+  g.setColor(0.06, 0.07, 0.10, 0.72)
+  g.circle("fill", cx, cy, r + 4)
+  g.setColor(col)
+  g.setLineWidth(1.5)
+  g.circle("fill", cx, cy, r * 0.45)
+  for k = 0, 7 do
+    local a = k * (math.pi * 0.25)
+    g.line(cx + math.cos(a) * (r * 0.68), cy + math.sin(a) * (r * 0.68),
+           cx + math.cos(a) * (r * 1.15), cy + math.sin(a) * (r * 1.15))
+  end
+end
+
+local function drawSpeakerGizmo(g, cx, cy, col)
+  g.setColor(0.06, 0.07, 0.10, 0.78)
+  g.circle("fill", cx, cy, 11)
+  g.setColor(col)
+  g.setLineWidth(1.4)
+  g.rectangle("fill", cx - 6, cy - 3, 4, 6)
+  g.polygon("fill", cx - 2, cy - 3, cx + 2, cy - 6, cx + 2, cy + 6, cx - 2, cy + 3)
+  g.arc("line", "open", cx + 2, cy, 4.5, -0.7, 0.7)
+  g.arc("line", "open", cx + 2, cy, 7.5, -0.75, 0.75)
+end
+
+local function drawCameraGizmo(g, cx, cy, col)
+  g.setColor(0.06, 0.07, 0.10, 0.78)
+  g.circle("fill", cx, cy, 12)
+  g.setColor(col)
+  g.setLineWidth(1.3)
+  g.rectangle("fill", cx - 6, cy - 2, 9, 6, 1, 1)
+  g.circle("fill", cx - 4, cy - 5, 2.5)
+  g.circle("fill", cx + 1, cy - 5, 2.5)
+  g.polygon("fill", cx + 3, cy, cx + 8, cy - 3, cx + 8, cy + 5, cx + 3, cy + 2)
+end
+
+local function drawParticlesGizmo(g, cx, cy, col)
+  g.setColor(0.06, 0.07, 0.10, 0.75)
+  g.circle("fill", cx, cy, 10)
+  g.setColor(col)
+  g.polygon("fill", cx, cy - 6, cx + 1.8, cy - 1.8, cx + 6, cy, cx + 1.8, cy + 1.8, cx, cy + 6, cx - 1.8, cy + 1.8, cx - 6, cy, cx - 1.8, cy - 1.8)
+  g.circle("fill", cx + 5, cy - 5, 1.5)
+  g.circle("fill", cx - 5, cy + 4, 1.3)
+end
+
+local function drawTriggerGizmo(g, cx, cy, col)
+  g.setColor(0.06, 0.07, 0.10, 0.75)
+  g.circle("fill", cx, cy, 10)
+  g.setColor(col)
+  g.setLineWidth(1.5)
+  g.polygon("line", cx, cy - 6, cx + 6, cy, cx, cy + 6, cx - 6, cy)
+  g.circle("fill", cx, cy, 2)
+end
+
 local function drawNodesIcon(g, cx, cy, col)
   g.setColor(col)
   g.setLineWidth(1.4)
@@ -1012,7 +1066,7 @@ function StudioUI:draw(stats)
       end
     end
 
-    -- Capa Luces 2D (iconos clicables + radio de la luz seleccionada)
+    -- Capa Luces 2D (Gizmo de Sol estilo Unity + radio de la luz seleccionada)
     if self.showLightsGizmo and w.lights then
       for i, l in ipairs(w.lights) do
         local lx, ly = cam:toScreen(l.x or 0, l.y or 0)
@@ -1020,20 +1074,21 @@ function StudioUI:draw(stats)
         if isSelL then
           g.setColor(C.amber[1], C.amber[2], C.amber[3], 0.10)
           g.circle("fill", lx, ly, (l.radius or 200) * zoom)
-          g.setColor(C.amber[1], C.amber[2], C.amber[3], 0.70)
+          g.setColor(C.amber[1], C.amber[2], C.amber[3], 0.72)
           g.setLineWidth(1.2)
           g.circle("line", lx, ly, (l.radius or 200) * zoom)
         end
-        g.setColor(0.08, 0.09, 0.12, 0.85)
-        g.circle("fill", lx, ly, isSelL and 9 or 6)
-        g.setColor(isSelL and C.accent or C.amber)
-        g.setLineWidth(1.5)
-        g.circle("line", lx, ly, isSelL and 9 or 6)
-        g.circle("fill", lx, ly, 2.5)
+        drawSunGizmo(g, lx, ly, isSelL and 9 or 6.5, isSelL and C.accent or C.amber)
       end
     end
 
-    -- Renderizar gizmos de componentes acoplados (ParticleEmitter2D, TriggerZone2D, AudioSource2D)
+    -- Gizmo de MainCamera estilo Unity (en la posición actual de cámara si estás alejado, o esquina de referencia)
+    if cam.x and cam.y then
+      local camSx, camSy = cam:toScreen(cam.x, cam.y - 110)
+      drawCameraGizmo(g, camSx, camSy, { 0.85, 0.90, 0.98, 0.88 })
+    end
+
+    -- Renderizar gizmos estilo Unity de componentes acoplados (ParticleEmitter2D, TriggerZone2D, AudioSource2D)
     local boundsC = self:_getCameraBounds(cam)
     if w.scene and w.scene.collectVisible and boundsC then
       local visC = w.scene:collectVisible(boundsC, self._visScratch)
@@ -1044,6 +1099,7 @@ function StudioUI:draw(stats)
           local ex, ey = cam:toScreen(e.x, e.y)
           local pe = e.components.ParticleEmitter2D
           if pe and pe.active then
+            drawParticlesGizmo(g, ex + 16, ey - 16, pe.color)
             for k = 1, 6 do
               local ph = (tNow * 1.8 + k * 0.17) % 1
               local px = ex + math.sin(k * 2.3 + tNow * 3) * 14 * ph * zoom
@@ -1058,12 +1114,11 @@ function StudioUI:draw(stats)
             g.circle("fill", ex, ey, tz.radius * zoom)
             g.setColor(C.cyan[1], C.cyan[2], C.cyan[3], 0.78)
             g.circle("line", ex, ey, tz.radius * zoom)
+            drawTriggerGizmo(g, ex, ey - 18, C.cyan)
           end
           local aud = e.components.AudioSource2D
           if aud then
-            g.setColor(C.blue[1], C.blue[2], C.blue[3], 0.7)
-            g.circle("line", ex, ey, 10)
-            g.circle("line", ex, ey, 16)
+            drawSpeakerGizmo(g, ex - 16, ey - 16, C.blue)
           end
         end
       end

@@ -87,7 +87,10 @@ function StudioUI.new(app, opts)
     activeClipIdx = 1,
     mouseX = 0,
     mouseY = 0,
-    activeTool = "move",       -- "move" | "rotate" | "scale" | "terrain" | "triggers"
+    activeTool = "move",       -- "hand" | "move" | "rotate" | "scale" | "rect" | "terrain"
+    gizmoPivot = "pivot",      -- "pivot" | "center"
+    gizmoSpace = "global",     -- "global" | "local"
+    layoutMode = "default",    -- "default" | "wide"
     selectedKind = "player",   -- "player" | "light" | "enemy" | "prop" | "entity"
     selectedIdx = 1,
     selectedEntity = nil,
@@ -638,7 +641,8 @@ function StudioUI:draw(stats)
     return
   end
 
-  local midH = H - TOP_H - BOT_H - STAT_H
+  local curBotH = (self.layoutMode == "wide") and 0 or BOT_H
+  local midH = H - TOP_H - curBotH - STAT_H
   local vpX, vpY, vpW, vpH = LEFT_W, TOP_H, W - LEFT_W - RIGHT_W, midH
 
   -- Si estamos en pestaña Shader Graph o Sprite Editor, renderizarlos recortados en el viewport central
@@ -806,14 +810,29 @@ function StudioUI:draw(stats)
         g.setColor(C.amber)
         g.rectangle("line", gx - 22, gy - 22, 44, 44)
         g.rectangle("fill", gx + 18, gy + 18, 8, 8)
+      elseif self.activeTool == "rect" then
+        -- Herramienta RectTool (T): rectángulo azul con 4 puntos de esquina (estilo Unity 2D)
+        local rw = (selObjRef and selObjRef.material and selObjRef.material.width or 48) * (selSc or 1) * zoom
+        local rh = (selObjRef and selObjRef.material and selObjRef.material.height or 48) * (selSc or 1) * zoom
+        local rx0, ry0 = gx - rw * 0.5, gy - rh * 0.5
+        g.setColor(C.blue)
+        g.setLineWidth(1.5)
+        g.rectangle("line", rx0, ry0, rw, rh)
+        g.circle("fill", rx0, ry0, 4); g.circle("fill", rx0 + rw, ry0, 4)
+        g.circle("fill", rx0, ry0 + rh, 4); g.circle("fill", rx0 + rw, ry0 + rh, 4)
+        g.circle("line", gx, gy, 5)
       else
-        -- Eje X rojo + Eje Y verde (estilo Unity/Godot)
+        -- Eje X rojo + Eje Y verde (respeta espacio Local/Global)
+        local ang = (self.gizmoSpace == "local") and (selRot or 0) or 0
+        local cosA, sinA = math.cos(ang), math.sin(ang)
+        local x2, y2 = gx + cosA * 44, gy + sinA * 44
+        local u2, v2 = gx + sinA * 44, gy - cosA * 44
         g.setColor(C.red)
-        g.line(gx, gy, gx + 42, gy)
-        g.polygon("fill", gx + 42, gy - 4, gx + 42, gy + 4, gx + 50, gy)
+        g.line(gx, gy, x2, y2)
+        g.circle("fill", x2, y2, 4)
         g.setColor(C.green)
-        g.line(gx, gy, gx, gy - 42)
-        g.polygon("fill", gx - 4, gy - 42, gx + 4, gy - 42, gx, gy - 50)
+        g.line(gx, gy, u2, v2)
+        g.circle("fill", u2, v2, 4)
         g.setColor(C.amber)
         g.rectangle("fill", gx - 4, gy - 4, 8, 8)
       end
@@ -843,6 +862,14 @@ function StudioUI:draw(stats)
   g.print("EVOL Studio", 36, 9)
   g.setFont(self.fontBody)
 
+  -- Toggles Pivot/Center y Local/Global (como la barra de herramientas de Unity)
+  drawChip(self, g, "top_piv", 136, 5, 58, 24, self.gizmoPivot == "pivot" and "Pivot" or "Center", self.gizmoPivot == "center", function()
+    self.gizmoPivot = (self.gizmoPivot == "pivot") and "center" or "pivot"
+  end, C.blue)
+  drawChip(self, g, "top_spc", 198, 5, 58, 24, self.gizmoSpace == "local" and "Local" or "Global", self.gizmoSpace == "local", function()
+    self.gizmoSpace = (self.gizmoSpace == "global") and "local" or "global"
+  end, C.blue)
+
   -- Controles centrales Play / Pausa / Stop / Paso (estilo Unity/UE5)
   local cx = math.floor(W * 0.5) - 70
   local isPlaying = (self.playState == "playing")
@@ -869,7 +896,10 @@ function StudioUI:draw(stats)
   g.rectangle("fill", cx + 108, 5, 32, 24, 3, 3)
   drawStepIcon(g, cx + 124, 17, C.text)
 
-  -- Acciones rápidas derecha de la barra superior
+  -- Acciones rápidas derecha de la barra superior (Layout, Perfiles, Guardar, Cargar, Salir)
+  drawChip(self, g, "top_lay",   W - 404, 5, 78, 24, self.layoutMode == "wide" and "Wide" or "Default", self.layoutMode == "wide", function()
+    self.layoutMode = (self.layoutMode == "default") and "wide" or "default"
+  end, C.cyan)
   drawChip(self, g, "top_prof",  W - 320, 5, 72, 24, "Perfiles", self.showProfilesModal, function() self.showProfilesModal = not self.showProfilesModal end, C.blue)
   drawChip(self, g, "top_save",  W - 242, 5, 68, 24, "Guardar", false, function() self:quickSave() end)
   drawChip(self, g, "top_load",  W - 168, 5, 64, 24, "Cargar", false, function() self:quickLoad() end)
@@ -897,18 +927,19 @@ function StudioUI:draw(stats)
   local terrOn = w and w.terrainPainter and w.terrainPainter.active
   drawChip(self, g, "vp_f8",   vx + 322, vpY + 3, 64, 18, "Terreno",   terrOn, function() if w and w.terrainPainter then w.terrainPainter:keypressed("f8") end end)
 
-  -- Barra vertical flotante de herramientas dentro de Scene View (Mano Q, Mover W, Rotar E, Escalar R, Terreno F8, Shader)
+  -- Barra vertical flotante de herramientas dentro de Scene View (Mano Q, Mover W, Rotar E, Escalar R, Rect T, Terreno F8, Shader)
   if self.centerTab == "scene" then
     local tx, ty = vpX + 10, vpY + TAB_H + 10
     g.setColor(0.10, 0.11, 0.14, 0.92)
-    g.rectangle("fill", tx, ty, 30, 169, 4, 4)
+    g.rectangle("fill", tx, ty, 30, 196, 4, 4)
     g.setColor(C.border)
-    g.rectangle("line", tx, ty, 30, 169, 4, 4)
+    g.rectangle("line", tx, ty, 30, 196, 4, 4)
     local tools = {
       { id = "hand",    label = "Q",  fn = function() self.activeTool = "hand" end },
       { id = "move",    label = "W",  fn = function() self.activeTool = "move" end },
       { id = "rotate",  label = "E",  fn = function() self.activeTool = "rotate" end },
       { id = "scale",   label = "R",  fn = function() self.activeTool = "scale" end },
+      { id = "rect",    label = "T",  fn = function() self.activeTool = "rect" end },
       { id = "terrain", label = "F8", fn = function() self.activeTool = "terrain"; if w and w.terrainPainter then w.terrainPainter:keypressed("f8") end end },
       { id = "shader",  label = "SG", fn = function() self.centerTab = "shader" end },
     }
@@ -1238,7 +1269,27 @@ function StudioUI:draw(stats)
   g.setColor(C.text)
   g.print(selTitle, rx + 20, iy + 5)
   g.setFont(self.fontBody)
-  iy = iy + 32
+  iy = iy + 28
+
+  -- Fila Tag y Layer (como la cabecera de Inspector en Unity)
+  if selObj then
+    local tags = { "Untagged", "Player", "Enemy", "Prop", "Trigger" }
+    local curTag = selObj.tag or (self.selectedKind == "player" and "Player" or (self.selectedKind == "enemy" and "Enemy" or "Prop"))
+    g.setFont(self.fontSmall)
+    g.setColor(C.muted); g.print("Tag", rx + 12, iy + 4)
+    drawChip(self, g, "insp_tag", rx + 36, iy, 88, 19, curTag, false, function()
+      local nxt = 1
+      for ti, tv in ipairs(tags) do if tv == curTag then nxt = (ti % #tags) + 1; break end end
+      selObj.tag = tags[nxt]
+    end)
+    g.setColor(C.muted); g.print("Layer", rx + 132, iy + 4)
+    local curLayer = selObj.layer or 1
+    drawChip(self, g, "insp_lay", rx + 166, iy, 90, 19, "Capa " .. tostring(curLayer), false, function()
+      selObj.layer = ((curLayer) % 5) + 1
+    end)
+    g.setFont(self.fontBody)
+    iy = iy + 25
+  end
 
   -- Sección Transform (X rojo, Y verde, Rotación ° y Escala editables)
   sectionHeader("sec_tr", "Transform", false, function() end)
@@ -1364,12 +1415,14 @@ function StudioUI:draw(stats)
   end
   end -- fin rightTab == "inspector"
 
-  -- === 5. DOCK INFERIOR (200 px, ancho hasta Inspector) ===
-  local by = H - BOT_H - STAT_H
+  -- === 5. DOCK INFERIOR (200 px en Default, oculto en Wide para maximizar el viewport) ===
+  local by = H - curBotH - STAT_H
   local dockW = W - RIGHT_W
   local leftDockW = math.floor(dockW * 0.44)
   local rightDockX = leftDockW
   local rightDockW = dockW - leftDockW
+
+  if curBotH > 0 then
 
   -- 5A. Izquierda Inferior: Project Browser | Console
   g.setColor(C.panelDark)
@@ -1575,14 +1628,17 @@ function StudioUI:draw(stats)
       end
     end
   end
+  end -- fin curBotH > 0
 
   -- Divisores nítidos estilo IDE (2 px)
   g.setColor(C.divider)
   g.setLineWidth(2)
   g.line(LEFT_W, TOP_H, LEFT_W, by)
   g.line(rx, TOP_H, rx, H - STAT_H)
-  g.line(0, by, rx, by)
-  g.line(rightDockX, by, rightDockX, H - STAT_H)
+  if curBotH > 0 then
+    g.line(0, by, rx, by)
+    g.line(rightDockX, by, rightDockX, H - STAT_H)
+  end
 
   -- === 6. BARRA INFERIOR DE ESTADO (22 px) ===
   g.setFont(self.fontSmall)
@@ -1765,7 +1821,7 @@ function StudioUI:mousepressed(x, y, button)
       local cx, cy = d.origX, d.origY
       if cam and cam.toScreen then cx, cy = cam:toScreen(d.origX, d.origY) end
       d.obj.rotation = math.atan2(y - cy, x - cx)
-    elseif d.tool == "scale" and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
+    elseif (d.tool == "scale" or d.tool == "rect") and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
       d.obj.scale = math.max(0.2, math.min(3.5, d.origScale + (x - d.startMouseX) * 0.008))
     else
       local wx, wy = x, y
@@ -1854,7 +1910,7 @@ function StudioUI:mousemoved(x, y)
       local cx, cy = d.origX, d.origY
       if cam and cam.toScreen then cx, cy = cam:toScreen(d.origX, d.origY) end
       d.obj.rotation = math.atan2(y - cy, x - cx)
-    elseif d.tool == "scale" and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
+    elseif (d.tool == "scale" or d.tool == "rect") and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
       d.obj.scale = math.max(0.2, math.min(3.5, d.origScale + (x - d.startMouseX) * 0.008))
     else
       local wx, wy = x, y
@@ -1887,7 +1943,7 @@ function StudioUI:mousereleased(x, y, button)
       local cx, cy = d.origX, d.origY
       if cam and cam.toScreen then cx, cy = cam:toScreen(d.origX, d.origY) end
       d.obj.rotation = math.atan2(y - cy, x - cx)
-    elseif d.tool == "scale" and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
+    elseif (d.tool == "scale" or d.tool == "rect") and d.obj and (self.selectedKind == "entity" or self.selectedKind == "prop") then
       d.obj.scale = math.max(0.2, math.min(3.5, d.origScale + (x - d.startMouseX) * 0.008))
     else
       local wx, wy = x, y
@@ -1939,6 +1995,7 @@ function StudioUI:keypressed(key)
     elseif key == "w" then self.activeTool = "move"; return true
     elseif key == "e" then self.activeTool = "rotate"; return true
     elseif key == "r" then self.activeTool = "scale"; return true
+    elseif key == "t" then self.activeTool = "rect"; return true
     elseif key == "f" then return self:frameSelected()
     end
   end

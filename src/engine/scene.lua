@@ -197,17 +197,46 @@ function Scene:remove(e)
   return true
 end
 
---- Mueve una entidad (estática o dinámica) y actualiza su posición en la rejilla espacial.
+--- Vincula `child` como hijo de `parent` (o lo desemparenta si `parent == nil`).
+function Scene:setParent(child, parent)
+  if not child or child == parent then return false end
+  if child.parent and child.parent.children then
+    local list = child.parent.children
+    for i = #list, 1, -1 do
+      if list[i] == child then table.remove(list, i); break end
+    end
+  end
+  child.parent = parent
+  if parent then
+    parent.children = parent.children or {}
+    parent.children[#parent.children + 1] = child
+  end
+  return true
+end
+
+--- Mueve una entidad (estática o dinámica), actualiza su rejilla espacial y propaga el desplazamiento a sus hijos.
 function Scene:move(e, nx, ny)
   if not e then return false end
+  local dx, dy = nx - (e.x or 0), ny - (e.y or 0)
   if e.dynamic or not e._inGrid then
     e.x, e.y = nx, ny
-    return true
+  else
+    self:remove(e)
+    e.x, e.y = nx, ny
+    self:insertIntoGrid(e)
+    self.staticCount = self.staticCount + 1
   end
-  self:remove(e)
-  e.x, e.y = nx, ny
-  self:insertIntoGrid(e)
-  self.staticCount = self.staticCount + 1
+  if e.children and (dx ~= 0 or dy ~= 0) then
+    for _, ch in ipairs(e.children) do
+      if ch.x and ch.y then
+        if ch.material or ch._inGrid ~= nil then
+          self:move(ch, ch.x + dx, ch.y + dy)
+        else
+          ch.x, ch.y = ch.x + dx, ch.y + dy
+        end
+      end
+    end
+  end
   return true
 end
 

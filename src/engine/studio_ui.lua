@@ -257,20 +257,58 @@ end
 function StudioUI:_setSelectedPos(wx, wy)
   local w = self.app and self.app.world
   if self.selectedKind == "prop" and self.placedProps[self.selectedIdx] then
-    self.placedProps[self.selectedIdx].x, self.placedProps[self.selectedIdx].y = wx, wy
+    local p = self.placedProps[self.selectedIdx]
+    local dx, dy = wx - (p.x or 0), wy - (p.y or 0)
+    p.x, p.y = wx, wy
+    if p.children then
+      for _, ch in ipairs(p.children) do ch.x, ch.y = (ch.x or 0) + dx, (ch.y or 0) + dy end
+    end
   elseif self.selectedKind == "entity" and self.selectedEntity then
+    local e = self.selectedEntity
+    local dx, dy = wx - (e.x or 0), wy - (e.y or 0)
     if w and w.scene and w.scene.move then
-      w.scene:move(self.selectedEntity, wx, wy)
+      w.scene:move(e, wx, wy)
     else
-      self.selectedEntity.x, self.selectedEntity.y = wx, wy
+      e.x, e.y = wx, wy
+    end
+    -- Sincronizar también si esta entidad pertenece a un enemigo, portal o cristal
+    if w and w.enemies then
+      for _, en in ipairs(w.enemies) do
+        if en.entity == e then en.x, en.y = (en.x or 0) + dx, (en.y or 0) + dy end
+      end
+    end
+    if w and w.portal and w.portal.entity == e then
+      w.portal.x, w.portal.y = (w.portal.x or 0) + dx, (w.portal.y or 0) + dy
+      if w.portal.light then w.portal.light.x, w.portal.light.y = w.portal.light.x + dx, w.portal.light.y + dy end
     end
   elseif self.selectedKind == "light" and w and w.lights and w.lights[self.selectedIdx] then
     w.lights[self.selectedIdx].x, w.lights[self.selectedIdx].y = wx, wy
   elseif self.selectedKind == "enemy" and w and w.enemies and w.enemies[self.selectedIdx] then
-    w.enemies[self.selectedIdx].x, w.enemies[self.selectedIdx].y = wx, wy
+    local en = w.enemies[self.selectedIdx]
+    local dx, dy = wx - (en.x or 0), wy - (en.y or 0)
+    en.x, en.y = wx, wy
+    if en.entity then
+      if w.scene and w.scene.move then
+        w.scene:move(en.entity, (en.entity.x or 0) + dx, (en.entity.y or 0) + dy)
+      else
+        en.entity.x, en.entity.y = (en.entity.x or 0) + dx, (en.entity.y or 0) + dy
+      end
+    end
   elseif self.selectedKind == "player" and w and w.feetX then
+    local dx, dy = wx - w.feetX, wy - w.feetY
     w.feetX, w.feetY = wx, wy
-    if w.player then w.player.x, w.player.y = wx, wy end
+    if w.player then
+      if w.scene and w.scene.move then
+        w.scene:move(w.player, (w.player.x or 0) + dx, (w.player.y or 0) + dy)
+      else
+        w.player.x, w.player.y = (w.player.x or 0) + dx, (w.player.y or 0) + dy
+      end
+    end
+    -- Mover también la luz hija del farol del jugador
+    if w.lights and w.lights[1] then
+      w.lights[1].x = (w.lights[1].x or 0) + dx
+      w.lights[1].y = (w.lights[1].y or 0) + dy
+    end
   end
 end
 
@@ -343,6 +381,10 @@ function StudioUI:_pickSceneObject(sx, sy, cycleOverlap)
   end
 
   -- 5. TODOS los sprites/entidades visibles de la escena (w.scene:collectVisible) por bounding box real
+  local enemyByEntity = {}
+  for i, en in ipairs(w.enemies or {}) do
+    if en.entity then enemyByEntity[en.entity] = i end
+  end
   local bounds = self:_getCameraBounds(cam)
   if w.scene and w.scene.collectVisible and bounds then
     local vis = w.scene:collectVisible(bounds, self._visScratch)
@@ -355,10 +397,18 @@ function StudioUI:_pickSceneObject(sx, sy, cycleOverlap)
         local mh = ((e.material and e.material.height) or (e.boundRadius or 24) * 2) * sc
         local halfW, halfH = math.max(14, mw * 0.5), math.max(14, mh * 0.5)
         if sx >= ex - halfW and sx <= ex + halfW and sy >= ey - halfH and sy <= ey + halfH then
-          candidates[#candidates + 1] = {
-            kind = "entity", idx = e.id or i, entity = e,
-            sortKey = (e.layer or 1) * 10000 + (e.y or 0),
-          }
+          local enIdx = enemyByEntity[e]
+          if enIdx then
+            candidates[#candidates + 1] = {
+              kind = "enemy", idx = enIdx, entity = nil,
+              sortKey = 85000 + (e.y or 0),
+            }
+          else
+            candidates[#candidates + 1] = {
+              kind = "entity", idx = e.id or i, entity = e,
+              sortKey = (e.layer or 1) * 10000 + (e.y or 0),
+            }
+          end
         end
       end
     end
@@ -679,13 +729,25 @@ function StudioUI:draw(stats)
         local vis = w.scene:collectVisible(bounds, self._visScratch)
         for i = 1, #vis do
           local e = vis[i]
-          if e.solid and (e.collisionRadius or 0) > 0 then
-            local cx, cy = cam:toScreen(e.x, e.y + (e.collisionOffsetY or 0))
-            local r = e.collisionRadius * zoom
-            g.setColor(C.green[1], C.green[2], C.green[3], 0.14)
-            g.circle("fill", cx, cy, r)
-            g.setColor(C.green[1], C.green[2], C.green[3], 0.78)
-            g.circle("line", cx, cy, r)
+          if e.solid and ((e.collisionRadius or 0) > 0 or e.collider2D) then
+            local c2 = e.collider2D
+            local ox = (c2 and c2.offsetX) or 0
+            local oy = (c2 and c2.offsetY) or (e.collisionOffsetY or 0)
+            local cx, cy = cam:toScreen(e.x + ox, e.y + oy)
+            if c2 and c2.kind == "box" then
+              local bw = (c2.w or 32) * zoom
+              local bh = (c2.h or 32) * zoom
+              g.setColor(C.green[1], C.green[2], C.green[3], 0.16)
+              g.rectangle("fill", cx - bw * 0.5, cy - bh * 0.5, bw, bh)
+              g.setColor(C.green[1], C.green[2], C.green[3], 0.85)
+              g.rectangle("line", cx - bw * 0.5, cy - bh * 0.5, bw, bh)
+            else
+              local r = ((c2 and c2.radius) or e.collisionRadius or 16) * zoom
+              g.setColor(C.green[1], C.green[2], C.green[3], 0.14)
+              g.circle("fill", cx, cy, r)
+              g.setColor(C.green[1], C.green[2], C.green[3], 0.80)
+              g.circle("line", cx, cy, r)
+            end
           end
         end
       end
@@ -1200,17 +1262,50 @@ function StudioUI:draw(stats)
     drawChip(self, g, "tr_sp", rx + RIGHT_W - 44, iy, 32, 20, "+", false, function() selObj.scale = math.min(3.5, (selObj.scale or 1) + 0.15) end)
     iy = iy + 24
     if self.selectedKind == "entity" then
-      g.setColor(C.muted); g.print(string.format("Capa: %d · Col: %.0f", selObj.layer or 1, selObj.collisionRadius or 0), rx + 12, iy + 3)
-      drawChip(self, g, "en_sol", rx + RIGHT_W - 108, iy, 46, 20, selObj.solid and "Sólido" or "Libre", selObj.solid == true, function() selObj.solid = not selObj.solid end, C.green)
-      drawChip(self, g, "en_cm",  rx + RIGHT_W - 58,  iy, 22, 20, "-", false, function() selObj.collisionRadius = math.max(0, (selObj.collisionRadius or 16) - 4) end)
-      drawChip(self, g, "en_cp",  rx + RIGHT_W - 34,  iy, 22, 20, "+", false, function() selObj.collisionRadius = math.min(180, (selObj.collisionRadius or 16) + 4) end)
-      iy = iy + 24
-      drawChip(self, g, "en_foc", rx + 10,  iy, 118, 20, "Enfocar (F)", false, function() self:frameSelected() end, C.blue)
-      drawChip(self, g, "en_del", rx + 134, iy, 122, 20, "Eliminar Sprite", false, function()
+      -- Componente Collider2D acoplado al propio sprite (como Unity BoxCollider2D / CircleCollider2D)
+      sectionHeader("sec_en_col", "Collider2D (Componente)", false, function() end)
+      local c2 = selObj.collider2D
+      if not c2 then
+        c2 = { kind = "circle", offsetX = 0, offsetY = selObj.collisionOffsetY or 0, radius = selObj.collisionRadius or 18, w = 36, h = 36 }
+        selObj.collider2D = c2
+      end
+      drawChip(self, g, "en_sol",  rx + 10,  iy, 68, 19, selObj.solid and "Activo" or "Inactivo", selObj.solid == true, function() selObj.solid = not selObj.solid end, C.green)
+      drawChip(self, g, "en_kbox", rx + 84,  iy, 78, 19, "Box",     c2.kind == "box",    function() c2.kind = "box"; selObj.solid = true end, C.green)
+      drawChip(self, g, "en_kcir", rx + 168, iy, 88, 19, "Círculo", c2.kind ~= "box",    function() c2.kind = "circle"; selObj.solid = true end, C.green)
+      iy = iy + 23
+      g.setColor(C.green)
+      if c2.kind == "box" then
+        g.print(string.format("Box: %dx%d · Off:(%d,%d)", c2.w, c2.h, c2.offsetX, c2.offsetY), rx + 12, iy + 2)
+        iy = iy + 20
+        drawChip(self, g, "en_wm", rx + 10,  iy, 56, 18, "W -4", false, function() c2.w = math.max(8, c2.w - 4); selObj.collisionRadius = math.max(c2.w, c2.h) * 0.5 end)
+        drawChip(self, g, "en_wp", rx + 70,  iy, 56, 18, "W +4", false, function() c2.w = math.min(256, c2.w + 4); selObj.collisionRadius = math.max(c2.w, c2.h) * 0.5 end)
+        drawChip(self, g, "en_hm", rx + 132, iy, 58, 18, "H -4", false, function() c2.h = math.max(8, c2.h - 4); selObj.collisionRadius = math.max(c2.w, c2.h) * 0.5 end)
+        drawChip(self, g, "en_hp", rx + 194, iy, 62, 18, "H +4", false, function() c2.h = math.min(256, c2.h + 4); selObj.collisionRadius = math.max(c2.w, c2.h) * 0.5 end)
+      else
+        g.print(string.format("Radio: %.0f · Off:(%d,%d)", c2.radius, c2.offsetX, c2.offsetY), rx + 12, iy + 2)
+        drawChip(self, g, "en_cm", rx + RIGHT_W - 66, iy, 26, 19, "-", false, function() c2.radius = math.max(4, c2.radius - 4); selObj.collisionRadius = c2.radius end)
+        drawChip(self, g, "en_cp", rx + RIGHT_W - 36, iy, 26, 19, "+", false, function() c2.radius = math.min(180, c2.radius + 4); selObj.collisionRadius = c2.radius end)
+      end
+      iy = iy + 22
+      drawChip(self, g, "en_oym", rx + 10,  iy, 58, 18, "OffY -", false, function() c2.offsetY = c2.offsetY - 4; selObj.collisionOffsetY = c2.offsetY end)
+      drawChip(self, g, "en_oyp", rx + 72,  iy, 58, 18, "OffY +", false, function() c2.offsetY = c2.offsetY + 4; selObj.collisionOffsetY = c2.offsetY end)
+      drawChip(self, g, "en_foc", rx + 136, iy, 58, 18, "Foco",   false, function() self:frameSelected() end, C.blue)
+      drawChip(self, g, "en_del", rx + 198, iy, 58, 18, "Borrar", false, function()
         if w and w.scene and w.scene.remove then w.scene:remove(selObj) end
         self.selectedKind, self.selectedIdx, self.selectedEntity = "player", 1, nil
         self:log("INFO", "Escena: sprite eliminado")
       end, C.red)
+      iy = iy + 23
+      local hasParent = selObj.parent ~= nil
+      drawChip(self, g, "en_par", rx + 10, iy, RIGHT_W - 20, 20,
+        hasParent and "Desemparentar (Hijo de Player)" or "Emparentar a Player (Padre->Hijo)",
+        hasParent,
+        function()
+          if w and w.scene and w.scene.setParent and w.player then
+            w.scene:setParent(selObj, hasParent and nil or w.player)
+            self:log("INFO", hasParent and "Jerarquía: sprite desemparentado" or "Jerarquía: sprite emparentado a Player")
+          end
+        end, C.cyan)
       iy = iy + 26
     end
   end

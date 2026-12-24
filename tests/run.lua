@@ -4191,14 +4191,17 @@ test("EVOL Studio Verificación Completa: todos los paneles, pestañas, Sprite E
   eq(st.selectedKind, "light", "clic sobre icono de luz selecciona la Luz 2D")
   expect(mockApp.world.lights[1].x ~= oldLightX, "arrastrar en # Scene mueve la luz seleccionada")
 
-  -- Seleccionar y mover un sprite estático de w.scene (mundo 660, 520 -> pantalla 560, 320)
+  -- Seleccionar y mover un sprite estático de w.scene + jerarquía Padre->Hijo
   st:mousepressed(560, 320, 1)
   eq(st.selectedKind, "entity", "clic en sprite de w.scene selecciona la entidad")
   local ent = st.selectedEntity
-  local oldEntX = ent.x
+  local child = mockApp.world.scene:add({ x = ent.x + 10, y = ent.y + 10, layer = 1, material = { width = 16, height = 16 } })
+  mockApp.world.scene:setParent(child, ent)
+  local oldEntX, oldChildX = ent.x, child.x
   st:mousemoved(590, 330)
   st:mousereleased(590, 330, 1)
   expect(ent.x ~= oldEntX, "arrastrar mueve el sprite estático en w.scene")
+  expect(child.x == oldChildX + (ent.x - oldEntX), "mover padre propaga desplazamiento exacto al hijo")
 
   -- Pan libre de cámara con Botón Derecho (RMB) + Zoom con rueda + Frame Selected (F)
   local oldCamX = mockApp.world.camera.x

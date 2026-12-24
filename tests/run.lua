@@ -4265,17 +4265,16 @@ test("EVOL Studio Verificación Completa: todos los paneles, pestañas, Sprite E
   clickBtn("sp_sav")
   expect(se.lastExportPath ~= nil, "Exportar Atlas guarda archivo .atlas.json")
 
-  -- 5. Project Browser: carpetas, miniaturas PNG, Colocar en Escena (# Scene) + Hierarchy/Inspector de Prop
+  -- 5. Project Browser: carpetas, miniaturas PNG, Drag & Drop directo a # Scene + Hierarchy/Inspector de Prop
   clickBtn("pf_src/engine"); redraw()
   clickBtn("pf_assets/biomes/forest/props"); redraw()
   clickBtn("asset_1")
   expect(st.selectedAsset ~= nil, "clic en tarjeta PNG selecciona asset")
-  clickBtn("proj_place")
-  eq(st.centerTab, "scene", "Colocar en Escena cambia a # Scene")
-  expect(st.placeAsset ~= nil, "modo colocación activo")
+  -- Simular Drag & Drop desde tarjeta PNG al centro de # Scene (560, 260)
   st:mousemoved(560, 260); redraw()
-  expect(st:mousepressed(560, 260, 1) == true, "clic en viewport coloca prop en el mundo")
-  eq(#st.placedProps, 1, "prop añadido a placedProps")
+  expect(st.assetDrag and st.assetDrag.dragging == true, "arrastrar tarjeta PNG activa modo Drag & Drop")
+  expect(st:mousereleased(560, 260, 1) == true, "soltar en # Scene coloca el sprite directamente")
+  eq(#st.placedProps, 1, "prop instanciado mediante Drag & Drop")
   eq(st.selectedKind, "prop")
   redraw()
   clickBtn("pr_sp")

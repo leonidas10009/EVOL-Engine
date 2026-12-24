@@ -82,6 +82,7 @@ function StudioUI.new(app, opts)
     thumbCache = {},
     selectedAsset = nil,
     placeAsset = nil,
+    assetDrag = nil,
     placedProps = {},
     animatorClips = {},
     activeClipIdx = 1,
@@ -1687,7 +1688,13 @@ function StudioUI:draw(stats)
     g.setColor(C.muted)
     g.print("EVOL > " .. self.projectFolder:gsub("/", " > "), 148, by + TAB_H + 4)
     if self.selectedAsset and self.selectedAsset:lower():match("%.png$") then
-      drawChip(self, g, "proj_place", leftDockW - 104, by + TAB_H + 1, 98, 18, "+ Colocar Escena", self.placeAsset ~= nil, function()
+      drawChip(self, g, "proj_edit",  leftDockW - 188, by + TAB_H + 1, 82, 18, "Sprite Editor", false, function()
+        self.centerTab = "sprite"
+        local se = self:_ensureSpriteEditor()
+        se:loadImage(self.selectedAsset, true)
+        self:log("INFO", "SpriteEditor: abierto " .. self.selectedAsset)
+      end, C.blue)
+      drawChip(self, g, "proj_place", leftDockW - 102, by + TAB_H + 1, 96, 18, "+ Colocar Escena", self.placeAsset ~= nil, function()
         self:startPlacingAsset(self.selectedAsset)
       end, C.green)
     end
@@ -1709,10 +1716,7 @@ function StudioUI:draw(stats)
         self:_addBtn("asset_" .. i, cxCard, cyCard, cardW, cardH, function()
           self.selectedAsset = fullPath
           if ext == "png" then
-            self.centerTab = "sprite"
-            local se = self:_ensureSpriteEditor()
-            se:loadImage(fullPath, true)
-            self:log("INFO", "SpriteEditor: abierto " .. fullPath)
+            self.assetDrag = { path = fullPath, startX = self.mouseX, startY = self.mouseY, dragging = false }
           else
             self:log("INFO", "Project: seleccionado " .. fullPath)
           end
@@ -2020,10 +2024,31 @@ function StudioUI:draw(stats)
     self.menuCanvas:draw()
   end
 
+  -- === 9. PREVISUALIZACIÓN FLOTANTE DE DRAG & DROP DESDE PROJECT BROWSER ===
+  if self.assetDrag and self.assetDrag.dragging then
+    local ghost = self:_getThumb(self.assetDrag.path)
+    if ghost then
+      local iw, ih = ghost:getDimensions()
+      local sc = math.min(1.0, 96 / math.max(1, math.max(iw, ih)))
+      local inVp = (self.mouseX > vpX and self.mouseX < vpX + vpW and self.mouseY > vpY + TAB_H and self.mouseY < vpY + vpH)
+      g.setColor(inVp and 0.85 or 0.9, inVp and 1.0 or 0.7, inVp and 0.85 or 0.7, 0.82)
+      g.draw(ghost, self.mouseX, self.mouseY, 0, sc, sc, iw * 0.5, ih * 0.9)
+      if inVp then
+        g.setFont(self.fontSmall)
+        g.setColor(0.06, 0.14, 0.08, 0.92)
+        g.rectangle("fill", self.mouseX + 12, self.mouseY - 12, 118, 18, 3, 3)
+        g.setColor(C.green)
+        g.print("+ Soltar en # Scene", self.mouseX + 18, self.mouseY - 10)
+        g.setFont(self.fontBody)
+      end
+    end
+  end
+
   g.pop()
 end
 
 function StudioUI:mousepressed(x, y, button)
+  self.mouseX, self.mouseY = x, y
   if self.showMenuPreview and self.menuCanvas then
     return self.menuCanvas:mousepressed(x, y, button)
   end
@@ -2115,6 +2140,13 @@ end
 
 function StudioUI:mousemoved(x, y)
   self.mouseX, self.mouseY = x, y
+  if self.assetDrag then
+    if not self.assetDrag.dragging and ((x - self.assetDrag.startX) ^ 2 + (y - self.assetDrag.startY) ^ 2) >= 64 then
+      self.assetDrag.dragging = true
+      if self.centerTab ~= "scene" then self.centerTab = "scene" end
+    end
+    return true
+  end
   if self.showMenuPreview and self.menuCanvas then
     return self.menuCanvas:mousemoved(x, y)
   end
@@ -2156,6 +2188,19 @@ end
 
 function StudioUI:mousereleased(x, y, button)
   self.sceneDrag = nil
+  if self.assetDrag then
+    local drag = self.assetDrag
+    self.assetDrag = nil
+    if drag.dragging then
+      local W, H = (evol and evol.graphics) and evol.graphics.getDimensions() or 1280, 720
+      local curBotH = (self.layoutMode == "wide") and 0 or BOT_H
+      if x > LEFT_W and x < W - RIGHT_W and y > TOP_H + TAB_H and y < H - curBotH - STAT_H then
+        self.placeAsset = drag.path
+        self:placePropAtScreen(x, y)
+        return true
+      end
+    end
+  end
   if self.showMenuPreview and self.menuCanvas then
     return self.menuCanvas:mousereleased(x, y, button)
   end

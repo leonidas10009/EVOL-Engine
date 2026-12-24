@@ -2253,8 +2253,9 @@ test("Report: informes Markdown y JSON", function()
   expect(js:find('"hdr": true', 1, true), "hdr JSON")
   expect(js:find('"trees": 12', 1, true), "counts JSON")
   expect(js:find('"crates"', 1, true) == nil, "no incluye conteos nulos en JSON")
-  -- Escritura a archivo temporal.
-  local tmp = os.tmpname()
+  -- Escritura a archivo temporal (evita rutas en la raíz de unidad que os.tmpname() devuelve en Windows).
+  local tmpDir = os.getenv("TEMP") or os.getenv("TMP")
+  local tmp = tmpDir and (tmpDir:gsub("[/\\]+$", "") .. "/evol_report_test_" .. tostring(math.floor(love.timer.getTime() * 1000000)) .. ".json") or os.tmpname()
   local f = assert(io.open(tmp, "wb")); f:write(js); f:close()
   local g = assert(io.open(tmp, "rb")); local back = g:read("*a"); g:close()
   os.remove(tmp)

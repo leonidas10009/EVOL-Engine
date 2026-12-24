@@ -3,7 +3,7 @@ function love.conf(t)
   t.version = "11.5"
   t.console = false
   t.accelerometerjoystick = false
-  t.modules.joystick = false
+  t.modules.joystick = true
   t.modules.physics = true
   t.modules.touch = false
   t.modules.video = false

@@ -84,6 +84,7 @@ async def main() -> None:
                 "review_radiance_lighting",
                 "review_scene_lighting",
                 "list_engine_integrations", "validate_engine_integration", "review_vfx", "review_environment",
+                "audit_scene_layout", "capture_ruins", "compile_csharp_scripts", "list_unity_api",
             }
             for view in ("side", "topdown"):
                 ambient = await session.call_tool("review_environment", {

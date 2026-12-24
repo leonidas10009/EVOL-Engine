@@ -1,0 +1,1951 @@
+
+<!doctype html>
+<html lang="es" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentación oficial de EVOL Engine — Motor 2D con iluminación diferida PBR, terreno de 6 capas, scripting C# → Lua y MCP local.">
+      
+      
+      
+        <link rel="canonical" href="https://leonidas10009.github.io/EVOL-Engine/UI_Canvas_Investigacion/">
+      
+      
+        <link rel="prev" href="../Sistemas_Comerciales_P2/">
+      
+      
+        <link rel="next" href="../Physics/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/evol-engine-icon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Investigación UI, Canvas y Menús (UGUI) - EVOL Engine</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#investigacion-sistema-de-ui-canvas-menus-e-interaccion-para-evol-engine" class="md-skip">
+          Saltar a contenido
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabecera">
+    <a href=".." title="EVOL Engine" class="md-header__button md-logo" aria-label="EVOL Engine" data-md-component="logo">
+      
+  <img src="../assets/evol-engine-icon.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EVOL Engine
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Investigación UI, Canvas y Menús (UGUI)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Cambiar a modo claro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo claro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Cambiar a modo oscuro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo oscuro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Búsqueda" placeholder="Búsqueda" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Buscar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpiar" aria-label="Limpiar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando búsqueda
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/leonidas10009/EVOL-Engine" title="Ir al repositorio" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    leonidas10009/EVOL-Engine
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Pestañas" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Inicio
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../EVOL_Studio/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  EVOL Studio IDE
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../EVOL_Facade_API/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API y Scripting
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../Integracion_MotorGfx/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Gráficos e Iluminación
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../Sistemas_Comerciales_P0/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Sistemas 2D y Física
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../Auditoria_Motor_Comercial/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  IA, MCP y Rendimiento
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navegación" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="EVOL Engine" class="md-nav__button md-logo" aria-label="EVOL Engine" data-md-component="logo">
+      
+  <img src="../assets/evol-engine-icon.png" alt="logo">
+
+    </a>
+    EVOL Engine
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/leonidas10009/EVOL-Engine" title="Ir al repositorio" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    leonidas10009/EVOL-Engine
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inicio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EVOL_Studio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Studio IDE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API y Scripting
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API y Scripting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EVOL_Facade_API/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fachada del Runtime (evol.*)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Scripting_UnityAPI_Investigacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Scripting API (C# → Lua)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Ejemplos_Codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ejemplos de Código (C# y Lua)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMPARATIVA_UNITY_Y_HOJA_DE_RUTA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparativa y Hoja de Ruta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gráficos e Iluminación
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Gráficos e Iluminación
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Integracion_MotorGfx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integración del Motor Gráfico PBR
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Lighting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iluminación Diferida 2D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../AdvancedLighting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iluminación Avanzada y Sombras
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PostProcessing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Posproceso HDR y AgX
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Shader_Graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Shader Graph (Nodos 2D)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../VFX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistema VFX y Partículas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas 2D y Física
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Sistemas 2D y Física
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P0 (Escenas, Guardado, A*, Audio, Input)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P1 (Profiler, I18n, Diálogos, Assets, Release)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P2 (Editor, Esqueleto 2D, Multijugador)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Investigación UI, Canvas y Menús (UGUI)
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Investigación UI, Canvas y Menús (UGUI)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-arquitectura-de-6-capas-modelo-canvas-comercial" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Arquitectura de 6 Capas (Modelo Canvas Comercial)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-catalogo-completo-de-elementos-interactivos-y-visuales" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Catálogo Completo de Elementos Interactivos y Visuales
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Catálogo Completo de Elementos Interactivos y Visuales">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-elementos-de-presentacion-y-contenedores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A. Elementos de Presentación y Contenedores
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-elementos-interactivos-selectable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B. Elementos Interactivos (Selectable)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-que-tiene-ya-evol-engine-vs-que-falta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Qué Tiene Ya EVOL Engine vs. Qué Falta
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-diseno-propuesto-de-api-evolcanvas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Diseño Propuesto de API (evol.Canvas)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-hoja-de-ruta-recomendada-3-fases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Hoja de Ruta Recomendada (3 Fases)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Physics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Física 2D (Box2D y Colliders)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Triggers_y_Volumenes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Triggers y Volúmenes de Zona
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Animation2D/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Animación 2D por Estados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PlatformerSystems/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas de Plataformas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Reusable2D/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Módulos 2D Reutilizables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ViewProfiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Perfiles de Vista 2D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ViewProfilesCatalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Catálogo de Perfiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IA, MCP y Rendimiento
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    IA, MCP y Rendimiento
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Auditoria_Motor_Comercial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auditoría Nivel Comercial y Hoja de Ruta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MCP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Servidor MCP Local
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ONNX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IA Local (ONNX Runtime)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark 720p
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark_1080p/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark 1080p
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-arquitectura-de-6-capas-modelo-canvas-comercial" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Arquitectura de 6 Capas (Modelo Canvas Comercial)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-catalogo-completo-de-elementos-interactivos-y-visuales" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Catálogo Completo de Elementos Interactivos y Visuales
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Catálogo Completo de Elementos Interactivos y Visuales">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-elementos-de-presentacion-y-contenedores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A. Elementos de Presentación y Contenedores
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-elementos-interactivos-selectable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B. Elementos Interactivos (Selectable)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-que-tiene-ya-evol-engine-vs-que-falta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Qué Tiene Ya EVOL Engine vs. Qué Falta
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-diseno-propuesto-de-api-evolcanvas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Diseño Propuesto de API (evol.Canvas)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-hoja-de-ruta-recomendada-3-fases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Hoja de Ruta Recomendada (3 Fases)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="investigacion-sistema-de-ui-canvas-menus-e-interaccion-para-evol-engine">Investigación: Sistema de UI, Canvas, Menús e Interacción para EVOL Engine<a class="headerlink" href="#investigacion-sistema-de-ui-canvas-menus-e-interaccion-para-evol-engine" title="Permanent link">&para;</a></h1>
+<p>Este documento analiza la arquitectura estándar de sistemas de interfaz de usuario de motores comerciales (modelo <strong>Canvas + RectTransform + EventSystem</strong> de Unity UGUI y el modelo <strong>Retained Mode / Flexbox</strong> de UI Toolkit / Godot Control) y define el diseño concreto para implementarlo de forma nativa en <strong>EVOL Engine</strong> (<code>evol.UI</code> / <code>evol.Canvas</code>), aprovechando la base existente en <code>src/engine/ui_toolkit.lua</code>.</p>
+<hr />
+<h2 id="1-arquitectura-de-6-capas-modelo-canvas-comercial">1. Arquitectura de 6 Capas (Modelo Canvas Comercial)<a class="headerlink" href="#1-arquitectura-de-6-capas-modelo-canvas-comercial" title="Permanent link">&para;</a></h2>
+<p>Un sistema de menús y HUD profesional separa responsabilidades en 6 piezas claras:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Capa</th>
+<th style="text-align: left;">Equivalente en Unity UGUI / Godot</th>
+<th style="text-align: left;">Responsabilidad en EVOL Engine</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>1. Canvas</strong></td>
+<td style="text-align: left;"><code>Canvas</code> / <code>CanvasLayer</code></td>
+<td style="text-align: left;">Contenedor raíz de la UI. Define el modo de renderizado (<code>ScreenSpaceOverlay</code>, <code>ScreenSpaceCamera</code>, <code>WorldSpace</code>) y el orden de profundidad (<code>sortingOrder</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>2. CanvasScaler</strong></td>
+<td style="text-align: left;"><code>CanvasScaler</code> / Stretch Mode</td>
+<td style="text-align: left;">Adapta la UI a cualquier resolución (720p, 1080p, 1440p, Ultrawide) usando una resolución de referencia (<code>1280×720</code> o <code>1920×1080</code>) y un factor <code>matchWidthOrHeight</code> (<code>0..1</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>3. RectTransform</strong></td>
+<td style="text-align: left;"><code>RectTransform</code> / Anchors</td>
+<td style="text-align: left;">Reemplaza <code>(x, y)</code> absolutos por <strong>Anclajes</strong> (<code>anchorMin</code>, <code>anchorMax</code>), <strong>Pivote</strong> (<code>pivotX</code>, <code>pivotY</code>), <strong>Posición anclada</strong> y <strong>Tamaño</strong> (<code>width</code>, <code>height</code>), con presets rápidos (<code>TopLeft</code>, <code>Center</code>, <code>Stretch</code>, <code>BottomCenter</code>, etc.).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>4. EventSystem + Raycaster</strong></td>
+<td style="text-align: left;"><code>EventSystem</code> + <code>GraphicRaycaster</code></td>
+<td style="text-align: left;">Gestor único de entrada UI: detecta qué elemento está bajo el puntero (<code>hover</code>, <code>press</code>, <code>drag</code>, <code>scroll</code>), gestiona el <strong>foco de teclado y mando (Gamepad)</strong> y bloquea el paso de clics al mundo del juego (<code>IsPointerOverUI()</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>5. Selectable &amp; Navigation</strong></td>
+<td style="text-align: left;"><code>Selectable</code> / Focus Neighbors</td>
+<td style="text-align: left;">Clase base de todo control interactivo. Maneja estados (<code>Normal</code>, <code>Highlighted</code>, <code>Pressed</code>, <code>Selected</code>, <code>Disabled</code>), transiciones visuales (<code>ColorTint</code>, <code>SpriteSwap</code>, <code>ScalePulse</code>) y navegación automática o explícita (<code>Up/Down/Left/Right</code>, <code>Tab</code>, <code>Submit</code>, <code>Cancel</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>6. Layout Groups</strong></td>
+<td style="text-align: left;"><code>Horizontal/Vertical/GridLayoutGroup</code></td>
+<td style="text-align: left;">Organizan automáticamente los hijos en filas, columnas o cuadrículas con <code>padding</code>, <code>spacing</code> y <code>alignment</code>, sin calcular píxeles a mano (complementando el Flexbox de <code>ui_toolkit.lua</code>).</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2-catalogo-completo-de-elementos-interactivos-y-visuales">2. Catálogo Completo de Elementos Interactivos y Visuales<a class="headerlink" href="#2-catalogo-completo-de-elementos-interactivos-y-visuales" title="Permanent link">&para;</a></h2>
+<h3 id="a-elementos-de-presentacion-y-contenedores">A. Elementos de Presentación y Contenedores<a class="headerlink" href="#a-elementos-de-presentacion-y-contenedores" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>Panel</code> / <code>Image</code></strong>: fondo sólido, degradado o <strong>9-Slice (9-Patch)</strong> para marcos ornamentales sin deformar esquinas (ya soportado en <code>ui_toolkit.lua</code>).</li>
+<li><strong><code>Text</code> / <code>RichText</code></strong>: alineación, ajuste de línea (<code>wrap</code>), sombra/borde y soporte para claves de localización <code>evol.I18n</code>.</li>
+<li><strong><code>ProgressBar</code> / <code>RadialFill</code></strong>: barras de vida, maná, experiencia, carga de escena y enfriamiento radial de habilidades.</li>
+<li><strong><code>Mask</code> / <code>RectMask2D</code></strong>: recorte de hijos mediante <code>evol.graphics.setScissor</code> para barras, avatares y listas desplazables.</li>
+</ul>
+<h3 id="b-elementos-interactivos-selectable">B. Elementos Interactivos (<code>Selectable</code>)<a class="headerlink" href="#b-elementos-interactivos-selectable" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong><code>Button</code></strong>: clic izquierdo / <code>Submit</code> (<code>Enter</code>/<code>Space</code>/Botón A), estados visuales, icono opcional y sonido de <em>hover/click</em> conectado al bus <code>sfx</code> de <code>evol.Audio</code>.</li>
+<li><strong><code>Toggle</code> (Checkbox / Switch)</strong>: estado booleano <code>isOn</code>, callback <code>onValueChanged(bool)</code> y soporte de <code>ToggleGroup</code> (radio buttons mutuamente excluyentes, ej. dificultad o modo de ventana).</li>
+<li><strong><code>Slider</code></strong>: valor continuo <code>min..max</code>, paso discreto opcional (<code>wholeNumbers</code>), arrastre suave con ratón o flechas/D-Pad (ideal para Volumen Master/Música/SFX, Brillo HDR, Sensibilidad).</li>
+<li><strong><code>Dropdown</code> (Desplegable)</strong>: lista emergente en capa superior para seleccionar resolución, calidad gráfica (<code>baja/media/alta</code>), idioma (<code>es/en</code>) o dispositivo de audio.</li>
+<li><strong><code>InputField</code> (Campo de Texto)</strong>: edición con <code>evol.textinput</code>, cursor parpadeante, selección, <code>placeholder</code>, límite de caracteres y validación (numérico, alfanumérico, contraseña).</li>
+<li><strong><code>ScrollView</code> + <code>Scrollbar</code></strong>: contenedor con máscara <code>setScissor</code>, desplazamiento con rueda del ratón, arrastre de barra e inercia suave para inventarios, misiones, listas de partidas guardadas y créditos.</li>
+<li><strong><code>TabView</code> / <code>ModalDialog</code></strong>: pestañas de opciones (<code>Gráficos | Audio | Controles</code>) y ventanas modales que bloquean el fondo (<code>Confirmar Salir</code>, <code>Sobrescribir Partida</code>).</li>
+</ol>
+<hr />
+<h2 id="3-que-tiene-ya-evol-engine-vs-que-falta">3. Qué Tiene Ya EVOL Engine vs. Qué Falta<a class="headerlink" href="#3-que-tiene-ya-evol-engine-vs-que-falta" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Capacidad</th>
+<th style="text-align: left;">Estado actual en EVOL Engine</th>
+<th style="text-align: left;">Archivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Flexbox (<code>row</code>/<code>column</code>, <code>gap</code>, <code>padding</code>, <code>%</code>)</td>
+<td style="text-align: left;">✅ Implementado</td>
+<td style="text-align: left;"><code>src/engine/ui_toolkit.lua</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">9-Slice (9-Patch) y Data Binding reactivo</td>
+<td style="text-align: left;">✅ Implementado</td>
+<td style="text-align: left;"><code>src/engine/ui_toolkit.lua</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Barras multicapa y Slots de habilidad</td>
+<td style="text-align: left;">✅ Implementado</td>
+<td style="text-align: left;"><code>src/engine/ui_toolkit.lua</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Canvas</code> + <code>CanvasScaler</code> (Overlay / WorldSpace)</td>
+<td style="text-align: left;">⏳ Pendiente (Fase 1)</td>
+<td style="text-align: left;"><code>src/engine/ui_canvas.lua</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>RectTransform</code> con <code>Anchors</code> + <code>Pivot</code></td>
+<td style="text-align: left;">⏳ Pendiente (Fase 1)</td>
+<td style="text-align: left;"><code>src/engine/ui_canvas.lua</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>EventSystem</code> + Navegación Teclado/Mando</td>
+<td style="text-align: left;">⏳ Pendiente (Fase 1)</td>
+<td style="text-align: left;"><code>src/engine/ui_canvas.lua</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Toggle</code>, <code>Slider</code>, <code>Dropdown</code>, <code>InputField</code>, <code>ScrollView</code></td>
+<td style="text-align: left;">⏳ Pendiente (Fase 2)</td>
+<td style="text-align: left;"><code>src/engine/ui_widgets.lua</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Editor visual de Canvas/Menús en <strong>EVOL Studio</strong></td>
+<td style="text-align: left;">⏳ Pendiente (Fase 3)</td>
+<td style="text-align: left;"><code>src/engine/studio_ui.lua</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="4-diseno-propuesto-de-api-evolcanvas">4. Diseño Propuesto de API (<code>evol.Canvas</code>)<a class="headerlink" href="#4-diseno-propuesto-de-api-evolcanvas" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kd">local</span><span class="w"> </span><span class="nv">evol</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">require</span><span class="p">(</span><span class="s2">"src.engine.evol"</span><span class="p">)</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kd">local</span><span class="w"> </span><span class="nv">canvas</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">evol</span><span class="p">.</span><span class="py">Canvas</span><span class="p">.</span><span class="nf">new</span><span class="p">({</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="nv">renderMode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"ScreenSpaceOverlay"</span><span class="p">,</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="nv">referenceResolution</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="mi">1280</span><span class="p">,</span><span class="w"> </span><span class="mi">720</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="nv">matchWidthOrHeight</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">})</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="kd">local</span><span class="w"> </span><span class="nv">menu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">canvas</span><span class="p">:</span><span class="nf">addPanel</span><span class="p">({</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="nv">anchor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Center"</span><span class="p">,</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">  </span><span class="nv">size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="mi">360</span><span class="p">,</span><span class="w"> </span><span class="mi">320</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">  </span><span class="nv">layout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Vertical"</span><span class="p">,</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">  </span><span class="nv">spacing</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">  </span><span class="nv">padding</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="p">})</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="nv">menu</span><span class="p">:</span><span class="nf">addLabel</span><span class="p">({</span><span class="w"> </span><span class="nv">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"THE LAST LANTERN"</span><span class="p">,</span><span class="w"> </span><span class="nv">fontSize</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">24</span><span class="p">,</span><span class="w"> </span><span class="nv">align</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"center"</span><span class="w"> </span><span class="p">})</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="nv">menu</span><span class="p">:</span><span class="nf">addButton</span><span class="p">({</span><span class="w"> </span><span class="nv">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Jugar"</span><span class="p">,</span><span class="w"> </span><span class="nv">onClick</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kr">function</span><span class="p">()</span><span class="w"> </span><span class="nv">scenes</span><span class="p">:</span><span class="nf">startFirstScene</span><span class="p">()</span><span class="w"> </span><span class="kr">end</span><span class="w"> </span><span class="p">})</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="nv">menu</span><span class="p">:</span><span class="nf">addSlider</span><span class="p">({</span><span class="w"> </span><span class="nv">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Volumen"</span><span class="p">,</span><span class="w"> </span><span class="nv">min</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nv">max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nv">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.8</span><span class="p">,</span><span class="w"> </span><span class="nv">onChanged</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">v</span><span class="p">)</span><span class="w"> </span><span class="nv">audio</span><span class="p">:</span><span class="nf">setBusVolume</span><span class="p">(</span><span class="s2">"master"</span><span class="p">,</span><span class="w"> </span><span class="nv">v</span><span class="p">)</span><span class="w"> </span><span class="kr">end</span><span class="w"> </span><span class="p">})</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="nv">menu</span><span class="p">:</span><span class="nf">addToggle</span><span class="p">({</span><span class="w"> </span><span class="nv">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Pantalla completa"</span><span class="p">,</span><span class="w"> </span><span class="nv">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nv">onChanged</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">on</span><span class="p">)</span><span class="w"> </span><span class="nv">evol</span><span class="p">.</span><span class="py">window</span><span class="p">.</span><span class="nf">setFullscreen</span><span class="p">(</span><span class="nv">on</span><span class="p">)</span><span class="w"> </span><span class="kr">end</span><span class="w"> </span><span class="p">})</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="nv">menu</span><span class="p">:</span><span class="nf">addDropdown</span><span class="p">({</span><span class="w"> </span><span class="nv">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Calidad"</span><span class="p">,</span><span class="w"> </span><span class="nv">options</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"Baja"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Media"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Alta"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nv">index</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="p">})</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="nv">menu</span><span class="p">:</span><span class="nf">addButton</span><span class="p">({</span><span class="w"> </span><span class="nv">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Salir"</span><span class="p">,</span><span class="w"> </span><span class="nv">onClick</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kr">function</span><span class="p">()</span><span class="w"> </span><span class="nv">evol</span><span class="p">.</span><span class="py">event</span><span class="p">.</span><span class="nf">quit</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="kr">end</span><span class="w"> </span><span class="p">})</span>
+</code></pre></div>
+<hr />
+<h2 id="5-hoja-de-ruta-recomendada-3-fases">5. Hoja de Ruta Recomendada (3 Fases)<a class="headerlink" href="#5-hoja-de-ruta-recomendada-3-fases" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Fase 1 — Núcleo <code>Canvas</code> + <code>RectTransform</code> + <code>EventSystem</code></strong> (<code>src/engine/ui_canvas.lua</code>):</li>
+<li><code>CanvasScaler</code> (<code>ScaleWithScreenSize</code>), <code>Anchors</code>/<code>Pivot</code>, <code>GraphicRaycaster</code> con <code>isPointerOverUI()</code>, y navegación completa por <strong>ratón + teclado (<code>Tab</code>/Flechas/<code>Enter</code>/<code>Esc</code>) + mando (D-Pad/A/B)</strong>.</li>
+<li><strong>Fase 2 — Librería de Controles Interactivos</strong> (<code>Button</code>, <code>Toggle</code>, <code>Slider</code>, <code>Dropdown</code>, <code>InputField</code>, <code>ScrollView</code>, <code>Modal</code>) + plantilla lista de <strong>Menú Principal y Menú de Pausa</strong> conectada a <code>SceneManager</code> (<code>startFirstScene</code>), <code>Audio</code> y <code>SaveSystem</code>.</li>
+<li><strong>Fase 3 — Editor Visual de UI en EVOL Studio</strong>:</li>
+<li>Arrastrar controles desde una paleta al <code>Canvas</code>, ajustar <code>Anchors</code> visualmente y guardar el menú como <code>.ui.json</code>.</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Volver al principio
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado al portapapeles", "clipboard.copy": "Copiar al portapapeles", "search.result.more.one": "1 m\u00e1s en esta p\u00e1gina", "search.result.more.other": "# m\u00e1s en esta p\u00e1gina", "search.result.none": "No se encontraron documentos", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Teclee para comenzar b\u00fasqueda", "search.result.term.missing": "Falta", "select.version": "Seleccionar versi\u00f3n"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

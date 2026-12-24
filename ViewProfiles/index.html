@@ -1,0 +1,2578 @@
+
+<!doctype html>
+<html lang="es" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentación oficial de EVOL Engine — Motor 2D con iluminación diferida PBR, terreno de 6 capas, scripting C# → Lua y MCP local.">
+      
+      
+      
+        <link rel="canonical" href="https://leonidas10009.github.io/EVOL-Engine/ViewProfiles/">
+      
+      
+        <link rel="prev" href="../Reusable2D/">
+      
+      
+        <link rel="next" href="../ViewProfilesCatalog/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/evol-engine-icon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Perfiles de Vista 2D - EVOL Engine</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#perfiles-de-vista-2d-evol-engine" class="md-skip">
+          Saltar a contenido
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabecera">
+    <a href=".." title="EVOL Engine" class="md-header__button md-logo" aria-label="EVOL Engine" data-md-component="logo">
+      
+  <img src="../assets/evol-engine-icon.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EVOL Engine
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Perfiles de Vista 2D
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Cambiar a modo claro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo claro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Cambiar a modo oscuro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo oscuro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Búsqueda" placeholder="Búsqueda" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Buscar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpiar" aria-label="Limpiar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando búsqueda
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/leonidas10009/EVOL-Engine" title="Ir al repositorio" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    leonidas10009/EVOL-Engine
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Pestañas" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Inicio
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../EVOL_Studio/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  EVOL Studio IDE
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../EVOL_Facade_API/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API y Scripting
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../Integracion_MotorGfx/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Gráficos e Iluminación
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../Sistemas_Comerciales_P0/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Sistemas 2D y Física
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../Auditoria_Motor_Comercial/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  IA, MCP y Rendimiento
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navegación" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="EVOL Engine" class="md-nav__button md-logo" aria-label="EVOL Engine" data-md-component="logo">
+      
+  <img src="../assets/evol-engine-icon.png" alt="logo">
+
+    </a>
+    EVOL Engine
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/leonidas10009/EVOL-Engine" title="Ir al repositorio" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    leonidas10009/EVOL-Engine
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inicio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EVOL_Studio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Studio IDE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API y Scripting
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API y Scripting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EVOL_Facade_API/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fachada del Runtime (evol.*)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Scripting_UnityAPI_Investigacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Scripting API (C# → Lua)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Ejemplos_Codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ejemplos de Código (C# y Lua)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMPARATIVA_UNITY_Y_HOJA_DE_RUTA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparativa y Hoja de Ruta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gráficos e Iluminación
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Gráficos e Iluminación
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Integracion_MotorGfx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integración del Motor Gráfico PBR
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Lighting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iluminación Diferida 2D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../AdvancedLighting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iluminación Avanzada y Sombras
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PostProcessing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Posproceso HDR y AgX
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Shader_Graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Shader Graph (Nodos 2D)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../VFX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistema VFX y Partículas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas 2D y Física
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Sistemas 2D y Física
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P0 (Escenas, Guardado, A*, Audio, Input)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P1 (Profiler, I18n, Diálogos, Assets, Release)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P2 (Editor, Esqueleto 2D, Multijugador)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../UI_Canvas_Investigacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Investigación UI, Canvas y Menús (UGUI)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Physics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Física 2D (Box2D y Colliders)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Triggers_y_Volumenes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Triggers y Volúmenes de Zona
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Animation2D/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Animación 2D por Estados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PlatformerSystems/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas de Plataformas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Reusable2D/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Módulos 2D Reutilizables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Perfiles de Vista 2D
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Perfiles de Vista 2D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-taxonomia-del-articulo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Taxonomía del artículo
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-los-7-perfiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Los 7 perfiles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-los-7-movimientos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Los 7 movimientos
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-matriz-de-compatibilidad-vista-movimiento" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Matriz de compatibilidad vista ↔ movimiento
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-tipos-de-juego-13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Tipos de juego (13)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-caracteristicas-por-vista" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Características por vista
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-sistemas-del-motor-compatibles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Sistemas del motor compatibles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-reutilizacion-de-sprites-entre-vistas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Reutilización de sprites entre vistas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-laboratorio-visual-srcdemoview_lablua" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Laboratorio visual (src/demo/view_lab.lua)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-linea-de-comandos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Línea de comandos
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-api-lua" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. API Lua
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-capturas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Capturas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-verificacion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Verificación
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ViewProfilesCatalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Catálogo de Perfiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IA, MCP y Rendimiento
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    IA, MCP y Rendimiento
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Auditoria_Motor_Comercial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auditoría Nivel Comercial y Hoja de Ruta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MCP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Servidor MCP Local
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ONNX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IA Local (ONNX Runtime)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark 720p
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark_1080p/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark 1080p
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-taxonomia-del-articulo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Taxonomía del artículo
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-los-7-perfiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Los 7 perfiles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-los-7-movimientos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Los 7 movimientos
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-matriz-de-compatibilidad-vista-movimiento" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Matriz de compatibilidad vista ↔ movimiento
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-tipos-de-juego-13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Tipos de juego (13)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-caracteristicas-por-vista" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Características por vista
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-sistemas-del-motor-compatibles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Sistemas del motor compatibles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-reutilizacion-de-sprites-entre-vistas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Reutilización de sprites entre vistas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-laboratorio-visual-srcdemoview_lablua" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Laboratorio visual (src/demo/view_lab.lua)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-linea-de-comandos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Línea de comandos
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-api-lua" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. API Lua
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-capturas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Capturas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-verificacion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Verificación
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="perfiles-de-vista-2d-evol-engine">Perfiles de vista 2D — EVOL Engine<a class="headerlink" href="#perfiles-de-vista-2d-evol-engine" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p><strong>Repositorio del proyecto:</strong> <a href="https://github.com/leonidas10009/EVOL-Engine">github.com/leonidas10009/EVOL-Engine</a>
+<strong>Taxonomía de referencia:</strong> «Python Games – Vistas 2D» (<a href="https://zaragozamakerspace.com/leccion/python-games-vistas-2d/">Zaragoza Maker Space</a>)</p>
+</blockquote>
+<p><code>src/engine/view_profiles.lua</code> implementa el catálogo de <strong>perfiles de vista 2D</strong> de EVOL Engine: 7 vistas, 7 esquemas de movimiento, 13 tipos de juego, 8 características y 13 sistemas del motor, con proyección, inversa, profundidad, compatibilidades e informes. El catálogo completo se imprime con <code>--profiles=md</code> o <code>--profiles=json</code>, y el laboratorio visual de las 7 vistas vive en <code>src/demo/view_lab.lua</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Recurso</th>
+<th>Ruta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Catálogo y matemáticas</td>
+<td><a href="../src/engine/view_profiles.lua"><code>src/engine/view_profiles.lua</code></a></td>
+</tr>
+<tr>
+<td>Laboratorio visual (7 escenas)</td>
+<td><a href="../src/demo/view_lab.lua"><code>src/demo/view_lab.lua</code></a></td>
+</tr>
+<tr>
+<td>CLI (<code>--profile</code>, <code>--profile-movement</code>, <code>--profiles</code>)</td>
+<td><a href="../src/util/cli.lua"><code>src/util/cli.lua</code></a></td>
+</tr>
+<tr>
+<td>Pruebas (<code>View profiles:</code>, 11)</td>
+<td><a href="../tests/run.lua"><code>tests/run.lua</code></a></td>
+</tr>
+<tr>
+<td>Verificación reproducible</td>
+<td><a href="../check.py"><code>check.py</code></a></td>
+</tr>
+<tr>
+<td>Catálogo generado</td>
+<td><a href="../ViewProfilesCatalog/"><code>ViewProfilesCatalog.md</code></a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="1-taxonomia-del-articulo">1. Taxonomía del artículo<a class="headerlink" href="#1-taxonomia-del-articulo" title="Permanent link">&para;</a></h2>
+<p>El artículo clasifica las vistas 2D en dos familias:</p>
+<ul>
+<li><strong>Vistas planas:</strong> <code>Top</code> (tablero plano, sin profundidad aparente), <code>Side-Scroller</code> (corte lateral con capas de parallax) y <code>Top-Down</code> (suelo elevado con profundidad aparente). La vista <strong>Aérea</strong> es un caso especial de Top-Down con una capa aérea y sombra proyectada.</li>
+<li><strong>Vistas axonométricas:</strong> <code>Isométrica</code> (tres ejes iguales, simetrías reutilizables), <code>Dimétrica 45°</code> (dos ejes de suelo a 45° y vertical distinto) y <code>Oblicua</code> o caballera (cara frontal plana sin deformar curvas).</li>
+</ul>
+<p>Reglas que el catálogo codifica:</p>
+<ol>
+<li><strong>Top-Down</strong> admite los movimientos de todas las vistas planas (incluido el <code>platformer</code> de Side-Scroller) y añade movimiento/orientación diagonal a 45°, el estilo beat 'em up y la capa aérea.</li>
+<li>En <strong>Top-Down y aéreas</strong>, los espacios cerrados requieren recortar o volver translúcidos los muros delanteros (<code>wallCutaway</code>).</li>
+<li><strong>Side-Scroller</strong> consigue profundidad con capas de parallax (lejos se mueve menos que el plano de juego).</li>
+<li>La <strong>isométrica</strong> reutiliza sprites por proporciones iguales; la <strong>caballera</strong> conserva sin deformación la cara frontal (curvas incluidas).</li>
+<li>Se pueden <strong>mezclar vistas</strong> dentro de un mismo juego (p. ej. Top-Down con escenas aéreas).</li>
+</ol>
+<h2 id="2-los-7-perfiles">2. Los 7 perfiles<a class="headerlink" href="#2-los-7-perfiles" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Nombre</th>
+<th>Familia</th>
+<th>Ejes en pantalla (X / Y / Z)</th>
+<th>Profundidad</th>
+<th>Movimiento por defecto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>top</code></td>
+<td>Top</td>
+<td>plana</td>
+<td><code>(1,0)</code> / <code>(0,1)</code> / —</td>
+<td>sin orden (capas)</td>
+<td><code>4way</code></td>
+</tr>
+<tr>
+<td><code>side</code></td>
+<td>Side-Scroller</td>
+<td>plana</td>
+<td><code>(1,0)</code> / — / <code>(0,-1)</code></td>
+<td>capas (parallax)</td>
+<td><code>platformer</code></td>
+</tr>
+<tr>
+<td><code>topdown</code></td>
+<td>Top-Down</td>
+<td>plana</td>
+<td><code>(1,0)</code> / <code>(0,0.62)</code> / <code>(0,-1)</code></td>
+<td>Y del punto de apoyo</td>
+<td><code>4way</code></td>
+</tr>
+<tr>
+<td><code>aerial</code></td>
+<td>Aérea</td>
+<td>plana</td>
+<td><code>(1,0)</code> / <code>(0,0.62)</code> / <code>(0,-1)</code></td>
+<td>Y del punto de apoyo</td>
+<td><code>aerial</code></td>
+</tr>
+<tr>
+<td><code>isometric</code></td>
+<td>Isométrica</td>
+<td>axonométrica</td>
+<td><code>(cos30,0.5)</code> / <code>(-cos30,0.5)</code> / <code>(0,-1)</code></td>
+<td>X + Y + Z</td>
+<td><code>8way</code></td>
+</tr>
+<tr>
+<td><code>dimetric45</code></td>
+<td>Dimétrica 45°</td>
+<td>axonométrica</td>
+<td><code>(cos45,cos45)</code> / <code>(-cos45,cos45)</code> / <code>(0,-1.15)</code></td>
+<td>X + Y + Z</td>
+<td><code>8way</code></td>
+</tr>
+<tr>
+<td><code>oblique</code></td>
+<td>Oblicua (caballera)</td>
+<td>axonométrica</td>
+<td><code>(1,0)</code> / <code>(-0.65,0.45)</code> / <code>(0,-1)</code></td>
+<td>Y con desempate Z</td>
+<td><code>8way</code></td>
+</tr>
+</tbody>
+</table>
+<p>Convenio de mundo: <code>X</code> derecha, <code>Y</code> profundidad (hacia el fondo), <code>Z</code> altura; pantalla <code>U</code> derecha y <code>V</code> abajo. La proyección es una matriz 2×3 por vista (<code>project</code>), y <code>unprojectGround</code> / <code>unprojectFront</code> invierten en el plano del suelo o en la cara frontal cuando existe.</p>
+<h2 id="3-los-7-movimientos">3. Los 7 movimientos<a class="headerlink" href="#3-los-7-movimientos" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Nombre</th>
+<th>Plano</th>
+<th>Salto</th>
+<th>Altitud</th>
+<th>Vistas que lo admiten</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>4way</code></td>
+<td>4 direcciones</td>
+<td>suelo</td>
+<td>no</td>
+<td>no</td>
+<td>top, topdown, aerial, isometric, dimetric45, oblique</td>
+</tr>
+<tr>
+<td><code>8way</code></td>
+<td>8 direcciones</td>
+<td>suelo</td>
+<td>no</td>
+<td>no</td>
+<td>top, topdown, aerial, isometric, dimetric45, oblique</td>
+</tr>
+<tr>
+<td><code>diagonal45</code></td>
+<td>Diagonal 45°</td>
+<td>suelo</td>
+<td>no</td>
+<td>no</td>
+<td>top, topdown, aerial, isometric, dimetric45, oblique</td>
+</tr>
+<tr>
+<td><code>free</code></td>
+<td>Libre 360°</td>
+<td>suelo</td>
+<td>no</td>
+<td>no</td>
+<td>top, topdown, aerial, isometric, dimetric45, oblique</td>
+</tr>
+<tr>
+<td><code>platformer</code></td>
+<td>Lateral con salto</td>
+<td>lateral</td>
+<td>sí</td>
+<td>no</td>
+<td>side, topdown, aerial</td>
+</tr>
+<tr>
+<td><code>beatEmUp</code></td>
+<td>Lateral con profundidad</td>
+<td>suelo</td>
+<td>sí</td>
+<td>no</td>
+<td>topdown, aerial, isometric, dimetric45, oblique</td>
+</tr>
+<tr>
+<td><code>aerial</code></td>
+<td>Vuelo con altitud</td>
+<td>suelo</td>
+<td>no</td>
+<td>sí</td>
+<td>topdown, aerial</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-matriz-de-compatibilidad-vista-movimiento">4. Matriz de compatibilidad vista ↔ movimiento<a class="headerlink" href="#4-matriz-de-compatibilidad-vista-movimiento" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Movimiento</th>
+<th style="text-align: center;"><code>top</code></th>
+<th style="text-align: center;"><code>side</code></th>
+<th style="text-align: center;"><code>topdown</code></th>
+<th style="text-align: center;"><code>aerial</code></th>
+<th style="text-align: center;"><code>isometric</code></th>
+<th style="text-align: center;"><code>dimetric45</code></th>
+<th style="text-align: center;"><code>oblique</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>4way</code></td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>8way</code></td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>diagonal45</code></td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>free</code></td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>platformer</code></td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">—</td>
+</tr>
+<tr>
+<td><code>beatEmUp</code></td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>aerial</code></td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">—</td>
+</tr>
+</tbody>
+</table>
+<p>La fila completa (34 celdas activas) la genera <code>--profiles=md</code>; la versión viva está en <a href="../ViewProfilesCatalog/"><code>ViewProfilesCatalog.md</code></a>.</p>
+<h2 id="5-tipos-de-juego-13">5. Tipos de juego (13)<a class="headerlink" href="#5-tipos-de-juego-13" title="Permanent link">&para;</a></h2>
+<p>Cada tipo declara su vista principal, alternativas, movimientos admitidos y ejemplos:</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Vista principal</th>
+<th>Alternativas</th>
+<th>Movimientos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>arcade</code></td>
+<td><code>top</code></td>
+<td>—</td>
+<td>4way</td>
+</tr>
+<tr>
+<td><code>shmup</code></td>
+<td><code>top</code></td>
+<td>aerial</td>
+<td>8way, free</td>
+</tr>
+<tr>
+<td><code>plataformas</code></td>
+<td><code>side</code></td>
+<td>—</td>
+<td>platformer</td>
+</tr>
+<tr>
+<td><code>rpg-cenital</code></td>
+<td><code>topdown</code></td>
+<td>—</td>
+<td>4way, 8way, diagonal45</td>
+</tr>
+<tr>
+<td><code>twin-stick</code></td>
+<td><code>topdown</code></td>
+<td>top, aerial</td>
+<td>8way, free</td>
+</tr>
+<tr>
+<td><code>beat-em-up</code></td>
+<td><code>topdown</code></td>
+<td>oblique, aerial</td>
+<td>beatEmUp</td>
+</tr>
+<tr>
+<td><code>shooter-aereo</code></td>
+<td><code>aerial</code></td>
+<td>topdown</td>
+<td>aerial, free</td>
+</tr>
+<tr>
+<td><code>estrategia-isometrica</code></td>
+<td><code>isometric</code></td>
+<td>dimetric45</td>
+<td>4way, 8way</td>
+</tr>
+<tr>
+<td><code>puzzle-isometrico</code></td>
+<td><code>isometric</code></td>
+<td>dimetric45, oblique</td>
+<td>4way, 8way</td>
+</tr>
+<tr>
+<td><code>granja-diorama</code></td>
+<td><code>dimetric45</code></td>
+<td>isometric</td>
+<td>4way, 8way</td>
+</tr>
+<tr>
+<td><code>arcade-dimetrico</code></td>
+<td><code>dimetric45</code></td>
+<td>isometric</td>
+<td>8way, free</td>
+</tr>
+<tr>
+<td><code>aventura-caballera</code></td>
+<td><code>oblique</code></td>
+<td>—</td>
+<td>4way, 8way, free</td>
+</tr>
+<tr>
+<td><code>accion-caballera</code></td>
+<td><code>oblique</code></td>
+<td>topdown</td>
+<td>beatEmUp</td>
+</tr>
+</tbody>
+</table>
+<p>Cada perfil es vista principal de al menos un tipo de juego (lo verifica <code>ViewProfiles.validate()</code> y <code>check.py</code>).</p>
+<h2 id="6-caracteristicas-por-vista">6. Características por vista<a class="headerlink" href="#6-caracteristicas-por-vista" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Vista</th>
+<th style="text-align: center;">Profundidad</th>
+<th style="text-align: center;">Orden Z</th>
+<th style="text-align: center;">Altura</th>
+<th style="text-align: center;">Parallax</th>
+<th style="text-align: center;">Sombras aéreas</th>
+<th style="text-align: center;">Recorte de muros</th>
+<th style="text-align: center;">Frente 1:1</th>
+<th style="text-align: center;">Suelo 1:1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>top</code></td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">sí</td>
+</tr>
+<tr>
+<td><code>side</code></td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>topdown</code></td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>aerial</code></td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>isometric</code></td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>dimetric45</code></td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>oblique</code></td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">sí</td>
+<td style="text-align: center;">no</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-sistemas-del-motor-compatibles">7. Sistemas del motor compatibles<a class="headerlink" href="#7-sistemas-del-motor-compatibles" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Sistema</th>
+<th>Vistas</th>
+<th>Nota</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>renderer</code>, <code>animation</code>, <code>physics</code>, <code>vfx</code>, <code>audio</code></td>
+<td>las 7</td>
+<td>independientes de la proyección</td>
+</tr>
+<tr>
+<td><code>environment</code></td>
+<td>top, side, topdown, aerial</td>
+<td>adaptador lateral o cenital</td>
+</tr>
+<tr>
+<td><code>weather</code></td>
+<td>side</td>
+<td>lluvia/nieve/niebla sobre superficies laterales</td>
+</tr>
+<tr>
+<td><code>topdown_weather</code></td>
+<td>top, topdown, aerial</td>
+<td>efectos en pantalla</td>
+</tr>
+<tr>
+<td><code>reactive_mist</code></td>
+<td>side, topdown, aerial</td>
+<td>niebla deformable</td>
+</tr>
+<tr>
+<td><code>topdown_depth</code></td>
+<td>topdown, aerial</td>
+<td>pivote de suelo (topdown.lua)</td>
+</tr>
+<tr>
+<td><code>sprite_collider</code></td>
+<td>top, side, topdown, aerial</td>
+<td>colisión por alfa en pantalla</td>
+</tr>
+<tr>
+<td><code>deferred_lighting</code></td>
+<td>topdown, aerial</td>
+<td>pipeline diferido verificado</td>
+</tr>
+<tr>
+<td><code>scene_editor</code></td>
+<td>side</td>
+<td>editores de niveles laterales</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-reutilizacion-de-sprites-entre-vistas">8. Reutilización de sprites entre vistas<a class="headerlink" href="#8-reutilizacion-de-sprites-entre-vistas" title="Permanent link">&para;</a></h2>
+<p><code>spriteCompatibility(desde, hacia)</code> devuelve <code>identical</code>, <code>front-plane</code> o <code>none</code>:</p>
+<ul>
+<li><strong>identical</strong> (9 pares): mismo perfil, o misma proyección de ejes. Solo <code>topdown ↔ aerial</code> comparten ejes entre perfiles distintos, así que el arte de suelo se reutiliza tal cual.</li>
+<li><strong>front-plane</strong> (2 pares): <code>side ↔ oblique</code>. La cara frontal X/Z es 1:1 en ambas, así que los sprites frontales se reutilizan sin deformar curvas; el arte de profundidad no.</li>
+<li><strong>none</strong> (38 pares): las proporciones de los ejes cambian; hay que redibujar.</li>
+</ul>
+<h2 id="9-laboratorio-visual-srcdemoview_lablua">9. Laboratorio visual (<code>src/demo/view_lab.lua</code>)<a class="headerlink" href="#9-laboratorio-visual-srcdemoview_lablua" title="Permanent link">&para;</a></h2>
+<p><code>--profile=PERFIL</code> abre un laboratorio de 1280×720 con una escena procedural por perfil, HUD de direcciones, panel de características y gizmo de ejes. En modo captura (<code>--screenshot</code>) congela el tiempo (<code>--time</code>/<code>simTime</code>) para que la imagen sea reproducible.</p>
+<table>
+<thead>
+<tr>
+<th>Entrada</th>
+<th>Acción</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>←</code> / <code>→</code>, <code>A</code> / <code>D</code>, <code>Tab</code></td>
+<td>Perfil anterior / siguiente (envuelve)</td>
+</tr>
+<tr>
+<td><code>1</code>–<code>7</code></td>
+<td>Saltar directamente al perfil n</td>
+</tr>
+<tr>
+<td><code>↑</code> / <code>↓</code>, <code>W</code> / <code>S</code>, <code>M</code></td>
+<td>Movimiento anterior / siguiente del perfil actual</td>
+</tr>
+<tr>
+<td><code>H</code> o <code>F1</code></td>
+<td>Mostrar u ocultar el HUD</td>
+</tr>
+<tr>
+<td><code>Espacio</code> o <code>P</code></td>
+<td>Pausar / reanudar la animación</td>
+</tr>
+<tr>
+<td><code>R</code></td>
+<td>Reiniciar el tiempo de simulación</td>
+</tr>
+<tr>
+<td><code>F12</code></td>
+<td>Captura PNG en modo interactivo</td>
+</tr>
+<tr>
+<td><code>Esc</code></td>
+<td>Salir</td>
+</tr>
+</tbody>
+</table>
+<p>Si el movimiento elegido no es compatible con el perfil, el laboratorio cae al <code>defaultMovement</code> del perfil.</p>
+<h2 id="10-linea-de-comandos">10. Línea de comandos<a class="headerlink" href="#10-linea-de-comandos" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nv">$lovec</span> <span class="p">=</span> <span class="s2">".\tools\love-11.5\love-11.5-win64\lovec.exe"</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c"># Laboratorio de una vista (acepta alias en español: --profile=aerea, --profile=isometrica…)</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="p">&amp;</span> <span class="nv">$lovec</span> <span class="p">.</span> <span class="p">-</span><span class="n">-profile</span><span class="p">=</span><span class="n">topdown</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">&amp;</span> <span class="nv">$lovec</span> <span class="p">.</span> <span class="p">-</span><span class="n">-profile</span><span class="p">=</span><span class="n">dimetric45</span> <span class="p">-</span><span class="n">-profile-movement</span><span class="p">=</span><span class="n">8way</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="c"># Captura reproducible de un perfil</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">&amp;</span> <span class="nv">$lovec</span> <span class="p">.</span> <span class="p">-</span><span class="n">-profile</span><span class="p">=</span><span class="n">isometric</span> <span class="p">-</span><span class="n">-screenshot</span><span class="p">=</span><span class="n">docs</span><span class="p">\</span><span class="n">capturas</span><span class="p">\</span><span class="n">perfil_isometric</span><span class="p">.</span><span class="n">png</span> <span class="p">-</span><span class="n">-frames</span><span class="p">=</span><span class="n">4</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="c"># Catálogo completo en Markdown o JSON</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">&amp;</span> <span class="nv">$lovec</span> <span class="p">.</span> <span class="p">-</span><span class="n">-profiles</span><span class="p">=</span><span class="nb">md</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">&amp;</span> <span class="nv">$lovec</span> <span class="p">.</span> <span class="p">-</span><span class="n">-profiles</span><span class="p">=</span><span class="n">json</span>
+</code></pre></div>
+<p><code>--profile</code>, <code>--profile-movement</code> y <code>--profiles</code> son modos independientes: combinarse con <code>--test</code>, <code>--benchmark</code>, <code>--screenshot</code> u otros modos produce un error de argumentos (código de salida 2). <code>--profile-movement</code> requiere <code>--profile</code> y debe ser compatible con el perfil.</p>
+<h2 id="11-api-lua">11. API Lua<a class="headerlink" href="#11-api-lua" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kd">local</span><span class="w"> </span><span class="nv">VP</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">require</span><span class="p">(</span><span class="s2">"src.engine.view_profiles"</span><span class="p">)</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nv">VP</span><span class="p">.</span><span class="nf">resolve</span><span class="p">(</span><span class="s2">"aérea"</span><span class="p">)</span><span class="w">            </span><span class="c1">-- → "aerial" (alias ES/EN normalizados)</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nv">VP</span><span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="s2">"isometric"</span><span class="p">).</span><span class="nv">axes</span><span class="w">       </span><span class="c1">-- ejes de proyección en pantalla</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="kd">local</span><span class="w"> </span><span class="nv">u</span><span class="p">,</span><span class="w"> </span><span class="nv">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">VP</span><span class="p">.</span><span class="nf">project</span><span class="p">(</span><span class="s2">"isometric"</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w">   </span><span class="c1">-- mundo → pantalla</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="kd">local</span><span class="w"> </span><span class="nv">x</span><span class="p">,</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">VP</span><span class="p">.</span><span class="nf">unprojectGround</span><span class="p">(</span><span class="s2">"topdown"</span><span class="p">,</span><span class="w"> </span><span class="nv">u</span><span class="p">,</span><span class="w"> </span><span class="nv">v</span><span class="p">)</span><span class="w"> </span><span class="c1">-- pantalla → suelo</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nv">VP</span><span class="p">.</span><span class="nf">depthKey</span><span class="p">(</span><span class="s2">"isometric"</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w">               </span><span class="c1">-- clave de ordenación (painter)</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="nv">VP</span><span class="p">.</span><span class="nf">supportsMovement</span><span class="p">(</span><span class="s2">"top"</span><span class="p">,</span><span class="w"> </span><span class="s2">"platformer"</span><span class="p">)</span><span class="w">        </span><span class="c1">-- → false</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="nv">VP</span><span class="p">.</span><span class="nf">movementsFor</span><span class="p">(</span><span class="s2">"topdown"</span><span class="p">)</span><span class="w">                      </span><span class="c1">-- lista de movimientos</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="nv">VP</span><span class="p">.</span><span class="nf">spriteCompatibility</span><span class="p">(</span><span class="s2">"side"</span><span class="p">,</span><span class="w"> </span><span class="s2">"oblique"</span><span class="p">).</span><span class="nv">level</span><span class="w"> </span><span class="c1">-- → "front-plane"</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="nv">VP</span><span class="p">.</span><span class="nf">validate</span><span class="p">().</span><span class="nv">ok</span><span class="w">                                 </span><span class="c1">-- → true</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="nb">io.write</span><span class="p">(</span><span class="nv">VP</span><span class="p">.</span><span class="nf">report</span><span class="p">(</span><span class="s2">"md"</span><span class="p">))</span><span class="w">                        </span><span class="c1">-- catálogo Markdown</span>
+</code></pre></div>
+<p><code>list</code>, <code>movementsFor</code>, <code>viewsForMovement</code>, <code>systemsFor</code> y similares devuelven copias defensivas; consultar un perfil o movimiento inexistente lanza un error con mensaje <code>Unknown …</code>.</p>
+<h2 id="12-capturas">12. Capturas<a class="headerlink" href="#12-capturas" title="Permanent link">&para;</a></h2>
+<p>Las 7 vistas del laboratorio, capturadas a 1280×720:</p>
+<table>
+<thead>
+<tr>
+<th>Vista</th>
+<th>Archivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top</td>
+<td><a href="../capturas/perfil_top.png"><code>perfil_top.png</code></a></td>
+</tr>
+<tr>
+<td>Side-Scroller</td>
+<td><a href="../capturas/perfil_side.png"><code>perfil_side.png</code></a></td>
+</tr>
+<tr>
+<td>Top-Down</td>
+<td><a href="../capturas/perfil_topdown.png"><code>perfil_topdown.png</code></a></td>
+</tr>
+<tr>
+<td>Aérea</td>
+<td><a href="../capturas/perfil_aerial.png"><code>perfil_aerial.png</code></a></td>
+</tr>
+<tr>
+<td>Isométrica</td>
+<td><a href="../capturas/perfil_isometric.png"><code>perfil_isometric.png</code></a></td>
+</tr>
+<tr>
+<td>Dimétrica 45°</td>
+<td><a href="../capturas/perfil_dimetric45.png"><code>perfil_dimetric45.png</code></a></td>
+</tr>
+<tr>
+<td>Oblicua (caballera)</td>
+<td><a href="../capturas/perfil_oblique.png"><code>perfil_oblique.png</code></a></td>
+</tr>
+</tbody>
+</table>
+<p>Hoja de contacto con las 7: <a href="../capturas/perfiles_contacto.png"><code>perfiles_contacto.png</code></a>.</p>
+<h2 id="13-verificacion">13. Verificación<a class="headerlink" href="#13-verificacion" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Pruebas:</strong> la suite de LÖVE suma <strong>79 pruebas</strong>. De ellas, 11 llevan el prefijo <code>View profiles:</code> (catálogo, proyección, profundidad, movimiento, tipos de juego, características, sprites, informes, CLI, laboratorio y puente con topdown.lua); la suite incluye además el posproceso HDR y la reproyección de radiancia. Filtro: <code>lovec . --test --test-filter="View profiles"</code>.</li>
+<li><strong>check.py:</strong> <code>python check.py</code> ejecuta la suite completa, el filtro <code>View profiles:</code>, los catálogos JSON/MD, la CLI, las capturas PNG (valida chunks, filtros y píxeles), la documentación, el catálogo MCP y el estado de Git. Devuelve PASS/FAIL y un informe en <code>check_artifacts/check_report.json</code>.</li>
+<li><strong>MCP:</strong> la integración <code>view_profiles</code> está registrada en <code>tools/lumen_mcp/integration_catalog.py</code> con el filtro <code>View profiles:</code>; se valida con <code>validate_engine_integration</code>. Ver <a href="../MCP/">MCP.md</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Volver al principio
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado al portapapeles", "clipboard.copy": "Copiar al portapapeles", "search.result.more.one": "1 m\u00e1s en esta p\u00e1gina", "search.result.more.other": "# m\u00e1s en esta p\u00e1gina", "search.result.none": "No se encontraron documentos", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Teclee para comenzar b\u00fasqueda", "search.result.term.missing": "Falta", "select.version": "Seleccionar versi\u00f3n"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

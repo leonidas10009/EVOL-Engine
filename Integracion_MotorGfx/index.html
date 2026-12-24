@@ -1,0 +1,2268 @@
+
+<!doctype html>
+<html lang="es" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentación oficial de EVOL Engine — Motor 2D con iluminación diferida PBR, terreno de 6 capas, scripting C# → Lua y MCP local.">
+      
+      
+      
+        <link rel="canonical" href="https://leonidas10009.github.io/EVOL-Engine/Integracion_MotorGfx/">
+      
+      
+        <link rel="prev" href="../COMPARATIVA_UNITY_Y_HOJA_DE_RUTA/">
+      
+      
+        <link rel="next" href="../Lighting/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/evol-engine-icon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Integración del Motor Gráfico PBR - EVOL Engine</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#integracion-de-las-mejoras-de-motor_gfx-en-evol-engine" class="md-skip">
+          Saltar a contenido
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabecera">
+    <a href=".." title="EVOL Engine" class="md-header__button md-logo" aria-label="EVOL Engine" data-md-component="logo">
+      
+  <img src="../assets/evol-engine-icon.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EVOL Engine
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Integración del Motor Gráfico PBR
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Cambiar a modo claro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo claro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Cambiar a modo oscuro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo oscuro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Búsqueda" placeholder="Búsqueda" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Buscar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpiar" aria-label="Limpiar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando búsqueda
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/leonidas10009/EVOL-Engine" title="Ir al repositorio" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    leonidas10009/EVOL-Engine
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Pestañas" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Inicio
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../EVOL_Studio/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  EVOL Studio IDE
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../EVOL_Facade_API/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API y Scripting
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Gráficos e Iluminación
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../Sistemas_Comerciales_P0/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Sistemas 2D y Física
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../Auditoria_Motor_Comercial/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  IA, MCP y Rendimiento
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navegación" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="EVOL Engine" class="md-nav__button md-logo" aria-label="EVOL Engine" data-md-component="logo">
+      
+  <img src="../assets/evol-engine-icon.png" alt="logo">
+
+    </a>
+    EVOL Engine
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/leonidas10009/EVOL-Engine" title="Ir al repositorio" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    leonidas10009/EVOL-Engine
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inicio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EVOL_Studio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Studio IDE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API y Scripting
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API y Scripting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EVOL_Facade_API/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fachada del Runtime (evol.*)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Scripting_UnityAPI_Investigacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Scripting API (C# → Lua)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Ejemplos_Codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ejemplos de Código (C# y Lua)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMPARATIVA_UNITY_Y_HOJA_DE_RUTA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparativa y Hoja de Ruta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gráficos e Iluminación
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Gráficos e Iluminación
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integración del Motor Gráfico PBR
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integración del Motor Gráfico PBR
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-que-aporta-el-prototipo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Qué aporta el prototipo
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-que-ya-tenia-evol-engine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Qué ya tenía EVOL Engine
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-matriz-de-decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Matriz de decisión
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-arquitectura-integrada" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Arquitectura integrada
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Arquitectura integrada">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#archivos-nuevos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Archivos nuevos
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#archivos-modificados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Archivos modificados
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-uso" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Uso
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Uso">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#compatibilidad-y-respaldo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compatibilidad y respaldo
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-relacion-con-docspostprocessingmd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Relación con docs/PostProcessing.md
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-verificacion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Verificación
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Lighting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iluminación Diferida 2D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../AdvancedLighting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iluminación Avanzada y Sombras
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PostProcessing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Posproceso HDR y AgX
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Shader_Graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Shader Graph (Nodos 2D)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../VFX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistema VFX y Partículas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas 2D y Física
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Sistemas 2D y Física
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P0 (Escenas, Guardado, A*, Audio, Input)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P1 (Profiler, I18n, Diálogos, Assets, Release)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P2 (Editor, Esqueleto 2D, Multijugador)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../UI_Canvas_Investigacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Investigación UI, Canvas y Menús (UGUI)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Physics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Física 2D (Box2D y Colliders)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Triggers_y_Volumenes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Triggers y Volúmenes de Zona
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Animation2D/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Animación 2D por Estados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PlatformerSystems/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas de Plataformas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Reusable2D/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Módulos 2D Reutilizables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ViewProfiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Perfiles de Vista 2D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ViewProfilesCatalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Catálogo de Perfiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IA, MCP y Rendimiento
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    IA, MCP y Rendimiento
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Auditoria_Motor_Comercial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auditoría Nivel Comercial y Hoja de Ruta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MCP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Servidor MCP Local
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ONNX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IA Local (ONNX Runtime)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark 720p
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark_1080p/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark 1080p
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-que-aporta-el-prototipo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Qué aporta el prototipo
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-que-ya-tenia-evol-engine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Qué ya tenía EVOL Engine
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-matriz-de-decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Matriz de decisión
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-arquitectura-integrada" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Arquitectura integrada
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Arquitectura integrada">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#archivos-nuevos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Archivos nuevos
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#archivos-modificados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Archivos modificados
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-uso" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Uso
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Uso">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#compatibilidad-y-respaldo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compatibilidad y respaldo
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-relacion-con-docspostprocessingmd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Relación con docs/PostProcessing.md
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-verificacion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Verificación
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="integracion-de-las-mejoras-de-motor_gfx-en-evol-engine">Integración de las mejoras de <code>motor_gfx</code> en EVOL Engine<a class="headerlink" href="#integracion-de-las-mejoras-de-motor_gfx-en-evol-engine" title="Permanent link">&para;</a></h1>
+<p>Revisión del prototipo externo <code>motor_gfx</code> y de su encaje en el pipeline de
+EVOL Engine (Lumen 2D, LÖVE 11.5), con las decisiones tomadas y el detalle de lo
+integrado. El objetivo es incorporar las mejoras de imagen que aportan valor sin
+romper la arquitectura diferida 2-D, las estadísticas del <code>Renderer</code>, las vistas
+de depuración ni el soporte de respaldo sin HDR.</p>
+<h2 id="1-que-aporta-el-prototipo">1. Qué aporta el prototipo<a class="headerlink" href="#1-que-aporta-el-prototipo" title="Permanent link">&para;</a></h2>
+<p><code>motor_gfx</code> es un renderizador 2-D diferido autocontenido con:</p>
+<table>
+<thead>
+<tr>
+<th>Área</th>
+<th>Implementación del prototipo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G-buffer</td>
+<td>MRT de 4 canvas (albedo, normales, emisivo y oclusor) con <code>love_Canvases</code> en GLSL 3.</td>
+</tr>
+<tr>
+<td>Luces y sombras</td>
+<td>Mapa 1-D de 720 × 1 por luz, con 192 pasos de rayo por luz para oclusión y sombra proyectada.</td>
+</tr>
+<tr>
+<td>Escena HDR</td>
+<td>Acumulación en <code>rgba16f</code> con composición propia.</td>
+</tr>
+<tr>
+<td>Iluminación global</td>
+<td>Radiance cascades con <em>jump flooding</em>, reproyección del historial, rebote y recogida consciente de normales desde el G-buffer.</td>
+</tr>
+<tr>
+<td>Bloom</td>
+<td>Pirámide de 6 niveles: reducción de 13 tomas y ampliación con tienda 3 × 3.</td>
+</tr>
+<tr>
+<td>Posproceso</td>
+<td>Buffer de distorsión en pantalla, aberración cromática radial, exposición, ACES, LUT 3-D procedural en tira 1024 × 32, viñeta <code>smoothstep</code> y grano de película.</td>
+</tr>
+<tr>
+<td>API</td>
+<td><code>gfx.newMaterial</code>, <code>gfx.newLight</code>, <code>gfx.beginScene/draw/endScene</code>, ajustes globales en <code>gfx.settings</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-que-ya-tenia-evol-engine">2. Qué ya tenía EVOL Engine<a class="headerlink" href="#2-que-ya-tenia-evol-engine" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Área</th>
+<th>Estado previo en EVOL Engine</th>
+<th>Archivos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G-buffer</td>
+<td>Tres pasadas separadas (albedo, normales, emisión) con <code>SpriteBatch</code> reutilizados, orden por profundidad y emisión aditiva; pase opcional de dueños de sprites.</td>
+<td><code>src/engine/deferred.lua</code>, <code>src/engine/renderer.lua</code></td>
+</tr>
+<tr>
+<td>Luces y sombras</td>
+<td>Acumulación aditiva HDR (<code>rgba16f</code>, respaldo <code>rgba8</code>), sombras analíticas de segmento contra cajas, hasta 12 oclusores cercanos por luz, altura de sprites, PCSS-lite y exclusión del oclusor propio.</td>
+<td><code>src/engine/deferred.lua</code>, <code>shaders/light.glsl</code></td>
+</tr>
+<tr>
+<td>Radiancia indirecta</td>
+<td><code>radiance_cascades.lua</code> con campo de distancias por <em>jump flooding</em>, emisores explícitos, rebote y canvas HDR; reinicio del historial al mover la cámara.</td>
+<td><code>src/engine/radiance_cascades.lua</code>, <code>src/engine/renderer.lua</code></td>
+</tr>
+<tr>
+<td>Bloom</td>
+<td>Un solo nivel a media resolución: extracción con umbral fijo 0,65, dos pasadas de desenfoque separable y suma antes del tone mapping.</td>
+<td><code>src/engine/deferred.lua</code>, <code>shaders/bloom.glsl</code></td>
+</tr>
+<tr>
+<td>Presentación</td>
+<td>Un único pase <code>combine.glsl</code>: albedo × (ambiente + luz + radiancia) + emisión, viñeta lineal, ACES y gamma; vistas de depuración integradas.</td>
+<td><code>shaders/combine.glsl</code></td>
+</tr>
+<tr>
+<td>HDR</td>
+<td>Canvas <code>light</code> en <code>rgba16f</code> con detección por <code>pcall</code> y respaldo RGBA8 (<code>allowHDR = false</code>).</td>
+<td><code>src/engine/deferred.lua</code></td>
+</tr>
+<tr>
+<td>Depuración</td>
+<td><code>debugMode</code> 0–4 salta el postproceso y muestra albedo, normales, luz acumulada o emisión.</td>
+<td><code>shaders/combine.glsl</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-matriz-de-decision">3. Matriz de decisión<a class="headerlink" href="#3-matriz-de-decision" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Mejora del prototipo</th>
+<th>Decisión</th>
+<th>Motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bloom multinivel con umbral de rodilla suave</td>
+<td><strong>Adoptado y adaptado</strong></td>
+<td>Es una mejora directa sobre el bloom de un nivel y conserva el significado de <code>frame.bloom</code> (suma normalizada por el número de niveles).</td>
+</tr>
+<tr>
+<td>LUT 3-D procedural en tira 1024 × 32</td>
+<td><strong>Adoptado</strong></td>
+<td>Permite <em>color grading</em> reproducible sin texturas 3-D; <code>Deferred.makeLUT(fn)</code> genera la tira y el pase final interpola entre cortes de azul.</td>
+</tr>
+<tr>
+<td>Distorsión en espacio de pantalla</td>
+<td><strong>Adoptado</strong></td>
+<td>Útil para ondas de choque y calor; se integra como <code>frame.distortion</code> y buffer <code>renderDistortion(camera, draw)</code> con desplazamientos en píxeles (r, g).</td>
+</tr>
+<tr>
+<td>Aberración cromática radial, viñeta <code>smoothstep</code> y grano de película</td>
+<td><strong>Adoptado y parametrizado</strong></td>
+<td>Son uniforms del pase final (<code>aberration</code>, <code>vignette</code>, <code>grain</code>); la viñeta pasa a curva suave y el grano usa <code>frame.time</code> para ser reproducible.</td>
+</tr>
+<tr>
+<td>Escena lineal HDR separada de la presentación</td>
+<td><strong>Adoptado</strong></td>
+<td>El nuevo canvas <code>scene</code> (<code>scene_hdr.glsl</code>) es la entrada del bloom y del pase final; mantiene la fórmula de iluminación existente y permite depuración sin cambios.</td>
+</tr>
+<tr>
+<td>Reproyección del historial de radiancia</td>
+<td><strong>Adoptado</strong></td>
+<td>Se aplica en <code>renderRadiance</code> y en el shader de preparación de <code>radiance_cascades</code>: corrige desplazamiento, zoom y vibración de cámara, y solo reinicia el historial ante saltos grandes (&gt; 4× zoom o fuera de pantalla).</td>
+</tr>
+<tr>
+<td>Reescribir el renderizador con MRT de 4 canvas</td>
+<td><strong>Rechazado</strong></td>
+<td>Obligaría a rehacer la agrupación por lotes, el orden por profundidad, la emisión aditiva, el pase de dueños y las sombras de sprites. LÖVE 11.5 sí admite MRT con <code>love_Canvases</code> en GLSL 3 (<code>multicanvas &gt;= 4</code>), pero el coste de integración no compensa: el G-buffer actual cubre las mismas necesidades y conserva las vistas de depuración y las pruebas.</td>
+</tr>
+<tr>
+<td>Mapas de sombras 1-D de 720 × 192 pasos por luz</td>
+<td><strong>Rechazado</strong></td>
+<td>Las sombras analíticas actuales cubren oclusores fuera de pantalla, alturas parciales, focos y oclusión por dueño con mucho menos coste por luz que 192 pasos por píxel de mapa.</td>
+</tr>
+<tr>
+<td>Iluminación global automática desde emisión/oclusor del G-buffer</td>
+<td><strong>Rechazado por ahora</strong></td>
+<td>El buffer de emisión incluye halos y VFX aditivos que no representan superficies radiantes físicas, y no existe máscara de oclusores en el G-buffer. La base de radiancia actual usa emisores y muros explícitos, más controlables. Queda como ampliación futura acoplar emisores del G-buffer y una recogida consciente de normales.</td>
+</tr>
+<tr>
+<td>API <code>gfx.*</code> y sustitución del pipeline</td>
+<td><strong>No adoptada</strong></td>
+<td>EVOL Engine mantiene su API (<code>Deferred</code>, <code>Renderer</code>, <code>frame.*</code>) y sus pruebas; las mejoras se han incorporado como módulos y opciones compatibles.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-arquitectura-integrada">4. Arquitectura integrada<a class="headerlink" href="#4-arquitectura-integrada" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>G-buffer (diffuse, normal, emission)
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>        │
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>        ▼
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>renderLights ──► light (rgba16f/ rgba8)
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>        │
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>        ├──► renderRadiance (radiance cascades, 192×128) ──► luz indirecta
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>        ▼
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>composeScene (scene_hdr.glsl) ──► scene (rgba16f / rgba8, lineal HDR)
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        │
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>        ├──► renderDistortion(opcional) ──► distort (desplazamientos en píxeles)
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>        ▼
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>renderBloom (postfx_down.glsl / postfx_up.glsl) ──► pirámide de 6 mips
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>        │
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>        ▼
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>present (postfx_final.glsl)
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>  distorsión → aberración radial → bloom aditivo normalizado → exposición
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>  → ACES → gamma → LUT 3-D → viñeta smoothstep → grano
+</code></pre></div>
+<p>Con <code>frame.debugMode &gt; 0</code> no se ejecuta <code>composeScene</code>, <code>renderBloom</code> devuelve
+<code>nil</code>, no se prepara distorsión y <code>present</code> usa la ruta clásica de
+<code>combine.glsl</code>, de modo que las cinco vistas de diagnóstico siguen intactas.</p>
+<h3 id="archivos-nuevos">Archivos nuevos<a class="headerlink" href="#archivos-nuevos" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Archivo</th>
+<th>Función</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/engine/postfx.lua</code></td>
+<td>Módulo de posproceso: pirámide de bloom, LUT procedural, buffer de distorsión y pase final.</td>
+</tr>
+<tr>
+<td><code>shaders/scene_hdr.glsl</code></td>
+<td>Composición de la escena en espacio lineal HDR sobre el canvas <code>scene</code>.</td>
+</tr>
+<tr>
+<td><code>shaders/postfx_down.glsl</code></td>
+<td>Reducción de 13 tomas con umbral y rodilla suave en la primera pasada.</td>
+</tr>
+<tr>
+<td><code>shaders/postfx_up.glsl</code></td>
+<td>Ampliación con filtro tienda 3 × 3, acumulada con mezcla aditiva.</td>
+</tr>
+<tr>
+<td><code>shaders/postfx_final.glsl</code></td>
+<td>Pase final: distorsión, aberración, bloom, exposición, ACES, LUT, viñeta y grano.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="archivos-modificados">Archivos modificados<a class="headerlink" href="#archivos-modificados" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Archivo</th>
+<th>Cambio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>shaders/deferred.lua</code></td>
+<td>Carga también <code>scene_hdr.glsl</code>.</td>
+</tr>
+<tr>
+<td><code>src/engine/deferred.lua</code></td>
+<td>Canvas <code>scene</code>, <code>composeScene</code>, <code>renderBloom</code> sobre la pirámide, <code>renderDistortion</code>, <code>present</code> con <code>PostFX</code>, <code>setLUT</code>, <code>makeLUT</code>, <code>release</code>; libera los canvas anteriores al redimensionar y propaga el respaldo LDR.</td>
+</tr>
+<tr>
+<td><code>src/engine/renderer.lua</code></td>
+<td>Compone la escena antes del bloom, admite <code>frame.distortion</code>, contabiliza el pase de composición y reproyecta el historial de radiancia con posición, zoom y vibración.</td>
+</tr>
+<tr>
+<td><code>src/engine/radiance_cascades.lua</code></td>
+<td>Uniforme <code>reproyectar</code> y muestreo del historial en la posición anterior; contador <code>historyResets</code> para las pruebas.</td>
+</tr>
+<tr>
+<td><code>src/demo/world.lua</code></td>
+<td>Valores de acabado (<code>vignette = 0.30</code> con curva suave, <code>grain = 0.018</code>, <code>aberration = 0.5</code>, <code>bloomThreshold = 0.65</code>, <code>bloomSoftness = 0.2</code>) y <code>frame.time</code> sincronizado para grano reproducible.</td>
+</tr>
+<tr>
+<td><code>tests/run.lua</code></td>
+<td>Tres pruebas nuevas: LUT y bloom multinivel; composición con LUT, distorsión y vistas de depuración; reproyección del historial de radiancia.</td>
+</tr>
+<tr>
+<td><code>shaders/bloom.glsl</code></td>
+<td>Se conserva como referencia histórica; el pipeline ya no lo carga.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-uso">5. Uso<a class="headerlink" href="#5-uso" title="Permanent link">&para;</a></h2>
+<p>El renderizador de la demo ya aplica el acabado con los valores de <code>world.lua</code>.
+Para controlarlo desde una escena o una integración propia, se pasan campos en
+<code>frame</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Efecto</th>
+<th>Valor por defecto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bloom</code></td>
+<td>Intensidad del bloom aditivo (0 lo desactiva).</td>
+<td><code>0</code> en la demo base; <code>0.55</code> en <code>--lighting</code></td>
+</tr>
+<tr>
+<td><code>bloomLevels</code></td>
+<td>Niveles de la pirámide (1–6).</td>
+<td><code>6</code></td>
+</tr>
+<tr>
+<td><code>bloomThreshold</code> / <code>bloomSoftness</code></td>
+<td>Umbral y rodilla suave de la extracción.</td>
+<td><code>0.65</code> / <code>0.2</code></td>
+</tr>
+<tr>
+<td><code>lut</code>, <code>lutMix</code></td>
+<td>Imagen LUT y mezcla [0, 1].</td>
+<td><code>nil</code> / <code>1</code></td>
+</tr>
+<tr>
+<td><code>grain</code></td>
+<td>Amplitud del grano de película.</td>
+<td><code>0.018</code> en la demo</td>
+</tr>
+<tr>
+<td><code>aberration</code></td>
+<td>Intensidad de la aberración radial.</td>
+<td><code>0.5</code> en la demo</td>
+</tr>
+<tr>
+<td><code>vignette</code></td>
+<td>Intensidad de la viñeta <code>smoothstep</code>.</td>
+<td><code>0.30</code> en la demo</td>
+</tr>
+<tr>
+<td><code>distortion</code></td>
+<td>Función que dibuja desplazamientos en píxeles (r = x, g = y) con mezcla aditiva.</td>
+<td><code>nil</code></td>
+</tr>
+<tr>
+<td><code>time</code></td>
+<td>Semilla temporal del grano (se reduce módulo 64).</td>
+<td><code>love.timer.getTime()</code></td>
+</tr>
+<tr>
+<td><code>exposure</code></td>
+<td>Exposición antes de ACES.</td>
+<td><code>1.15</code> en la demo</td>
+</tr>
+</tbody>
+</table>
+<p>Ejemplo de LUT propia:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kd">local</span><span class="w"> </span><span class="nv">Deferred</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">require</span><span class="p">(</span><span class="s2">"src.engine.deferred"</span><span class="p">)</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kd">local</span><span class="w"> </span><span class="nv">lut</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">Deferred</span><span class="p">.</span><span class="nf">makeLUT</span><span class="p">(</span><span class="kr">function</span><span class="p">(</span><span class="nv">r</span><span class="p">,</span><span class="w"> </span><span class="nv">g</span><span class="p">,</span><span class="w"> </span><span class="nv">b</span><span class="p">)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="c1">-- r, g, b en [0, 1]; devuelve el color graduado.</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="kr">return</span><span class="w"> </span><span class="nv">r</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1.04</span><span class="p">,</span><span class="w"> </span><span class="nv">g</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1.02</span><span class="p">,</span><span class="w"> </span><span class="nv">b</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.96</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="kr">end</span><span class="p">)</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nv">world</span><span class="p">:</span><span class="nf">getFrame</span><span class="p">().</span><span class="nv">lut</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">lut</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nv">world</span><span class="p">:</span><span class="nf">getFrame</span><span class="p">().</span><span class="nv">lutMix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.8</span>
+</code></pre></div>
+<p>La LUT pertenece a quien la crea: <code>PostFX</code> no la libera. También se puede fijar
+una LUT global con <code>app.renderer.deferred:setLUT(lut, mezcla)</code>.</p>
+<p>Ejemplo de distorsión (el callback se dibuja con la transformación de cámara
+activa; <code>r</code> y <code>g</code> son desplazamientos en píxeles):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">world</span><span class="p">:</span><span class="nf">getFrame</span><span class="p">().</span><span class="nv">distortion</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kr">function</span><span class="p">()</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nv">love</span><span class="p">.</span><span class="py">graphics</span><span class="p">.</span><span class="nf">setColor</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="c1">-- 8 píxeles hacia la derecha</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nv">love</span><span class="p">.</span><span class="py">graphics</span><span class="p">.</span><span class="nf">rectangle</span><span class="p">(</span><span class="s2">"fill"</span><span class="p">,</span><span class="w"> </span><span class="nv">player</span><span class="p">.</span><span class="py">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">40</span><span class="p">,</span><span class="w"> </span><span class="nv">player</span><span class="p">.</span><span class="py">y</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">40</span><span class="p">,</span><span class="w"> </span><span class="mi">80</span><span class="p">,</span><span class="w"> </span><span class="mi">80</span><span class="p">)</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="kr">end</span>
+</code></pre></div>
+<p>En el prototipo, la distorsión se dibujaba con texturas <code>rgba16f</code>; en EVOL
+Engine los desplazamientos grandes (&gt; 1 px) requieren el pipeline HDR
+(<code>deferred.hdr == true</code>). Con el respaldo RGBA8 el buffer de distorsión se
+satura a 1 px por canal, igual que cualquier canvas de 8 bits.</p>
+<h3 id="compatibilidad-y-respaldo">Compatibilidad y respaldo<a class="headerlink" href="#compatibilidad-y-respaldo" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>Deferred.new(w, h, { allowHDR = false })</code> mantiene el respaldo RGBA8 en la
+  luz, la escena, los mips de bloom y la distorsión. Si no se puede crear el
+  canvas <code>scene</code> HDR, se degrada a RGBA8 y <code>deferred.hdr</code> pasa a <code>false</code>.</li>
+<li>Si fallan los shaders del posproceso, <code>Deferred</code> conserva la ruta clásica de
+  <code>combine.glsl</code>.</li>
+<li>Si falla la creación de la pirámide, <code>renderBloom</code> devuelve <code>nil, 0, 0</code> y el
+  resto de la composición sigue funcionando.</li>
+<li><code>debugMode &gt; 0</code> ignora por completo el posproceso.</li>
+<li>Al redimensionar se liberan los canvas anteriores y se reconstruyen los de
+  <code>PostFX</code>; <code>Deferred:release()</code> libera canvas, shaders y recursos gráficos.</li>
+<li><code>frame.bloom</code> conserva su semántica aditiva: el bloom acumulado de la
+  pirámide se divide por el número de niveles antes de multiplicarse por la
+  intensidad, de modo que <code>0.55</code> sigue siendo una suma moderada como antes.</li>
+</ul>
+<h2 id="6-relacion-con-docspostprocessingmd">6. Relación con <code>docs/PostProcessing.md</code><a class="headerlink" href="#6-relacion-con-docspostprocessingmd" title="Permanent link">&para;</a></h2>
+<p>El documento de trabajo previo <code>docs/PostProcessing.md</code> describe un plan en tres
+niveles (auto-exposición, presets e inspector F5, dios-haces, TAA/SSAO) y se ha
+dejado intacto. Esta integración cubre la base del posproceso que faltaba
+(escena HDR, bloom multinivel, LUT, aberración, viñeta suave, grano y distorsión)
+y la reproyección de radiancia del prototipo; siguen pendientes de ese plan:</p>
+<ul>
+<li>auto-exposición con adaptación temporal y lectura de luminancia;</li>
+<li>presets, inspector F5, persistencia y <code>--postfx=NOMBRE</code>;</li>
+<li><em>god rays</em>, TAA y SSAO.</li>
+</ul>
+<p>Dos afirmaciones de <code>docs/PostProcessing.md</code> quedan corregidas por esta
+documentación: LÖVE 11.5 sí admite MRT con <code>love_Canvases</code> en GLSL 3, y
+<code>src/engine/postfx.lua</code> ya existe (con una arquitectura distinta de la descrita
+allí). La explicación de por qué no se adopta el MRT está en la matriz de
+decisión.</p>
+<h2 id="7-verificacion">7. Verificación<a class="headerlink" href="#7-verificacion" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c"># Pruebas nuevas de posproceso y reproyección de radiancia</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="n">love</span><span class="p">-</span><span class="n">11</span><span class="p">.</span><span class="n">5</span><span class="p">\</span><span class="n">love</span><span class="p">-</span><span class="n">11</span><span class="p">.</span><span class="n">5-win64</span><span class="p">\</span><span class="n">lovec</span><span class="p">.</span><span class="n">exe</span> <span class="p">.</span> <span class="p">-</span><span class="n">-test</span> <span class="p">-</span><span class="n">-test-filter</span><span class="p">=</span><span class="s2">"PostFX"</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="n">love</span><span class="p">-</span><span class="n">11</span><span class="p">.</span><span class="n">5</span><span class="p">\</span><span class="n">love</span><span class="p">-</span><span class="n">11</span><span class="p">.</span><span class="n">5-win64</span><span class="p">\</span><span class="n">lovec</span><span class="p">.</span><span class="n">exe</span> <span class="p">.</span> <span class="p">-</span><span class="n">-test</span> <span class="p">-</span><span class="n">-test-filter</span><span class="p">=</span><span class="s2">"Radiance cascades"</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="c"># Suite completa (79 pruebas en un árbol limpio)</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="n">love</span><span class="p">-</span><span class="n">11</span><span class="p">.</span><span class="n">5</span><span class="p">\</span><span class="n">love</span><span class="p">-</span><span class="n">11</span><span class="p">.</span><span class="n">5-win64</span><span class="p">\</span><span class="n">lovec</span><span class="p">.</span><span class="n">exe</span> <span class="p">.</span> <span class="p">-</span><span class="n">-test</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="c"># Capturas de la demo base y de iluminación avanzada</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="n">love</span><span class="p">-</span><span class="n">11</span><span class="p">.</span><span class="n">5</span><span class="p">\</span><span class="n">love</span><span class="p">-</span><span class="n">11</span><span class="p">.</span><span class="n">5-win64</span><span class="p">\</span><span class="n">lovec</span><span class="p">.</span><span class="n">exe</span> <span class="p">.</span> <span class="p">-</span><span class="n">-screenshot</span><span class="p">=</span><span class="n">base</span><span class="p">.</span><span class="n">png</span> <span class="p">-</span><span class="n">-hud</span><span class="p">=</span><span class="n">0</span> <span class="p">-</span><span class="n">-frames</span><span class="p">=</span><span class="n">20</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="p">.\</span><span class="n">tools</span><span class="p">\</span><span class="n">love</span><span class="p">-</span><span class="n">11</span><span class="p">.</span><span class="n">5</span><span class="p">\</span><span class="n">love</span><span class="p">-</span><span class="n">11</span><span class="p">.</span><span class="n">5-win64</span><span class="p">\</span><span class="n">lovec</span><span class="p">.</span><span class="n">exe</span> <span class="p">.</span> <span class="p">-</span><span class="n">-lighting</span> <span class="p">-</span><span class="n">-screenshot</span><span class="p">=</span><span class="n">lighting</span><span class="p">.</span><span class="n">png</span> <span class="p">-</span><span class="n">-hud</span><span class="p">=</span><span class="n">0</span> <span class="p">-</span><span class="n">-frames</span><span class="p">=</span><span class="n">25</span>
+</code></pre></div>
+<p>Pruebas añadidas:</p>
+<ol>
+<li><strong>PostFX: LUT procedural y bloom multinivel con umbral suave</strong> — comprueba el
+   tamaño y los canales de la LUT 1024 × 32, los 6 niveles (11 pases) de la
+   pirámide, que una escena bajo el umbral no genera bloom y que una escena
+   brillante sí lo hace.</li>
+<li><strong>PostFX: composición con LUT, distorsión y vistas de depuración</strong> — comprueba
+   la composición neutra, el teñido por LUT, que <code>debugMode = 1</code> ignora la LUT y
+   que la distorsión desplaza un píxel.</li>
+<li><strong>Radiance cascades: la reproyección conserva el historial al mover la
+   cámara</strong> — comprueba que mover la cámara unos píxeles no reinicia el
+   historial y que un salto grande sí lo hace.</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Volver al principio
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado al portapapeles", "clipboard.copy": "Copiar al portapapeles", "search.result.more.one": "1 m\u00e1s en esta p\u00e1gina", "search.result.more.other": "# m\u00e1s en esta p\u00e1gina", "search.result.none": "No se encontraron documentos", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Teclee para comenzar b\u00fasqueda", "search.result.term.missing": "Falta", "select.version": "Seleccionar versi\u00f3n"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

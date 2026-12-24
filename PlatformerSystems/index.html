@@ -1,0 +1,2204 @@
+
+<!doctype html>
+<html lang="es" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentación oficial de EVOL Engine — Motor 2D con iluminación diferida PBR, terreno de 6 capas, scripting C# → Lua y MCP local.">
+      
+      
+      
+        <link rel="canonical" href="https://leonidas10009.github.io/EVOL-Engine/PlatformerSystems/">
+      
+      
+        <link rel="prev" href="../Animation2D/">
+      
+      
+        <link rel="next" href="../Reusable2D/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/evol-engine-icon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Sistemas de Plataformas - EVOL Engine</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#catalogo-de-sistemas-reutilizables-para-plataformas-2d" class="md-skip">
+          Saltar a contenido
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabecera">
+    <a href=".." title="EVOL Engine" class="md-header__button md-logo" aria-label="EVOL Engine" data-md-component="logo">
+      
+  <img src="../assets/evol-engine-icon.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EVOL Engine
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Sistemas de Plataformas
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Cambiar a modo claro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo claro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Cambiar a modo oscuro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo oscuro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Búsqueda" placeholder="Búsqueda" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Buscar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpiar" aria-label="Limpiar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando búsqueda
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/leonidas10009/EVOL-Engine" title="Ir al repositorio" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    leonidas10009/EVOL-Engine
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Pestañas" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Inicio
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../EVOL_Studio/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  EVOL Studio IDE
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../EVOL_Facade_API/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API y Scripting
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../Integracion_MotorGfx/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Gráficos e Iluminación
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../Sistemas_Comerciales_P0/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Sistemas 2D y Física
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../Auditoria_Motor_Comercial/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  IA, MCP y Rendimiento
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navegación" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="EVOL Engine" class="md-nav__button md-logo" aria-label="EVOL Engine" data-md-component="logo">
+      
+  <img src="../assets/evol-engine-icon.png" alt="logo">
+
+    </a>
+    EVOL Engine
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/leonidas10009/EVOL-Engine" title="Ir al repositorio" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    leonidas10009/EVOL-Engine
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inicio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EVOL_Studio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Studio IDE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API y Scripting
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API y Scripting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EVOL_Facade_API/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fachada del Runtime (evol.*)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Scripting_UnityAPI_Investigacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Scripting API (C# → Lua)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Ejemplos_Codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ejemplos de Código (C# y Lua)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMPARATIVA_UNITY_Y_HOJA_DE_RUTA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparativa y Hoja de Ruta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gráficos e Iluminación
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Gráficos e Iluminación
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Integracion_MotorGfx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integración del Motor Gráfico PBR
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Lighting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iluminación Diferida 2D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../AdvancedLighting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iluminación Avanzada y Sombras
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PostProcessing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Posproceso HDR y AgX
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Shader_Graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Shader Graph (Nodos 2D)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../VFX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistema VFX y Partículas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas 2D y Física
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Sistemas 2D y Física
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P0 (Escenas, Guardado, A*, Audio, Input)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P1 (Profiler, I18n, Diálogos, Assets, Release)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P2 (Editor, Esqueleto 2D, Multijugador)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../UI_Canvas_Investigacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Investigación UI, Canvas y Menús (UGUI)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Physics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Física 2D (Box2D y Colliders)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Triggers_y_Volumenes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Triggers y Volúmenes de Zona
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Animation2D/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Animación 2D por Estados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas de Plataformas
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas de Plataformas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-referencias-y-criterios-de-diseno" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Referencias y criterios de diseño
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-auditoria-de-lo-que-ya-existe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Auditoría de lo que ya existe
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-inventario-de-interacciones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Inventario de interacciones
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Inventario de interacciones">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#movimiento-y-superficies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Movimiento y superficies
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#objetos-senales-y-puzles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Objetos, señales y puzles
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#peligros-progreso-y-accion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Peligros, progreso y acción
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#herramientas-presentacion-y-accesibilidad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Herramientas, presentación y accesibilidad
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-orden-de-implementacion-recomendado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Orden de implementación recomendado
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Orden de implementación recomendado">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#reglas-que-evitan-duplicar-sistemas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reglas que evitan duplicar sistemas
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Reusable2D/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Módulos 2D Reutilizables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ViewProfiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Perfiles de Vista 2D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ViewProfilesCatalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Catálogo de Perfiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IA, MCP y Rendimiento
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    IA, MCP y Rendimiento
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Auditoria_Motor_Comercial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auditoría Nivel Comercial y Hoja de Ruta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MCP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Servidor MCP Local
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ONNX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IA Local (ONNX Runtime)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark 720p
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark_1080p/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark 1080p
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-referencias-y-criterios-de-diseno" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Referencias y criterios de diseño
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-auditoria-de-lo-que-ya-existe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Auditoría de lo que ya existe
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-inventario-de-interacciones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Inventario de interacciones
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Inventario de interacciones">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#movimiento-y-superficies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Movimiento y superficies
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#objetos-senales-y-puzles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Objetos, señales y puzles
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#peligros-progreso-y-accion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Peligros, progreso y acción
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#herramientas-presentacion-y-accesibilidad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Herramientas, presentación y accesibilidad
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-orden-de-implementacion-recomendado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Orden de implementación recomendado
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Orden de implementación recomendado">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#reglas-que-evitan-duplicar-sistemas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reglas que evitan duplicar sistemas
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="catalogo-de-sistemas-reutilizables-para-plataformas-2d">Catálogo de sistemas reutilizables para plataformas 2D<a class="headerlink" href="#catalogo-de-sistemas-reutilizables-para-plataformas-2d" title="Permanent link">&para;</a></h1>
+<p>Revisión del 22 de diciembre de 2026. El catálogo reúne interacciones de plataformas clásicos, de precisión, de puzles, de acción y de exploración. La prioridad sigue las dependencias del primer juego de EVOL Engine.</p>
+<h2 id="1-referencias-y-criterios-de-diseno">1. Referencias y criterios de diseño<a class="headerlink" href="#1-referencias-y-criterios-de-diseno" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Referencia</th>
+<th>Qué aporta al motor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>Super Mario World</em></td>
+<td>Bloques golpeables, recompensas e interruptores ilustran una misma estructura de entrada, condición y consecuencia. Podemos reutilizar esas reglas para objetos y niveles originales. <a href="https://www.nintendo.co.jp/clvs/manuals/common/pdf/CLV-P-SAAAE.pdf#page=22">Manual de Nintendo</a></td>
+</tr>
+<tr>
+<td><em>Celeste</em></td>
+<td>Documenta tolerancia al borde, pulsación anticipada, gravedad en el ápice, corrección de esquinas, salto de pared y herencia de impulso de plataformas. Cada asistencia puede ser un parámetro o una habilidad optativa del controlador. <a href="https://www.maddymakesgames.com/articles/celeste_and_forgiveness/index.html">Celeste &amp; Forgiveness</a></td>
+</tr>
+<tr>
+<td>Unity 2D Game Kit</td>
+<td>Muestra plataformas con rutas, placas vinculadas a puertas por eventos, objetos destruibles, enemigos y transiciones. Es una referencia para separar definición, instancia y vínculo de nivel. <a href="https://learn.unity.com/tutorial/2d-game-kit-walkthrough-1?language=es">Guía oficial del 2D Game Kit</a></td>
+</tr>
+<tr>
+<td>Unity y Godot</td>
+<td>El efector de Unity define plataformas de una dirección y filtros. Godot diferencia suelo, pared y techo y expone las velocidades de las superficies móviles. EVOL Engine puede aplicar esas distinciones a su API de Box2D y a las sondas del controlador. <a href="https://docs.unity.com/en-us/engine/6000.3/manual/unity2d/2d-physics/effectors-2d/platform-effector-2d-reference">Platform Effector 2D</a> · <a href="https://docs.godotengine.org/en/stable/tutorials/physics/physics_introduction.html">CharacterBody2D</a></td>
+</tr>
+<tr>
+<td>Tiled</td>
+<td>Capas de baldosas, objetos con propiedades, formas de colisión, plantillas y reglas de unión por bordes y esquinas. Permite distinguir terreno, arte y lógica al diseñar un importador. <a href="https://docs.mapeditor.org/en/latest/manual/layers/">Capas</a> · <a href="https://docs.mapeditor.org/en/latest/manual/using-templates/">Plantillas</a> · <a href="https://docs.mapeditor.org/en/latest/manual/terrain/">Terrenos</a></td>
+</tr>
+<tr>
+<td><em>Hollow Knight</em></td>
+<td>Sus creadores explican un recorrido estructurado alrededor de zonas, habilidades y rutas que se vuelven accesibles después. Para EVOL Engine sugiere separar la condición de un acceso de la transición y del guardado. <a href="https://www.pcgamer.com/how-to-design-a-great-metroidvania-map/">Entrevista sobre el mapa</a></td>
+</tr>
+<tr>
+<td>Xbox Accessibility Guidelines</td>
+<td>Los controles reasignables, las alternativas a mantener botones y la dificultad ajustable afectan al diseño de acciones y tiempos desde el principio. <a href="https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/107">Entrada</a> · <a href="https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/108">Dificultad</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-auditoria-de-lo-que-ya-existe">2. Auditoría de lo que ya existe<a class="headerlink" href="#2-auditoria-de-lo-que-ya-existe" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Sistema</th>
+<th>Estado</th>
+<th>Evidencia y límite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Controlador de personaje</td>
+<td><strong>Reutilizable</strong></td>
+<td>Aceleración, freno, salto variable, tolerancia al borde, pulsación anticipada, detección de suelo, impulso externo y evento de aterrizaje. El juego entrega el eje y las acciones. <a href="../src/engine/platformer_controller.lua">Controlador</a></td>
+</tr>
+<tr>
+<td>Física y consultas</td>
+<td><strong>Reutilizable</strong></td>
+<td>Box2D con paso fijo, cuerpos, formas, filtros, sensores, raycast, consulta por caja, articulaciones y muelles. Los eventos expuestos son de inicio y fin, con los datos de las dos formas y un indicador de sensor. El API todavía debe exponer contactos con información suficiente para resolver golpes direccionales y superficies unidireccionales. <a href="../src/engine/physics.lua">Física</a></td>
+</tr>
+<tr>
+<td>Plataforma móvil</td>
+<td><strong>Reutilizable</strong></td>
+<td>Componente cinemático de ida y vuelta entre dos puntos, con velocidad planificada y transporte del jugador. Faltan rutas con varias paradas, espera, activación y opciones de impulso de salida. <a href="../src/engine/moving_platform.lua">Plataforma móvil</a></td>
+</tr>
+<tr>
+<td>Trampolín y caja</td>
+<td><strong>En la demo</strong></td>
+<td>La caja tiene velocidad y freno ajustados. El sensor del trampolín llama al impulso reutilizable del controlador. Las reglas de activación, recuperación y efectos se ejecutan en Estación de salto. <a href="../src/demo/platformer.lua">Escena del plataformas</a></td>
+</tr>
+<tr>
+<td>Placa y compuerta</td>
+<td><strong>Reutilizable en CSV</strong></td>
+<td>La caja abre la compuerta mientras ocupa la placa y el cierre espera a que el paso quede libre. El cargador admite varias placas y compuertas enlazadas por ID mediante <code>target</code>, como en el caso de dos pares de <code>tests/fixtures/two_gates.csv</code>. <a href="../src/demo/platformer_objects.lua">Cargador de objetos</a> · <a href="../src/demo/levels/jump_station_objects.csv">Nivel de ejemplo</a></td>
+</tr>
+<tr>
+<td>Meta y reaparición</td>
+<td><strong>En las demos</strong></td>
+<td>La meta de Estación de salto permite pasar a Ruinas del Dosel. El segundo nivel tiene puntos de control que recuperan corazones y conservan los sellos durante la partida. Falta un gestor de sesiones con guardado persistente. <a href="../src/demo/canopy_ruins.lua">Ruinas del Dosel</a></td>
+</tr>
+<tr>
+<td>Combate y guardianes</td>
+<td><strong>En Ruinas del Dosel</strong></td>
+<td>Contacto lateral, ataque frontal, pisotón e invulnerabilidad temporal. Los guardianes patrullan, investigan la última posición vista, avisan, atacan y se recuperan. F2 alterna ONNX y Lua. <a href="../src/demo/canopy_guards.lua">Guardianes</a></td>
+</tr>
+<tr>
+<td>Cajas y potenciadores</td>
+<td><strong>Plantillas CSV</strong></td>
+<td>Las cajas bloquean el paso hasta que el jugador las rompe. Pueden soltar un escudo de un golpe o un doble salto de duración limitada. <a href="../assets/platformer/mechanics.tsv">Catálogo</a></td>
+</tr>
+<tr>
+<td>Sprites, animación y VFX</td>
+<td><strong>Reutilizable</strong></td>
+<td>Detección alfa, proporciones, extremos y centro, diagnóstico de juntas, clips, estados, pivotes por fotograma, partículas, ondas, grafos GLSL y luces temporales. El personaje, un enemigo decorativo y varios objetos de la demo usan el animador. <a href="../Animation2D/">Animación</a> · <a href="../VFX/">VFX</a></td>
+</tr>
+<tr>
+<td>Edición asistida</td>
+<td><strong>Parcial</strong></td>
+<td>MCP consulta las plantillas, valida, carga y guarda mapas CSV, ejecuta pruebas, captura PNG, mueve y vincula placas y compuertas con guardado validado y edita objetos de Ruinas del Dosel por ID. Falta un formato común de escena y la edición visual de todos los objetos. <a href="../MCP/">MCP</a></td>
+</tr>
+</tbody>
+</table>
+<p>El catálogo ejecutable cubre un subconjunto del arte de ejemplo. Las trampas configurables, las monedas como economía y el guardado entre sesiones siguen pendientes.</p>
+<h2 id="3-inventario-de-interacciones">3. Inventario de interacciones<a class="headerlink" href="#3-inventario-de-interacciones" title="Permanent link">&para;</a></h2>
+<p><strong>P0</strong> consolida el formato compartido y el ciclo de partida. <strong>P1</strong> amplía la base de un juego lateral. <strong>P2</strong> reúne variantes que se activan según el género.</p>
+<h3 id="movimiento-y-superficies">Movimiento y superficies<a class="headerlink" href="#movimiento-y-superficies" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Prioridad</th>
+<th>Interacciones</th>
+<th>Sistema reutilizable y comprobación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0</td>
+<td>Caminar, correr, acelerar, frenar, control en aire, salto alto o corto, tolerancia de borde y pulsación anticipada</td>
+<td>Preset de movimiento sobre el controlador actual. Verificar distancias y altura de salto con los mismos pasos de simulación.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Suelos, paredes, techos, pendientes y uniones entre baldosas</td>
+<td>Clasificar contactos por normal y política de suelo. Probar pendientes a ambos lados, transición a suelo plano, esquinas y techo bajo.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Plataformas unidireccionales y bajar a través de ellas</td>
+<td>Política de contacto y sonda que comparten filtros. Subir desde debajo, aterrizar desde arriba y atravesar una plataforma por orden del jugador. Probar varias alturas y velocidades.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Ascensores y plataformas móviles con ida y vuelta, circuito, espera e interruptor</td>
+<td>Extender el componente de movimiento por puntos. Sujetar al pasajero al invertir dirección y decidir si hereda velocidad al saltar.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Trampolines, muelles, rebote por impacto, impulso direccional y cañones de lanzamiento</td>
+<td>Componente de impulso con dirección, potencia, activadores y tiempo de recarga. Verificar una activación por entrada y el resultado al reingresar.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Cintas transportadoras, hielo, barro y pegajosidad</td>
+<td>Material de superficie con aceleración, freno y velocidad adicional. Probar el cambio de superficie sobre un borde y durante el salto.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Plataformas que caen, temporizadas, que se rompen y reaparecen</td>
+<td>Máquina de estados para espera, aviso, caída, ausencia y retorno. Probar salida antes del disparo y reinicio durante cada estado.</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Elevación y descenso de escaleras, lianas, cuerdas, balanceo y gancho</td>
+<td>Habilidades asociadas a volúmenes o articulaciones. Verificar qué ocurre al entrar, soltar, saltar y perder el anclaje.</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Salto doble, deslizamiento y salto de pared, agarre de borde, trepar con resistencia</td>
+<td>Habilidades configurables sobre el controlador. Probar exclusión mutua, consumo y restauración en suelo o checkpoint.</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Dash, embestida, caída rápida, planeo y corrección de esquinas</td>
+<td>Modificadores temporales del movimiento con reglas explícitas de prioridad. Probar colisiones a máxima velocidad y transiciones entre habilidades.</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Nado, corrientes, viento, gravedad local y cambios de tamaño</td>
+<td>Volúmenes de movimiento. Definir qué política domina cuando se solapan y cuándo es seguro ampliar el collider.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="objetos-senales-y-puzles">Objetos, señales y puzles<a class="headerlink" href="#objetos-senales-y-puzles" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Prioridad</th>
+<th>Interacciones</th>
+<th>Sistema reutilizable y comprobación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0</td>
+<td>Sensores de entrada, salida, permanencia y ejecución única</td>
+<td>Volumen configurable con filtros, conjunto de ocupantes y evento tipado. Verificar entradas simultáneas, contacto con múltiples colliders y destrucción del ocupante.</td>
+</tr>
+<tr>
+<td>P0</td>
+<td>Caja empujable, placa de presión y compuerta</td>
+<td>Componentes que conservan las reglas actuales. Dos placas y dos compuertas con IDs distintos deben funcionar de forma independiente. Una puerta que se cierra espera a que quede libre su paso.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Palanca, botón por interacción, botón temporizado, receptor tras un golpe y pestillo</td>
+<td>Productores de la misma señal lógica. Ajustar si se mantiene, se alterna, dura un tiempo o se activa una vez.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Varias placas para una puerta, un interruptor para varios objetivos, retardo y secuencia</td>
+<td>Reglas de combinación de señales, como cualquiera, todas y temporizador. Probar liberación parcial, reinicio y referencias rotas.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Bloque golpeable, destructible, desplazable, caída por peso y fragmentación visual</td>
+<td>Separar condición de golpe, estado físico y efecto visual. Probar golpe desde arriba o debajo, daño repetido y bloqueo al reaparecer.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Llaves, cerraduras, puertas manuales, portales y teletransporte</td>
+<td>Condición de apertura y destino de transición. Probar inventario insuficiente, destino ausente, doble activación y posición de llegada despejada.</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Objetos transportables, lanzar cajas, contrapesos, poleas y balancines</td>
+<td>Componer agarre, masa y articulaciones. Probar entrega, abandono y descarte cuando el objeto cae fuera del nivel.</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Puzles por color, tiempo, orden, energía o secuencias</td>
+<td>Combinar filtros, lógica de señales y componentes de estado. Evitar acoplar la secuencia a coordenadas o al nombre visual del sprite.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="peligros-progreso-y-accion">Peligros, progreso y acción<a class="headerlink" href="#peligros-progreso-y-accion" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Prioridad</th>
+<th>Interacciones</th>
+<th>Sistema reutilizable y comprobación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0</td>
+<td>Caída al vacío, checkpoint, meta, reaparición y segundo nivel</td>
+<td>Gestor de sesión y transiciones con ID de entrada. Probar qué estado se conserva y qué se restaura al morir, reiniciar y cambiar de nivel.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Pinchos, zonas dañinas, lava, aplastamiento, peligros móviles y temporizados</td>
+<td>Daño o retorno a checkpoint según tipo de zona. Aviso visual y prioridades claras cuando se activan varios peligros en el mismo paso.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Monedas, gemas, llaves, salud, recargas y recogibles únicos</td>
+<td>Recogible con efecto y alcance de persistencia explícitos, como vida actual, nivel o partida. Dos contactos simultáneos deben otorgar una sola recompensa.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Enemigo de patrulla, detectar borde, cambio de dirección, pisotón y daño lateral</td>
+<td>Preset de comportamiento con estados. Distinguir el lado real del contacto y la velocidad relativa para separar pisar, rozar y chocar.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Vida, daño, retroceso, invulnerabilidad breve y reintento</td>
+<td>Separar zona de ataque, zona vulnerable y reglas de vida. Probar daño repetido y caída en peligro durante invulnerabilidad.</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Proyectiles, ataques cuerpo a cuerpo, rebotes, escudos, inmunidades y reflejos</td>
+<td>Componentes de impacto con filtros, duración y respuesta. Probar colisiones rápidas y limpieza de entidades fuera del área activa.</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Persecución, enemigos voladores, torretas, oleadas y jefes por fases</td>
+<td>Estados con señales comunes de alerta, ataque y salida. Las políticas por reglas y ONNX pueden emitir las mismas acciones comprobables.</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Potenciadores temporales, habilidades permanentes, secretos y rutas con retorno</td>
+<td>Progreso persistente separado de la física del acceso. Probar regresar a una sala y conservar únicamente el estado previsto.</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Clasificación por tiempo, objetivos opcionales, puntuación, repetición y fantasmas</td>
+<td>Cronómetro de simulación y registro de entradas o resultados. Probar reinicios, pausas, marcas parciales y formatos versionados.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="herramientas-presentacion-y-accesibilidad">Herramientas, presentación y accesibilidad<a class="headerlink" href="#herramientas-presentacion-y-accesibilidad" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Prioridad</th>
+<th>Interacciones del sistema</th>
+<th>Criterio de aceptación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0</td>
+<td>Plantillas, varias instancias por tipo, IDs, capas de objetos y validación de vínculos</td>
+<td>Dos niveles originales comparten definiciones. Cambiar una instancia conserva las otras. Un ID duplicado o ausente se rechaza antes de guardar.</td>
+</tr>
+<tr>
+<td>P0</td>
+<td>Inspeccionar, colocar, mover, enlazar y probar desde CLI o MCP</td>
+<td>La edición y la validación usan las mismas reglas del cargador que el juego. Un cambio inválido deja intacto el archivo.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Terreno por capas, colisión separada, autotiling, plataformas decoradas y rampas</td>
+<td>El mapa distingue arte y física. Un cambio de tile visual conserva el collider salvo que se edite explícitamente. Las franjas siguen disponibles para plataformas rectangulares.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Acciones de entrada, teclado y mando, reasignación y persistencia de ajustes</td>
+<td>Teclado y mando producen las mismas acciones. Desconectar un mando o cambiar de menú libera las acciones mantenidas.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Cámara de seguimiento, zona muerta, anticipo, límites, anclajes y salas</td>
+<td>Una cámara estable durante saltos y respawn. Una transición respeta el encuadre y los límites sin mostrar áreas involuntarias.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Estados de animación, orientación, capas, polvo, destellos, audio y vibración</td>
+<td>Los efectos reaccionan a eventos de juego. Cambiar una animación o desactivar un efecto conserva el resultado del salto, la placa y el daño.</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Pausa, resultados y opciones de accesibilidad</td>
+<td>Pausar controla los subsistemas apropiados. Ajustar tolerancias, mantener o alternar acciones, reducir destellos y cambiar dificultad sin perder progreso.</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Paralaje, cámara de zonas especiales, cinemáticas, pantallas partidas, coop y competición</td>
+<td>Activar cada extensión solo en las escenas que la requieran. Definir qué controla a cada jugador, cada cámara y cada transición.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-orden-de-implementacion-recomendado">4. Orden de implementación recomendado<a class="headerlink" href="#4-orden-de-implementacion-recomendado" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Componentes por datos y señales.</strong> Extraer de Estación de salto el volumen de activación, la placa, la compuerta y el trampolín. Conservar su comportamiento y habilitar múltiples instancias con IDs. El caso de aceptación son dos placas con compuertas distintas, con activación, retirada de la caja y paso ocupado.</li>
+<li><strong>Ciclo de partida y autoría.</strong> Persistir progreso y puntos de control entre sesiones, importar mapas por capas y exponer creación, enlace y guardado de instancias por MCP.</li>
+<li><strong>Movimiento y acción habituales.</strong> Añadir plataformas unidireccionales, pendientes, materiales de superficie, peligros y rutas cinemáticas con varias paradas.</li>
+<li><strong>Evaluación de guardianes.</strong> Exponer los parámetros de los arquetipos por datos y automatizar la comparación de reglas y ONNX sobre un escenario con las mismas entradas y métricas.</li>
+</ol>
+<h3 id="reglas-que-evitan-duplicar-sistemas">Reglas que evitan duplicar sistemas<a class="headerlink" href="#reglas-que-evitan-duplicar-sistemas" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Observación, señal y respuesta.</strong> Un sensor observa ocupantes y emite una transición. Una puerta interpreta una señal, resuelve el cierre y devuelve su estado. Una placa, un interruptor y un temporizador pueden activar la misma puerta.</li>
+<li><strong>Identidad y ciclo de vida.</strong> Los IDs son estables dentro del mapa. Cada componente declara si se reinicia al morir, al recargar la sala o al empezar una partida. Guardar la partida conserva los estados que correspondan.</li>
+<li><strong>Determinismo verificable.</strong> Las pruebas de interacción avanzan el paso fijo con entradas registradas. Para comparar modelos se registra semilla, acciones, objetivo y latencia. Las pruebas comparan resultados observables y tolerancias físicas.</li>
+<li><strong>Escena de ejemplo.</strong> Cada sistema entra al catálogo con una escena pequeña, configuración de datos, controles visibles, una prueba de éxito y una de borde. Así se demuestra la reutilización en el juego y desde MCP.</li>
+</ul>
+<p>El inventario amplía la <a href="../development_plan.md#avance-frente-a-la-hoja-de-ruta">fase de niveles e interacciones</a>. Los elementos marcados como P0, P1 o P2 describen trabajo propuesto y criterios de aceptación. El estado implementado está en la auditoría.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Volver al principio
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado al portapapeles", "clipboard.copy": "Copiar al portapapeles", "search.result.more.one": "1 m\u00e1s en esta p\u00e1gina", "search.result.more.other": "# m\u00e1s en esta p\u00e1gina", "search.result.none": "No se encontraron documentos", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Teclee para comenzar b\u00fasqueda", "search.result.term.missing": "Falta", "select.version": "Seleccionar versi\u00f3n"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

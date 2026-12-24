@@ -1,0 +1,2906 @@
+
+<!doctype html>
+<html lang="es" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentación oficial de EVOL Engine — Motor 2D con iluminación diferida PBR, terreno de 6 capas, scripting C# → Lua y MCP local.">
+      
+      
+      
+        <link rel="canonical" href="https://leonidas10009.github.io/EVOL-Engine/Lighting/">
+      
+      
+        <link rel="prev" href="../Integracion_MotorGfx/">
+      
+      
+        <link rel="next" href="../AdvancedLighting/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/evol-engine-icon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Iluminación Diferida 2D - EVOL Engine</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#iluminacion-2d-diferida-evol-engine" class="md-skip">
+          Saltar a contenido
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabecera">
+    <a href=".." title="EVOL Engine" class="md-header__button md-logo" aria-label="EVOL Engine" data-md-component="logo">
+      
+  <img src="../assets/evol-engine-icon.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EVOL Engine
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Iluminación Diferida 2D
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Cambiar a modo claro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo claro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Cambiar a modo oscuro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo oscuro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Búsqueda" placeholder="Búsqueda" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Buscar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpiar" aria-label="Limpiar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando búsqueda
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/leonidas10009/EVOL-Engine" title="Ir al repositorio" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    leonidas10009/EVOL-Engine
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Pestañas" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Inicio
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../EVOL_Studio/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  EVOL Studio IDE
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../EVOL_Facade_API/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API y Scripting
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../Integracion_MotorGfx/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Gráficos e Iluminación
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../Sistemas_Comerciales_P0/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Sistemas 2D y Física
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../Auditoria_Motor_Comercial/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  IA, MCP y Rendimiento
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navegación" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="EVOL Engine" class="md-nav__button md-logo" aria-label="EVOL Engine" data-md-component="logo">
+      
+  <img src="../assets/evol-engine-icon.png" alt="logo">
+
+    </a>
+    EVOL Engine
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/leonidas10009/EVOL-Engine" title="Ir al repositorio" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    leonidas10009/EVOL-Engine
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inicio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EVOL_Studio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Studio IDE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API y Scripting
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API y Scripting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EVOL_Facade_API/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fachada del Runtime (evol.*)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Scripting_UnityAPI_Investigacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Scripting API (C# → Lua)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Ejemplos_Codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ejemplos de Código (C# y Lua)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMPARATIVA_UNITY_Y_HOJA_DE_RUTA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparativa y Hoja de Ruta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gráficos e Iluminación
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Gráficos e Iluminación
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Integracion_MotorGfx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integración del Motor Gráfico PBR
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iluminación Diferida 2D
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iluminación Diferida 2D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-archivos-implicados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Archivos implicados
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-las-pasadas-del-frame" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Las pasadas del frame
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Las pasadas del frame">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-orden-de-dibujo-dentro-de-la-geometria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Orden de dibujo dentro de la geometría
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-shader-de-luz-shaderslightglsl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Shader de luz (shaders/light.glsl)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-composicion-y-posproceso" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Composición y posproceso
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Composición y posproceso">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-escena-lineal-shadersscene_hdrglsl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Escena lineal (shaders/scene_hdr.glsl)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-pase-final-shaderspostfx_finalglsl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Pase final (shaders/postfx_final.glsl)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vistas-de-depuracion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vistas de depuración
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-parametros-de-iluminacion-de-la-demo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Parámetros de iluminación de la demo
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Parámetros de iluminación de la demo">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#luces-de-la-escena-10-en-total" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Luces de la escena (10 en total)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#luz-de-barrido" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Luz de barrido
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-culling-agrupacion-y-spritebatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Culling, agrupación y SpriteBatch
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Culling, agrupación y SpriteBatch">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61-rejilla-espacial-srcenginescenelua" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.1 Rejilla espacial (src/engine/scene.lua)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62-lotes-y-draw-calls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.2 Lotes y draw calls
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63-seleccion-de-luces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.3 Selección de luces
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-materiales-capas-y-arte-procedural" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Materiales, capas y arte procedural
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-escena-de-la-demo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Escena de la demo
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-como-extender-el-pipeline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Cómo extender el pipeline
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="9. Cómo extender el pipeline">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#anadir-una-luz" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Añadir una luz
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#anadir-una-entidad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Añadir una entidad
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#anadir-un-material" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Añadir un material
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-rendimiento-medido" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Rendimiento medido
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-limitaciones-y-notas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Limitaciones y notas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-pruebas-relacionadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Pruebas relacionadas
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../AdvancedLighting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iluminación Avanzada y Sombras
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PostProcessing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Posproceso HDR y AgX
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Shader_Graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Shader Graph (Nodos 2D)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../VFX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistema VFX y Partículas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas 2D y Física
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Sistemas 2D y Física
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P0 (Escenas, Guardado, A*, Audio, Input)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P1 (Profiler, I18n, Diálogos, Assets, Release)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P2 (Editor, Esqueleto 2D, Multijugador)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../UI_Canvas_Investigacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Investigación UI, Canvas y Menús (UGUI)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Physics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Física 2D (Box2D y Colliders)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Triggers_y_Volumenes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Triggers y Volúmenes de Zona
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Animation2D/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Animación 2D por Estados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PlatformerSystems/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas de Plataformas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Reusable2D/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Módulos 2D Reutilizables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ViewProfiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Perfiles de Vista 2D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ViewProfilesCatalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Catálogo de Perfiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IA, MCP y Rendimiento
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    IA, MCP y Rendimiento
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Auditoria_Motor_Comercial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auditoría Nivel Comercial y Hoja de Ruta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MCP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Servidor MCP Local
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ONNX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IA Local (ONNX Runtime)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark 720p
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark_1080p/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark 1080p
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-archivos-implicados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Archivos implicados
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-las-pasadas-del-frame" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Las pasadas del frame
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Las pasadas del frame">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-orden-de-dibujo-dentro-de-la-geometria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Orden de dibujo dentro de la geometría
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-shader-de-luz-shaderslightglsl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Shader de luz (shaders/light.glsl)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-composicion-y-posproceso" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Composición y posproceso
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Composición y posproceso">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-escena-lineal-shadersscene_hdrglsl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Escena lineal (shaders/scene_hdr.glsl)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-pase-final-shaderspostfx_finalglsl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Pase final (shaders/postfx_final.glsl)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vistas-de-depuracion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vistas de depuración
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-parametros-de-iluminacion-de-la-demo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Parámetros de iluminación de la demo
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Parámetros de iluminación de la demo">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#luces-de-la-escena-10-en-total" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Luces de la escena (10 en total)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#luz-de-barrido" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Luz de barrido
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-culling-agrupacion-y-spritebatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Culling, agrupación y SpriteBatch
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Culling, agrupación y SpriteBatch">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61-rejilla-espacial-srcenginescenelua" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.1 Rejilla espacial (src/engine/scene.lua)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62-lotes-y-draw-calls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.2 Lotes y draw calls
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63-seleccion-de-luces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.3 Selección de luces
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-materiales-capas-y-arte-procedural" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Materiales, capas y arte procedural
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-escena-de-la-demo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Escena de la demo
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-como-extender-el-pipeline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Cómo extender el pipeline
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="9. Cómo extender el pipeline">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#anadir-una-luz" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Añadir una luz
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#anadir-una-entidad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Añadir una entidad
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#anadir-un-material" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Añadir un material
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-rendimiento-medido" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Rendimiento medido
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-limitaciones-y-notas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Limitaciones y notas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-pruebas-relacionadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Pruebas relacionadas
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="iluminacion-2d-diferida-evol-engine">Iluminación 2‑D diferida — EVOL Engine<a class="headerlink" href="#iluminacion-2d-diferida-evol-engine" title="Permanent link">&para;</a></h1>
+<p>Este documento describe el pipeline de iluminación diferida de EVOL Engine sobre LÖVE 11.5 (OpenGL y GLSL 3). La configuración base usa tres buffers de geometría (albedo, normales y emisión), un buffer de luz HDR y un canvas de escena lineal HDR, ambos con respaldo RGBA8, y una cadena de posproceso antes de presentar en pantalla. La revisión del prototipo externo y las decisiones de integración están en <a href="../Integracion_MotorGfx/"><code>docs/Integracion_MotorGfx.md</code></a>.</p>
+<h2 id="1-archivos-implicados">1. Archivos implicados<a class="headerlink" href="#1-archivos-implicados" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Archivo</th>
+<th>Responsabilidad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/engine/deferred.lua</code></td>
+<td>Pipeline diferido: creación/redimensionado de <em>canvas</em>, G-buffer, acumulación de luces, composición de la escena lineal, bloom, distorsión y presentación final.</td>
+</tr>
+<tr>
+<td><code>src/engine/postfx.lua</code></td>
+<td>Posproceso HDR: pirámide de bloom multinivel, LUT procedural 1024 × 32, buffer de distorsión y pase final.</td>
+</tr>
+<tr>
+<td><code>shaders/deferred.lua</code></td>
+<td>Cargador de los shaders (<code>shaders/light.glsl</code>, <code>shaders/combine.glsl</code> y <code>shaders/scene_hdr.glsl</code>). No contiene la lógica del pipeline.</td>
+</tr>
+<tr>
+<td><code>shaders/light.glsl</code></td>
+<td>Shader de luz puntual 2‑D con normal map, atenuación y especular Blinn‑Phong.</td>
+</tr>
+<tr>
+<td><code>shaders/scene_hdr.glsl</code></td>
+<td>Composición de la escena en espacio lineal HDR: <code>diffuse * (ambiente + luz + radiancia) + emisión</code>.</td>
+</tr>
+<tr>
+<td><code>shaders/postfx_down.glsl</code>, <code>postfx_up.glsl</code>, <code>postfx_final.glsl</code></td>
+<td>Reducción y ampliación del bloom, y pase final (distorsión, aberración radial, exposición, ACES, LUT, viñeta y grano).</td>
+</tr>
+<tr>
+<td><code>shaders/combine.glsl</code></td>
+<td>Presentación clásica y vistas de depuración: tone mapping ACES, gamma, viñeta lineal y selección de buffers.</td>
+</tr>
+<tr>
+<td><code>src/engine/renderer.lua</code></td>
+<td>Culling por cámara, agrupación por capa y material, SpriteBatch, selección de luces visibles, orquestación del posproceso y estadísticas.</td>
+</tr>
+<tr>
+<td><code>src/engine/radiance_cascades.lua</code></td>
+<td>Radiancia indirecta con campo de distancias y reproyección del historial.</td>
+</tr>
+<tr>
+<td><code>src/engine/scene.lua</code></td>
+<td>Rejilla espacial de la escena para culling y consultas de colisión circular.</td>
+</tr>
+<tr>
+<td><code>src/engine/materials.lua</code></td>
+<td>Materiales (albedo, normal map, emisión) y <em>quads</em> reutilizables.</td>
+</tr>
+<tr>
+<td><code>src/engine/camera.lua</code></td>
+<td>Cámara ortográfica con zoom, límites, seguimiento y vibración.</td>
+</tr>
+<tr>
+<td><code>src/demo/world.lua</code></td>
+<td>Escena «EVOL Engine»: composición, luces, colisiones, animación y parámetros de iluminación y acabado.</td>
+</tr>
+<tr>
+<td><code>src/demo/textures.lua</code> y <code>src/demo/art/*.lua</code></td>
+<td>Generación procedural de todos los materiales de la demo.</td>
+</tr>
+<tr>
+<td><code>tests/run.lua</code></td>
+<td>Pruebas automatizadas (incluye pipeline, posproceso, renderer, mundo y radiancia).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-las-pasadas-del-frame">2. Las pasadas del frame<a class="headerlink" href="#2-las-pasadas-del-frame" title="Permanent link">&para;</a></h2>
+<p>Cada frame se renderiza en este orden:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Pasada</th>
+<th>Destino</th>
+<th>Formato</th>
+<th>Mezcla / clear</th>
+<th>Contenido</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1a</td>
+<td>Geometría — albedo</td>
+<td><code>diffuse</code></td>
+<td><code>rgba8</code></td>
+<td><code>alpha</code>; clear <code>(0.015, 0.018, 0.028, 1)</code></td>
+<td>Suelo + sprites visibles (albedo).</td>
+</tr>
+<tr>
+<td>1b</td>
+<td>Geometría — normales</td>
+<td><code>normal</code></td>
+<td><code>rgba8</code></td>
+<td><code>alpha</code>; clear <code>(0.5, 0.5, 1.0, 1)</code></td>
+<td>Suelo y sprites con cobertura del albedo. Las normales giran con el sprite.</td>
+</tr>
+<tr>
+<td>1c</td>
+<td>Geometría — emisión</td>
+<td><code>emission</code></td>
+<td><code>rgba8</code></td>
+<td>Alfa premultiplicada para sprites y aditiva para halos y VFX; clear <code>(0, 0, 0, 0)</code></td>
+<td>Emisión ordenada según la profundidad de la escena.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Luces</td>
+<td><code>light</code></td>
+<td><code>rgba16f</code> (HDR) o <code>rgba8</code> (respaldo)</td>
+<td><code>add</code> premultiplicado; clear <code>(0, 0, 0, 0)</code></td>
+<td>Un quad por luz visible con <code>light.glsl</code>.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Escena lineal</td>
+<td><code>scene</code></td>
+<td><code>rgba16f</code> (HDR) o <code>rgba8</code> (respaldo)</td>
+<td><code>replace</code>; un quad</td>
+<td><code>scene_hdr.glsl</code>: <code>diffuse * (ambiente + luz + radiancia) + emisión</code> en espacio lineal, sin tone mapping.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Posproceso</td>
+<td>Pantalla</td>
+<td>ventana</td>
+<td><code>replace</code>; un quad</td>
+<td><code>postfx.lua</code>: bloom multinivel, distorsión, aberración radial, exposición, ACES, LUT, viñeta <code>smoothstep</code> y grano.</td>
+</tr>
+</tbody>
+</table>
+<p>Con <code>debugMode &gt; 0</code> se omiten las pasadas 3 y 4: <code>combine.glsl</code> dibuja directamente la vista de depuración solicitada.</p>
+<p>Detalles importantes:</p>
+<ul>
+<li><strong>Emisión y cobertura.</strong> Las superficies opacas cubren la emisión situada detrás de ellas. Los halos y partículas aditivos mantienen su transparencia. Un material como el brasero puede extender la llama fuera de la silueta de su base.</li>
+<li><strong>HDR con respaldo</strong>: al crear los <em>canvas</em> de luz y de escena se intenta <code>rgba16f</code>. Si el controlador no lo admite, se usa <code>rgba8</code> y <code>deferred.hdr = false</code>. El HUD y los informes muestran <code>HDR rgba16f</code> o <code>LDR rgba8</code>. En respaldo LDR el buffer de distorsión también es de 8 bits, por lo que los desplazamientos quedan limitados a 1 píxel por canal.</li>
+<li><strong>Modo avanzado</strong>. Añade identificación del sprite visible para las sombras, la pirámide de bloom de hasta 6 niveles sobre <code>scene</code> y el buffer de distorsión. <a href="../AdvancedLighting/">Guía de iluminación avanzada</a> · <a href="../Integracion_MotorGfx/">Integración de <code>motor_gfx</code></a></li>
+<li><strong>Resize</strong>: <code>Deferred:resize(w, h)</code> recrea los cinco <em>canvas</em> y los recursos de <code>PostFX</code> al tamaño de la ventana, y libera los anteriores. Si el tamaño no cambia, no hace nada.</li>
+<li><strong>Estado gráfico</strong>: cada pasada envuelve su trabajo en <code>love.graphics.push("all")</code> / <code>pop("all")</code> para no contaminar el estado del HUD.</li>
+</ul>
+<h3 id="21-orden-de-dibujo-dentro-de-la-geometria">2.1 Orden de dibujo dentro de la geometría<a class="headerlink" href="#21-orden-de-dibujo-dentro-de-la-geometria" title="Permanent link">&para;</a></h3>
+<p><code>Renderer:render(scene, camera, frame)</code>:</p>
+<ol>
+<li>Calcula los límites visibles con <code>camera:getVisibleBounds(180)</code> (180 unidades de margen para que no desaparezcan sprites cuyo ancla está fuera de pantalla).</li>
+<li>Obtiene las entidades visibles con <code>scene:collectVisible(bounds, self.visible)</code>.</li>
+<li>En la escena cenital ordena por plano, pivote vertical e ID. Los sprites del mismo material pueden compartir lote cuando ello conserva el orden de los que se solapan. Las escenas que usan el modo por capas se agrupan por capa y material.</li>
+<li>Dibuja el suelo (<code>frame.floor</code>) si existe y, después, cada grupo con su <code>SpriteBatch</code> en cada pasada del G-buffer.</li>
+<li>Selecciona las luces cuyo círculo de influencia intersecta el rectángulo visible (sin margen) y las acumula en <code>light</code>.</li>
+<li>Compone la escena lineal, ejecuta el bloom y la distorsión si procede y presenta en pantalla con los parámetros de <code>frame</code>.</li>
+</ol>
+<p>El HUD se dibuja después, fuera del pipeline, con el estado gráfico restaurado.</p>
+<h2 id="3-shader-de-luz-shaderslightglsl">3. Shader de luz (<code>shaders/light.glsl</code>)<a class="headerlink" href="#3-shader-de-luz-shaderslightglsl" title="Permanent link">&para;</a></h2>
+<p>Cada luz visible se dibuja como un rectángulo centrado en la luz de lado <code>2 * radius</code>, en coordenadas de mundo. El shader reconstruye la posición de mundo de cada píxel a partir de <code>pixcoord</code> (píxel del <em>canvas</em>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kt">vec2</span><span class="w"> </span><span class="n">worldPos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pixcoord</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">u_zoom</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">u_camOrigin</span><span class="p">;</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kt">vec2</span><span class="w"> </span><span class="n">toLight</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="n">u_lightPos</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">worldPos</span><span class="p">;</span>
+</code></pre></div>
+<p><code>u_camOrigin</code> es la posición de mundo que corresponde al píxel <code>(0, 0)</code> del <em>canvas</em> y la calcula <code>Deferred:renderLights</code> en cada frame:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">u_camOrigin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nv">camera</span><span class="p">.</span><span class="py">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="nv">viewportWidth</span><span class="w">  </span><span class="o">*</span><span class="w"> </span><span class="mf">0.5</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">camera</span><span class="p">.</span><span class="py">_shakeX</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nv">zoom</span><span class="p">,</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nv">camera</span><span class="p">.</span><span class="py">y</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="nv">viewportHeight</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.5</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">camera</span><span class="p">.</span><span class="py">_shakeY</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nv">zoom</span><span class="p">,</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="p">}</span>
+</code></pre></div>
+<blockquote>
+<p><strong>Trampa de LÖVE 11.5:</strong> no se debe usar <code>localPosition</code> en el shader de luz. Con <code>love.graphics.rectangle("fill")</code> los vértices de la primitiva se transforman en CPU antes del shader, por lo que <code>localPosition</code> ya llega en coordenadas de pantalla y la iluminación queda mal alineada. <code>pixcoord</code> es fiable tanto en el <em>canvas</em> de normales como en el de luz.</p>
+</blockquote>
+<p>Pasos del shader:</p>
+<ol>
+<li><strong>Atenuación radial</strong>: <code>t = clamp(1 - dist / radius, 0, 1)</code>; caída suave <code>smoothstep(t)</code> elevada a <code>1.25</code> (<code>t²(3 - 2t)</code>, luego <code>pow(..., 1.25)</code>). Fuera del radio el fragmento devuelve <code>vec4(0)</code>.</li>
+<li><strong>Normal</strong>: muestrea <code>u_normalTex</code> en <code>pixcoord / u_normalSize</code>, decodifica <code>xyz * 2 - 1</code> y normaliza forzando <code>n.z &gt;= 0.05</code>.</li>
+<li><strong>Vector hacia la luz</strong>: <code>L = normalize(vec3(toLight, max(u_lightHeight, 0.05) * radius))</code>. La altura evita que superficies planas (<code>n = (0,0,1)</code>) queden negras vistas desde arriba.</li>
+<li><strong>Difuso</strong>: <code>ndl = min(max(dot(n, L), 0) / max(L.z, 0.001), 1.0)</code>.</li>
+<li><strong>Especular Blinn‑Phong</strong>: <code>H = normalize(L + V)</code> con <code>V = (0,0,1)</code>; <code>spec = pow(max(dot(n, H), 0), specPower) * specular * smoothstep(0, 0.25, ndl)</code>.</li>
+<li><strong>Color</strong>: <code>toLinear(color) * intensidad * (ndl + spec) * atenuacion</code>, con <code>toLinear(c) = c^2.2</code>.</li>
+</ol>
+<p>Uniformes de <code>light.glsl</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Uniform</th>
+<th>Tipo</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>u_normalTex</code></td>
+<td><code>Image</code></td>
+<td><em>canvas</em> de normales.</td>
+</tr>
+<tr>
+<td><code>u_normalSize</code></td>
+<td><code>vec2</code></td>
+<td>Tamaño en píxeles del <em>canvas</em> de normales.</td>
+</tr>
+<tr>
+<td><code>u_lightPos</code></td>
+<td><code>vec2</code></td>
+<td>Posición de la luz en coordenadas de mundo.</td>
+</tr>
+<tr>
+<td><code>u_lightColor</code></td>
+<td><code>vec3</code></td>
+<td>Color RGB (0–1) de la luz.</td>
+</tr>
+<tr>
+<td><code>u_lightIntensity</code></td>
+<td><code>float</code></td>
+<td>Intensidad (puede variar con el parpadeo).</td>
+</tr>
+<tr>
+<td><code>u_lightRadius</code></td>
+<td><code>float</code></td>
+<td>Radio de influencia en unidades de mundo.</td>
+</tr>
+<tr>
+<td><code>u_lightSpec</code></td>
+<td><code>vec2</code></td>
+<td><code>x</code> = intensidad especular; <code>y</code> = exponente.</td>
+</tr>
+<tr>
+<td><code>u_lightHeight</code></td>
+<td><code>float</code></td>
+<td>Altura de la luz como fracción del radio.</td>
+</tr>
+<tr>
+<td><code>u_camOrigin</code></td>
+<td><code>vec2</code></td>
+<td>Mundo en el píxel <code>(0,0)</code> del <em>canvas</em>.</td>
+</tr>
+<tr>
+<td><code>u_zoom</code></td>
+<td><code>float</code></td>
+<td>Zoom de la cámara.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-composicion-y-posproceso">4. Composición y posproceso<a class="headerlink" href="#4-composicion-y-posproceso" title="Permanent link">&para;</a></h2>
+<p>La presentación final tiene dos etapas.</p>
+<h3 id="41-escena-lineal-shadersscene_hdrglsl">4.1 Escena lineal (<code>shaders/scene_hdr.glsl</code>)<a class="headerlink" href="#41-escena-lineal-shadersscene_hdrglsl" title="Permanent link">&para;</a></h3>
+<p>Para cada píxel del <em>canvas</em> de escena (<code>uv = pixcoord / u_canvasSize</code>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kt">vec3</span><span class="w"> </span><span class="n">lit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">toLinear</span><span class="p">(</span><span class="n">diffuse</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">u_ambient</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">light</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">radiance</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">u_radianceStrength</span><span class="p">);</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">lit</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">toLinear</span><span class="p">(</span><span class="n">emission</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">u_emissionIntensity</span><span class="p">;</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="k">return</span><span class="w"> </span><span class="kt">vec4</span><span class="p">(</span><span class="n">max</span><span class="p">(</span><span class="n">lit</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">),</span><span class="w"> </span><span class="mf">1.0</span><span class="p">);</span>
+</code></pre></div>
+<p>El resultado se guarda en <code>scene</code> (<code>rgba16f</code> o respaldo <code>rgba8</code>) sin tone mapping. Es la entrada común de la pirámide de bloom y del pase final.</p>
+<h3 id="42-pase-final-shaderspostfx_finalglsl">4.2 Pase final (<code>shaders/postfx_final.glsl</code>)<a class="headerlink" href="#42-pase-final-shaderspostfx_finalglsl" title="Permanent link">&para;</a></h3>
+<p><code>src/engine/postfx.lua</code> aplica, en orden: desplazamiento por el buffer de distorsión, aberración cromática radial, bloom HDR aditivo normalizado por el número de niveles, exposición, tone mapping ACES de Narkowicz (2015), gamma, LUT 3-D opcional, viñeta <code>smoothstep</code> y grano de película. El pase final escribe directamente en pantalla (o en <code>target</code>).</p>
+<p><code>shaders/combine.glsl</code> se conserva para las vistas de depuración (<code>u_debugMode &gt; 0</code>) y como respaldo si no se pudo cargar el posproceso; en ese caso dibuja <code>diffuse * (ambiente + luz) + emisión</code> con viñeta lineal, ACES y gamma.</p>
+<h3 id="vistas-de-depuracion">Vistas de depuración<a class="headerlink" href="#vistas-de-depuracion" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th><code>--view</code> / tecla F2</th>
+<th><code>debugMode</code></th>
+<th>Qué muestra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>final</code> / <code>0</code></td>
+<td>0</td>
+<td>Composición final con posproceso (bloom, ACES, LUT y acabado).</td>
+</tr>
+<tr>
+<td><code>albedo</code> / <code>1</code></td>
+<td>1</td>
+<td>Buffer de albedo (sin iluminar).</td>
+</tr>
+<tr>
+<td><code>normal</code> / <code>normales</code> / <code>2</code></td>
+<td>2</td>
+<td>Buffer de normales tal cual.</td>
+</tr>
+<tr>
+<td><code>luz</code> / <code>light</code> / <code>3</code></td>
+<td>3</td>
+<td>Buffer de luz acumulada, con tone mapping suave (<code>light * 0.85</code>).</td>
+</tr>
+<tr>
+<td><code>emision</code> / <code>emission</code> / <code>4</code></td>
+<td>4</td>
+<td>Buffer de emisión.</td>
+</tr>
+</tbody>
+</table>
+<p>En la demo, <code>F2</code> recorre las cinco vistas en orden y <code>--view</code> permite fijar una para capturas.</p>
+<h2 id="5-parametros-de-iluminacion-de-la-demo">5. Parámetros de iluminación de la demo<a class="headerlink" href="#5-parametros-de-iluminacion-de-la-demo" title="Permanent link">&para;</a></h2>
+<p>Definidos en <code>src/demo/world.lua</code> (<code>self.frame</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Parámetro</th>
+<th>Valor</th>
+<th>Efecto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ambient</code></td>
+<td><code>{0.055, 0.075, 0.14}</code></td>
+<td>Luz ambiental azulada nocturna (espacio lineal).</td>
+</tr>
+<tr>
+<td><code>exposure</code></td>
+<td><code>1.15</code></td>
+<td>Exposición antes del tone mapping.</td>
+</tr>
+<tr>
+<td><code>emissionIntensity</code></td>
+<td><code>2.2</code></td>
+<td>Multiplicador de la emisión (cristales, runas, braseros, jugador…).</td>
+</tr>
+<tr>
+<td><code>vignette</code></td>
+<td><code>0.30</code></td>
+<td>Viñeta con curva <code>smoothstep</code> (equivale a la viñeta lineal 0.58 anterior).</td>
+</tr>
+<tr>
+<td><code>grain</code></td>
+<td><code>0.018</code></td>
+<td>Amplitud del grano de película; usa <code>time</code> como semilla.</td>
+</tr>
+<tr>
+<td><code>aberration</code></td>
+<td><code>0.5</code></td>
+<td>Intensidad de la aberración cromática radial.</td>
+</tr>
+<tr>
+<td><code>bloomThreshold</code> / <code>bloomSoftness</code></td>
+<td><code>0.65</code> / <code>0.2</code></td>
+<td>Umbral y rodilla suave de la extracción de bloom.</td>
+</tr>
+<tr>
+<td><code>bloom</code></td>
+<td><code>0</code> (<code>0.55</code> en <code>--lighting</code>)</td>
+<td>Intensidad del bloom aditivo multinivel; <code>0</code> lo desactiva.</td>
+</tr>
+<tr>
+<td><code>lut</code> / <code>lutMix</code></td>
+<td><code>nil</code> / <code>1</code></td>
+<td>LUT opcional (por ejemplo de <code>Deferred.makeLUT</code>) y su mezcla.</td>
+</tr>
+<tr>
+<td><code>distortion</code></td>
+<td><code>nil</code></td>
+<td>Función que dibuja desplazamientos en píxeles sobre el buffer de distorsión.</td>
+</tr>
+<tr>
+<td><code>debugMode</code></td>
+<td><code>0</code></td>
+<td>Vista final por defecto.</td>
+</tr>
+</tbody>
+</table>
+<p>Los parámetros de posproceso (<code>PostFX</code>) se detallan en <a href="../Integracion_MotorGfx/"><code>docs/Integracion_MotorGfx.md</code></a>.</p>
+<h3 id="luces-de-la-escena-10-en-total">Luces de la escena (10 en total)<a class="headerlink" href="#luces-de-la-escena-10-en-total" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Nombre</th>
+<th>Tipo</th>
+<th>Posición base (x, y)</th>
+<th style="text-align: right;">Radio</th>
+<th>Color</th>
+<th style="text-align: right;">Intensidad base</th>
+<th>Notas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>brasa_1</code></td>
+<td>brasero</td>
+<td>(700, 456)</td>
+<td style="text-align: right;">470</td>
+<td>cálido <code>(1.0, 0.62, 0.32)</code></td>
+<td style="text-align: right;">0.92</td>
+<td>parpadeo 7 %, altura 0.62, especular 0.5 / 26.</td>
+</tr>
+<tr>
+<td><code>brasa_2</code></td>
+<td>brasero</td>
+<td>(1620, 396)</td>
+<td style="text-align: right;">470</td>
+<td>cálido</td>
+<td style="text-align: right;">0.92</td>
+<td>ídem.</td>
+</tr>
+<tr>
+<td><code>brasa_3</code></td>
+<td>brasero</td>
+<td>(1890, 999)</td>
+<td style="text-align: right;">470</td>
+<td>cálido</td>
+<td style="text-align: right;">0.92</td>
+<td>ídem.</td>
+</tr>
+<tr>
+<td><code>brasa_4</code></td>
+<td>brasero</td>
+<td>(820, 1061)</td>
+<td style="text-align: right;">470</td>
+<td>cálido</td>
+<td style="text-align: right;">0.92</td>
+<td>ídem.</td>
+</tr>
+<tr>
+<td><code>cristal_cian</code></td>
+<td>cristal</td>
+<td>(1230, 367)</td>
+<td style="text-align: right;">360</td>
+<td>cian <code>(0.36, 0.82, 1.0)</code></td>
+<td style="text-align: right;">0.95</td>
+<td>parpadeo 4.5 %, altura 0.5, especular 0.95 / 42.</td>
+</tr>
+<tr>
+<td><code>cristal_violeta</code></td>
+<td>cristal</td>
+<td>(2060, 712)</td>
+<td style="text-align: right;">350</td>
+<td>violeta <code>(0.72, 0.50, 1.0)</code></td>
+<td style="text-align: right;">0.90</td>
+<td>ídem.</td>
+</tr>
+<tr>
+<td><code>cristal_esmeralda</code></td>
+<td>cristal</td>
+<td>(480, 952)</td>
+<td style="text-align: right;">350</td>
+<td>esmeralda <code>(0.42, 1.0, 0.68)</code></td>
+<td style="text-align: right;">0.86</td>
+<td>ídem.</td>
+</tr>
+<tr>
+<td><code>farol</code></td>
+<td>farol del jugador</td>
+<td>sigue al jugador (+21.5 × escala en x)</td>
+<td style="text-align: right;">340</td>
+<td><code>(1.0, 0.78, 0.46)</code></td>
+<td style="text-align: right;">0.86</td>
+<td>parpadeo 5.5 %, altura 0.4, especular 0.38 / 22.</td>
+</tr>
+<tr>
+<td><code>orbe_1</code></td>
+<td>orbe</td>
+<td>órbita al jugador</td>
+<td style="text-align: right;">230</td>
+<td><code>(1.0, 0.80, 0.42)</code></td>
+<td style="text-align: right;">0.50</td>
+<td>luz del orbe 1; sigue su posición; intensidad con oscilación 6 %.</td>
+</tr>
+<tr>
+<td><code>orbe_2</code></td>
+<td>orbe</td>
+<td>órbita al jugador</td>
+<td style="text-align: right;">230</td>
+<td><code>(0.48, 0.84, 1.0)</code></td>
+<td style="text-align: right;">0.50</td>
+<td>luz del orbe 2.</td>
+</tr>
+</tbody>
+</table>
+<p>Las posiciones de braseros y cristales son la posición de la <strong>luz</strong> (no la base del sprite). En <code>World:update</code> se aplican:</p>
+<ul>
+<li><strong>Braseros</strong>: oscilación pequeña de posición + parpadeo de intensidad compuesto por tres senos.</li>
+<li><strong>Cristales</strong>: oscilación suave de posición + parpadeo de intensidad.</li>
+<li><strong>Farol</strong>: acompaña al jugador con un ligero balanceo; su luz es la que ilumina el entorno inmediato.</li>
+<li><strong>Orbes</strong>: orbitan al jugador con elipses y bobbing; su luz y su emisión pulsan suavemente.</li>
+</ul>
+<h3 id="luz-de-barrido">Luz de barrido<a class="headerlink" href="#luz-de-barrido" title="Permanent link">&para;</a></h3>
+<p>Se alterna con <code>L</code> en la demo o se activa al arrancar con <code>--sweep</code>. Está desactivada por defecto. La luz de barrido recorre la vista junto con su halo. Al activarla, la escena pasa de 644 a 645 sprites y de 10 a 11 luces.</p>
+<h2 id="6-culling-agrupacion-y-spritebatch">6. Culling, agrupación y SpriteBatch<a class="headerlink" href="#6-culling-agrupacion-y-spritebatch" title="Permanent link">&para;</a></h2>
+<h3 id="61-rejilla-espacial-srcenginescenelua">6.1 Rejilla espacial (<code>src/engine/scene.lua</code>)<a class="headerlink" href="#61-rejilla-espacial-srcenginescenelua" title="Permanent link">&para;</a></h3>
+<ul>
+<li>El mundo mide <code>2400 × 1500</code> y usa celdas de <code>200 × 200</code>.</li>
+<li>Las entidades estáticas se insertan en todas las celdas que cubre su <code>boundRadius</code> (y su círculo de colisión desplazado). Las dinámicas (jugador y orbes) se guardan aparte en <code>dynamics</code>.</li>
+<li><code>collectVisible(bounds, out)</code> reutiliza una tabla y marca cada entidad con un sello (<code>_stamp</code>) para no duplicar entidades que ocupan varias celdas.</li>
+<li><code>queryCircle(x, y, r, out)</code> devuelve los sólidos cuyo círculo de colisión (con <code>collisionOffsetY</code>) intersecta la consulta; también deduplica.</li>
+</ul>
+<h3 id="62-lotes-y-draw-calls">6.2 Lotes y draw calls<a class="headerlink" href="#62-lotes-y-draw-calls" title="Permanent link">&para;</a></h3>
+<ul>
+<li>En profundidad cenital los grupos son tramos de materiales compatibles con el orden de los sprites.</li>
+<li>Clave de lote: <code>d:&lt;layer&gt;:&lt;material.id&gt;</code> para albedo, <code>n:...</code> para normales y <code>e:...</code> para emisión. Los <code>SpriteBatch</code> se cachean entre frames y se reutilizan; se redimensionan dinámicamente si hace falta.</li>
+<li>Estadísticas por frame (<code>renderer.stats</code>):</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>totalSprites</code>, <code>visibleSprites</code></td>
+<td>Entidades en escena y entidades tras el culling.</td>
+</tr>
+<tr>
+<td><code>totalLights</code>, <code>visibleLights</code></td>
+<td>Luces totales y luces cuyo radio toca la vista.</td>
+</tr>
+<tr>
+<td><code>groups</code></td>
+<td>Grupos de renderizado después de ordenar los sprites.</td>
+</tr>
+<tr>
+<td><code>batches</code></td>
+<td><code>SpriteBatch</code> dibujados en el G-buffer y, si está activa, en la pasada de identificación de sprites.</td>
+</tr>
+<tr>
+<td><code>drawCalls</code></td>
+<td>Suelo (1–2) + lotes del G-buffer + luces visibles + composición final.</td>
+</tr>
+</tbody>
+</table>
+<p>Ejemplo histórico con la vista en el <em>spawn</em> a 1280×720, antes de introducir el orden por profundidad: <strong>369 / 644 sprites visibles</strong>, <strong>28 SpriteBatch</strong>, <strong>41 draw calls</strong>, <strong>10 / 10 luces</strong>.</p>
+<h3 id="63-seleccion-de-luces">6.3 Selección de luces<a class="headerlink" href="#63-seleccion-de-luces" title="Permanent link">&para;</a></h3>
+<p>Una luz es visible si su círculo (<code>l.x, l.y, l.radius</code>) intersecta el rectángulo visible de la cámara sin margen. Esto descarta luces fuera de pantalla cuyo radio no alcanza la vista y evita dibujar quads innecesarios.</p>
+<h2 id="7-materiales-capas-y-arte-procedural">7. Materiales, capas y arte procedural<a class="headerlink" href="#7-materiales-capas-y-arte-procedural" title="Permanent link">&para;</a></h2>
+<p><code>Materials.new(opts)</code> crea un material con:</p>
+<ul>
+<li><code>texture</code> (obligatoria): albedo.</li>
+<li><code>normal</code> (opcional): normal map; se dibuja en la pasada de normales.</li>
+<li><code>emission</code> (opcional): mapa de emisión; se dibuja en la pasada de emisión si la entidad tiene <code>emissionColor</code>.</li>
+<li><code>width</code>, <code>height</code>: tamaño lógico del quad (por defecto, el de la textura).</li>
+<li><code>order</code>: desempate dentro de la misma capa.</li>
+<li><code>wrap</code>: <code>"repeat"</code> para el suelo.</li>
+<li>Quads precalculados: <code>quad</code>, <code>normalQuad</code>, <code>emissionQuad</code>; <code>Materials.tiledQuad(material, w, h)</code> para el suelo.</li>
+</ul>
+<p>Materiales de la demo (13): <code>ground</code>, <code>tree</code>, <code>bush</code>, <code>rock</code>, <code>tuft</code>, <code>crate</code>, <code>pillar</code>, <code>runePillar</code>, <code>crystal</code>, <code>brazier</code>, <code>player</code>, <code>wisp</code>, <code>glow</code>.</p>
+<p>Todos se generan por código en <code>src/demo/art/</code>:</p>
+<ul>
+<li><code>procgen.lua</code>: ruido, generación de píxeles y utilidades de normal maps.</li>
+<li><code>terrain.lua</code>: suelo de piedra, árbol, arbusto, roca y matujo.</li>
+<li><code>objects.lua</code>: caja, pilar y pilar rúnico.</li>
+<li><code>magic.lua</code>: cristal, brasero, jugador, orbe y halo (<code>glow</code>).</li>
+</ul>
+<p>El suelo es un mosaico (<code>tiledQuad</code>) de <code>4448 × 3548</code> unidades que cubre el mundo con margen. No hay archivos de imagen externos para el arte de la demo.</p>
+<p>Capas usadas en la demo:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Capa</th>
+<th>Contenido</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td>Halos <code>glow</code> (braseros, racimos y resplandor central).</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td>Árboles, arbustos y rocas.</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td>Cajas, pilares, pilares rúnicos, cristales, braseros, jugador y orbes.</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td>Matujos de hierba en primer plano.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-escena-de-la-demo">8. Escena de la demo<a class="headerlink" href="#8-escena-de-la-demo" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Tamaño del mundo: <code>2400 × 1500</code>. Punto de aparición: <code>(1230, 820)</code>.</li>
+<li>Composición (<strong>644 sprites</strong>): 70 árboles, 128 arbustos, 116 rocas, 236 matujos, 22 cajas, 7 pilares, 12 pilares rúnicos (6 del anillo central + 6 dispersos), 4 braseros, 38 cristales (3 racimos de 4 + 26 sueltos), 8 halos, 1 jugador y 2 orbes.</li>
+<li>Anillo central de 6 pilares rúnicos alrededor de <code>(1230, 800)</code> con radio 250 y una zona de exclusión de radio 320 para el resto de <em>props</em>.</li>
+<li>Colisiones propias: círculos sólidos con desplazamiento <code>collisionOffsetY</code>; el jugador tiene radio 13 y se resuelve con dos iteraciones de empuje. El <a href="../Physics/">laboratorio de física</a> usa Box2D y se ejecuta por separado de esta escena.</li>
+<li>Cámara: sigue al jugador con suavizado (<code>followSpeed = 4.8</code>), zoom <code>0.6–1.8</code> con anclaje al cursor, límites del mundo y vibración opcional.</li>
+</ul>
+<h2 id="9-como-extender-el-pipeline">9. Cómo extender el pipeline<a class="headerlink" href="#9-como-extender-el-pipeline" title="Permanent link">&para;</a></h2>
+<h3 id="anadir-una-luz">Añadir una luz<a class="headerlink" href="#anadir-una-luz" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">table.insert</span><span class="p">(</span><span class="nv">world</span><span class="p">.</span><span class="py">lights</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nv">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"mi_luz"</span><span class="p">,</span><span class="w"> </span><span class="nv">kind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"custom"</span><span class="p">,</span><span class="w">        </span><span class="c1">-- "lantern", "brazier", "crystal" o "wisp" para animaciones</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">500</span><span class="p">,</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">400</span><span class="p">,</span><span class="w">                         </span><span class="c1">-- posición en mundo</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nv">radius</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">300</span><span class="p">,</span><span class="w"> </span><span class="nv">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="mf">0.6</span><span class="p">,</span><span class="w"> </span><span class="mf">0.8</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="nv">intensity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.8</span><span class="p">,</span><span class="w"> </span><span class="nv">height</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="nv">specular</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.4</span><span class="p">,</span><span class="w"> </span><span class="nv">specPower</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">24</span><span class="p">,</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="nv">flicker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.05</span><span class="p">,</span><span class="w"> </span><span class="nv">fSpeed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">6.0</span><span class="p">,</span><span class="w"> </span><span class="nv">phase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="nv">baseIntensity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.8</span><span class="p">,</span><span class="w"> </span><span class="nv">baseX</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">500</span><span class="p">,</span><span class="w"> </span><span class="nv">baseY</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">400</span><span class="p">,</span><span class="w"> </span><span class="c1">-- los usa World:update</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="p">})</span>
+</code></pre></div>
+<h3 id="anadir-una-entidad">Añadir una entidad<a class="headerlink" href="#anadir-una-entidad" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">scene</span><span class="p">:</span><span class="nf">add</span><span class="p">({</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nv">material</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">mats</span><span class="p">.</span><span class="py">miMaterial</span><span class="p">,</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">800</span><span class="p">,</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">600</span><span class="p">,</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nv">layer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nv">scale</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nv">rotation</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nv">emissionColor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.6</span><span class="p">,</span><span class="w"> </span><span class="mf">0.3</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="p">},</span><span class="w">  </span><span class="c1">-- opcional: activa la pasada de emisión</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="nv">solid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nv">collisionRadius</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">18</span><span class="p">,</span><span class="w"> </span><span class="nv">collisionOffsetY</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="nv">boundRadius</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">64</span><span class="p">,</span><span class="w">                         </span><span class="c1">-- opcional; por defecto media diagonal</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="p">})</span>
+</code></pre></div>
+<h3 id="anadir-un-material">Añadir un material<a class="headerlink" href="#anadir-un-material" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">local</span><span class="w"> </span><span class="nv">mat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">Materials</span><span class="p">.</span><span class="nf">new</span><span class="p">({</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nv">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"antorcha"</span><span class="p">,</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nv">texture</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">imagenAlbedo</span><span class="p">,</span><span class="w">       </span><span class="c1">-- love.Image</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="nv">normal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">imagenNormal</span><span class="p">,</span><span class="w">        </span><span class="c1">-- opcional, mismo tamaño</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="nv">emission</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">imagenEmision</span><span class="p">,</span><span class="w">     </span><span class="c1">-- opcional, mismo tamaño</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">  </span><span class="nv">wrap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"clamp"</span><span class="p">,</span><span class="w"> </span><span class="nv">order</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="p">})</span>
+</code></pre></div>
+<h2 id="10-rendimiento-medido">10. Rendimiento medido<a class="headerlink" href="#10-rendimiento-medido" title="Permanent link">&para;</a></h2>
+<p>Las mediciones de esta sección son históricas. Usan la escena base con el barrido desactivado y el renderer previo al orden por profundidad. La <a href="../AdvancedLighting/#benchmark-reproducible">guía avanzada</a> describe los escenarios posteriores y cómo medir la versión actual.</p>
+<p>Hardware de las mediciones: <strong>NVIDIA GeForce RTX 3060</strong>, OpenGL 3.3.0 (controlador NVIDIA 621.47), LÖVE 11.5, buffer de luz <code>HDR rgba16f</code>, VSync desactivado. Duración: 8 s tras 45 fotogramas de calentamiento, cámara orbitando la escena, ventana del benchmark en primer plano.</p>
+<table>
+<thead>
+<tr>
+<th>Resolución</th>
+<th style="text-align: right;">FPS medio</th>
+<th style="text-align: right;">ms/fotograma medio</th>
+<th style="text-align: right;">p95 (ms)</th>
+<th style="text-align: right;">p99 (ms)</th>
+<th>Sprites visibles (medio / máx)</th>
+<th>Luces visibles (medio / máx)</th>
+<th>Draw calls (medio / máx)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1280×720</td>
+<td style="text-align: right;">322.8</td>
+<td style="text-align: right;">3.098</td>
+<td style="text-align: right;">4.016</td>
+<td style="text-align: right;">4.470</td>
+<td>304.9 / 339</td>
+<td>9.4 / 10</td>
+<td>40.4 / 41</td>
+</tr>
+<tr>
+<td>1280×720 (2.ª ejecución)</td>
+<td style="text-align: right;">307.4</td>
+<td style="text-align: right;">3.253</td>
+<td style="text-align: right;">4.103</td>
+<td style="text-align: right;">5.028</td>
+<td>304.8 / 341</td>
+<td>9.3 / 10</td>
+<td>40.4 / 41</td>
+</tr>
+<tr>
+<td>1920×1080</td>
+<td style="text-align: right;">285.4</td>
+<td style="text-align: right;">3.504</td>
+<td style="text-align: right;">4.537</td>
+<td style="text-align: right;">5.043</td>
+<td>532.8 / 576</td>
+<td>10.0 / 10</td>
+<td>41.0 / 41</td>
+</tr>
+</tbody>
+</table>
+<p>Los informes completos están en <a href="../benchmark/"><code>docs/benchmark.md</code></a>, <a href="../benchmark.json"><code>docs/benchmark.json</code></a> y <a href="../benchmark_1080p/"><code>docs/benchmark_1080p.md</code></a>. El objetivo del plan (500+ sprites y 10 luces) se cumple con 644 sprites y 10 luces; las cifras concretas dependen de la GPU y del controlador. <strong>Nota:</strong> si la ventana del benchmark queda tapada por otra ventana, DWM (el compositor de Windows) limita algunas presentaciones a ~16 ms y los FPS medios caen de forma artificial (se midieron ~135 FPS con la ventana oculta); las cifras de la tabla se tomaron con la ventana en primer plano.</p>
+<h2 id="11-limitaciones-y-notas">11. Limitaciones y notas<a class="headerlink" href="#11-limitaciones-y-notas" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Sombras y focos.</strong> El modo base usa luces puntuales sin oclusores. El <a href="../AdvancedLighting/">modo avanzado</a> añade focos y oclusión rectangular por luz.</li>
+<li><strong>Sin HDR real en respaldo LDR</strong>: si <code>rgba16f</code> no está disponible se pierde el rango dinámico y las luces pueden saturar.</li>
+<li><strong>Uniformes eliminados</strong>: LÖVE elimina los uniforms no usados por el shader compilado; enviar uno eliminado con <code>shader:send</code> lanza error. Mantener los uniforms declarados y usados.</li>
+<li><strong><code>localPosition</code> en primitivas</strong>: ver la trampa de la sección 3; usar siempre <code>pixcoord</code> + cámara.</li>
+<li><strong>Física</strong>: la demo cenital usa colisiones circulares propias con rejilla espacial. Box2D está disponible en <code>src/engine/physics.lua</code> y lo usan el laboratorio de física y Estación de salto.</li>
+<li><strong>Escena</strong>. La demo cenital se usa para comprobar iluminación y profundidad. F4 abre el inspector. Estación de salto tiene su propia meta y controles. El audio procedural y la música ambiental están integrados en <code>src/engine/audio.lua</code> (tecla <code>M</code>, <code>--audio=0|1</code>).</li>
+<li><strong>Culling</strong>: el margen de 180 unidades para sprites puede dibujar algunos fuera de pantalla; es intencional para evitar pop de sprites altos (árboles, pilares).</li>
+<li><strong>Normal maps</strong>: los materiales sin <code>normal</code> (p. ej. <code>wisp</code>, <code>glow</code>) no escriben en el <em>canvas</em> de normales y conservan el fondo plano <code>(0.5, 0.5, 1)</code>.</li>
+<li><strong>Emisión</strong>: un sprite solo emite si su material tiene <code>emission</code> <strong>y</strong> la entidad define <code>emissionColor</code>.</li>
+</ul>
+<h2 id="12-pruebas-relacionadas">12. Pruebas relacionadas<a class="headerlink" href="#12-pruebas-relacionadas" title="Permanent link">&para;</a></h2>
+<p><code>tests/run.lua</code> cubre, entre otras:</p>
+<ul>
+<li><code>Camera</code>: límites, <code>toWorld</code>/<code>toScreen</code>, zoom anclado, seguimiento y vibración.</li>
+<li><code>Scene</code>: alta, culling reutilizando la tabla de salida, deduplicación y colisiones con <code>collisionOffsetY</code>.</li>
+<li><code>Materials</code>: ids únicos, quads, <code>wrap = "repeat"</code> y <code>tiledQuad</code>.</li>
+<li><code>Deferred</code>: creación de los cinco <em>canvas</em> (<code>diffuse</code>, <code>normal</code>, <code>emission</code>, <code>light</code> y <code>scene</code>), <code>hdr</code> booleano, modo de respaldo con <code>allowHDR = false</code> y <code>resize</code>.</li>
+<li><code>PostFX</code>: LUT procedural, pirámide de bloom multinivel con umbral suave, composición con LUT, distorsión y vistas de depuración.</li>
+<li><code>Renderer</code>: totales y visibles, culling de luces y sprites, cinco vistas de depuración y redimensionado.</li>
+<li><code>Mundo</code>: composición (644 sprites, 10 luces), texturas, colisiones, orbes, parpadeo, zoom, vista de depuración, reinicio y luz de barrido.</li>
+<li><code>VFX</code>: ráfagas con semilla, capas, emisores, ondas, límites, grafos y luces temporales. La integración comprueba que una luz VFX ilumina el canvas diferido del renderer, se atenúa, expira y no se cuenta como visible fuera de cámara.</li>
+<li><code>Lighting</code>: sombras por píxel y de objetos, oclusores acotados, focos, bloom multinivel, profundidad, persistencia del inspector y destello de brasero con luz temporal y presupuesto de calidad.</li>
+<li><code>Radiance cascades</code>: radiancia indirecta y reproyección del historial al mover la cámara; <code>Environment</code>, <code>Weather</code>, <code>Top-down weather</code> y <code>Reactive clouds</code>: director ambiental, clima lateral y cenital y niebla reactiva.</li>
+<li>Resto de la suite (79 pruebas en total): CLI, audio, app, Física, colliders, controlador y niveles de plataformas, Ruinas del Dosel, editores, animación, sprites e informes. Se ejecutan con <code>scripts/probar.ps1 --verbose</code>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Volver al principio
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado al portapapeles", "clipboard.copy": "Copiar al portapapeles", "search.result.more.one": "1 m\u00e1s en esta p\u00e1gina", "search.result.more.other": "# m\u00e1s en esta p\u00e1gina", "search.result.none": "No se encontraron documentos", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Teclee para comenzar b\u00fasqueda", "search.result.term.missing": "Falta", "select.version": "Seleccionar versi\u00f3n"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

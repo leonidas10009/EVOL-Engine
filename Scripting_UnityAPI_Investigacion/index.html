@@ -1,0 +1,2974 @@
+
+<!doctype html>
+<html lang="es" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentación oficial de EVOL Engine — Motor 2D con iluminación diferida PBR, terreno de 6 capas, scripting C# → Lua y MCP local.">
+      
+      
+      
+        <link rel="canonical" href="https://leonidas10009.github.io/EVOL-Engine/Scripting_UnityAPI_Investigacion/">
+      
+      
+        <link rel="prev" href="../EVOL_Facade_API/">
+      
+      
+        <link rel="next" href="../Ejemplos_Codigo/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/evol-engine-icon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>EVOL Scripting API (C# → Lua) - EVOL Engine</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#evol-scripting-api-sistema-de-scripting-c-lua" class="md-skip">
+          Saltar a contenido
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabecera">
+    <a href=".." title="EVOL Engine" class="md-header__button md-logo" aria-label="EVOL Engine" data-md-component="logo">
+      
+  <img src="../assets/evol-engine-icon.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EVOL Engine
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              EVOL Scripting API (C# → Lua)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Cambiar a modo claro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo claro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Cambiar a modo oscuro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo oscuro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Búsqueda" placeholder="Búsqueda" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Buscar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpiar" aria-label="Limpiar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando búsqueda
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/leonidas10009/EVOL-Engine" title="Ir al repositorio" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    leonidas10009/EVOL-Engine
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Pestañas" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Inicio
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../EVOL_Studio/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  EVOL Studio IDE
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../EVOL_Facade_API/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API y Scripting
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../Integracion_MotorGfx/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Gráficos e Iluminación
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../Sistemas_Comerciales_P0/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Sistemas 2D y Física
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../Auditoria_Motor_Comercial/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  IA, MCP y Rendimiento
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navegación" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="EVOL Engine" class="md-nav__button md-logo" aria-label="EVOL Engine" data-md-component="logo">
+      
+  <img src="../assets/evol-engine-icon.png" alt="logo">
+
+    </a>
+    EVOL Engine
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/leonidas10009/EVOL-Engine" title="Ir al repositorio" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    leonidas10009/EVOL-Engine
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inicio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EVOL_Studio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Studio IDE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API y Scripting
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API y Scripting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EVOL_Facade_API/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fachada del Runtime (evol.*)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Scripting API (C# → Lua)
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Scripting API (C# → Lua)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-objetivo-y-vision-arquitectonica" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Objetivo y Visión Arquitectónica
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Objetivo y Visión Arquitectónica">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#arquitectura-de-2-capas-recomendada" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arquitectura de 2 Capas (Recomendada)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-comparativa-de-tecnologias-c-lua" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Comparativa de Tecnologías: C# ↔ Lua
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-especificacion-de-la-evol-scripting-api-2d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Especificación de la EVOL Scripting API (2D)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Especificación de la EVOL Scripting API (2D)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-convencion-de-coordenadas-2d-nota-critica" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Convención de Coordenadas 2D (Nota Crítica)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-ciclo-de-vida-de-monobehaviour" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Ciclo de Vida de MonoBehaviour
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.2 Ciclo de Vida de MonoBehaviour">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#metodos-y-propiedades-de-monobehaviour" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Métodos y Propiedades de MonoBehaviour
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-mathf-matematicas-de-gameplay" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Mathf — Matemáticas de Gameplay
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.3 Mathf — Matemáticas de Gameplay">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#constantes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constantes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#limites-e-interpolacion-lerps-y-suavizado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Límites e Interpolación (Lerps y Suavizado)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repeticion-angulos-y-utilidades" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repetición, Ángulos y Utilidades
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-vector2-direcciones-movimiento-y-geometria-2d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Vector2 — Direcciones, Movimiento y Geometría 2D
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.4 Vector2 — Direcciones, Movimiento y Geometría 2D">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#constantes-direccionales" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constantes Direccionales
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#propiedades-de-instancia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Propiedades de Instancia
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#metodos-estaticos-de-direccion-y-movimiento" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Métodos Estáticos de Dirección y Movimiento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#operadores-soportados-metametodos-lua-sobrecarga-c" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Operadores Soportados (Metamétodos Lua + Sobrecarga C#)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#35-time-control-temporal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.5 Time — Control Temporal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#36-transform-gameobject-input-physics2d-y-coroutines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.6 Transform, GameObject, Input, Physics2D y Coroutines
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-ejemplo-real-lado-a-lado-c-lua-evol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Ejemplo Real Lado a Lado (C# → Lua EVOL)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Ejemplo Real Lado a Lado (C# → Lua EVOL)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#codigo-fuente-del-desarrollador-scriptsshadowstalkercs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Código fuente del desarrollador (scripts/ShadowStalker.cs)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#salida-lua-generada-scripts_genshadowstalkerlua" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Salida Lua generada (scripts_gen/ShadowStalker.lua)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-integracion-con-evol-engine-y-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Integración con EVOL Engine y MCP
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-hoja-de-ruta-recomendada-por-fases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Hoja de Ruta Recomendada por Fases
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Hoja de Ruta Recomendada por Fases">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fase-1-runtime-api-estilo-unity-en-lua-srcengineunity_api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fase 1 — Runtime API estilo Unity en Lua (src/engine/unity_api/)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fase-2-sdk-de-stubs-c-transpilador-cs2lua-sdkcsharp-y-toolscs2lua" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fase 2 — SDK de Stubs C# + Transpilador cs2lua (sdk/csharp/ y tools/cs2lua/)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fase-3-hot-reload-serializacion-y-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fase 3 — Hot-Reload, Serialización y MCP
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Ejemplos_Codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ejemplos de Código (C# y Lua)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMPARATIVA_UNITY_Y_HOJA_DE_RUTA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparativa y Hoja de Ruta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gráficos e Iluminación
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Gráficos e Iluminación
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Integracion_MotorGfx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integración del Motor Gráfico PBR
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Lighting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iluminación Diferida 2D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../AdvancedLighting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iluminación Avanzada y Sombras
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PostProcessing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Posproceso HDR y AgX
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Shader_Graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Shader Graph (Nodos 2D)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../VFX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistema VFX y Partículas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas 2D y Física
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Sistemas 2D y Física
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P0 (Escenas, Guardado, A*, Audio, Input)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P1 (Profiler, I18n, Diálogos, Assets, Release)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P2 (Editor, Esqueleto 2D, Multijugador)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../UI_Canvas_Investigacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Investigación UI, Canvas y Menús (UGUI)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Physics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Física 2D (Box2D y Colliders)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Triggers_y_Volumenes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Triggers y Volúmenes de Zona
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Animation2D/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Animación 2D por Estados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PlatformerSystems/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas de Plataformas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Reusable2D/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Módulos 2D Reutilizables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ViewProfiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Perfiles de Vista 2D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ViewProfilesCatalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Catálogo de Perfiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IA, MCP y Rendimiento
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    IA, MCP y Rendimiento
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Auditoria_Motor_Comercial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auditoría Nivel Comercial y Hoja de Ruta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MCP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Servidor MCP Local
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ONNX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IA Local (ONNX Runtime)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark 720p
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark_1080p/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark 1080p
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-objetivo-y-vision-arquitectonica" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Objetivo y Visión Arquitectónica
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Objetivo y Visión Arquitectónica">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#arquitectura-de-2-capas-recomendada" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arquitectura de 2 Capas (Recomendada)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-comparativa-de-tecnologias-c-lua" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Comparativa de Tecnologías: C# ↔ Lua
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-especificacion-de-la-evol-scripting-api-2d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Especificación de la EVOL Scripting API (2D)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Especificación de la EVOL Scripting API (2D)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-convencion-de-coordenadas-2d-nota-critica" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Convención de Coordenadas 2D (Nota Crítica)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-ciclo-de-vida-de-monobehaviour" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Ciclo de Vida de MonoBehaviour
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.2 Ciclo de Vida de MonoBehaviour">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#metodos-y-propiedades-de-monobehaviour" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Métodos y Propiedades de MonoBehaviour
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-mathf-matematicas-de-gameplay" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Mathf — Matemáticas de Gameplay
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.3 Mathf — Matemáticas de Gameplay">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#constantes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constantes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#limites-e-interpolacion-lerps-y-suavizado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Límites e Interpolación (Lerps y Suavizado)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repeticion-angulos-y-utilidades" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repetición, Ángulos y Utilidades
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-vector2-direcciones-movimiento-y-geometria-2d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Vector2 — Direcciones, Movimiento y Geometría 2D
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.4 Vector2 — Direcciones, Movimiento y Geometría 2D">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#constantes-direccionales" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constantes Direccionales
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#propiedades-de-instancia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Propiedades de Instancia
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#metodos-estaticos-de-direccion-y-movimiento" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Métodos Estáticos de Dirección y Movimiento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#operadores-soportados-metametodos-lua-sobrecarga-c" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Operadores Soportados (Metamétodos Lua + Sobrecarga C#)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#35-time-control-temporal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.5 Time — Control Temporal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#36-transform-gameobject-input-physics2d-y-coroutines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.6 Transform, GameObject, Input, Physics2D y Coroutines
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-ejemplo-real-lado-a-lado-c-lua-evol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Ejemplo Real Lado a Lado (C# → Lua EVOL)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Ejemplo Real Lado a Lado (C# → Lua EVOL)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#codigo-fuente-del-desarrollador-scriptsshadowstalkercs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Código fuente del desarrollador (scripts/ShadowStalker.cs)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#salida-lua-generada-scripts_genshadowstalkerlua" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Salida Lua generada (scripts_gen/ShadowStalker.lua)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-integracion-con-evol-engine-y-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Integración con EVOL Engine y MCP
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-hoja-de-ruta-recomendada-por-fases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Hoja de Ruta Recomendada por Fases
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Hoja de Ruta Recomendada por Fases">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fase-1-runtime-api-estilo-unity-en-lua-srcengineunity_api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fase 1 — Runtime API estilo Unity en Lua (src/engine/unity_api/)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fase-2-sdk-de-stubs-c-transpilador-cs2lua-sdkcsharp-y-toolscs2lua" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fase 2 — SDK de Stubs C# + Transpilador cs2lua (sdk/csharp/ y tools/cs2lua/)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fase-3-hot-reload-serializacion-y-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fase 3 — Hot-Reload, Serialización y MCP
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="evol-scripting-api-sistema-de-scripting-c-lua">EVOL Scripting API: Sistema de Scripting C# → Lua<a class="headerlink" href="#evol-scripting-api-sistema-de-scripting-c-lua" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p><strong>Estado:</strong> Implementado (Fases 1, 2 y 3 operativas)<br />
+<strong>Motor destino:</strong> EVOL Engine (LÖVE 11.5 + LuaJIT 2.1 + OpenGL 3.3)<br />
+<strong>Namespace C#:</strong> <code>EvolEngine</code> (<code>sdk/csharp/EvolEngine.Stubs</code>)</p>
+</blockquote>
+<hr />
+<h2 id="1-objetivo-y-vision-arquitectonica">1. Objetivo y Visión Arquitectónica<a class="headerlink" href="#1-objetivo-y-vision-arquitectonica" title="Permanent link">&para;</a></h2>
+<p>El objetivo es permitir que los desarrolladores (y agentes autónomos vía MCP) escriban la lógica de gameplay de EVOL Engine en <strong>C# tipado y familiar al estilo Unity</strong> —con autocompletado completo (IntelliSense) en VS Code, Rider o Visual Studio— pero ejecutándose sobre el runtime ligero, rápido y con hot-reload de <strong>LuaJIT en LÖVE 11.5</strong>, sin exigir al jugador final instalar .NET ni penalizar el tamaño del ejecutable.</p>
+<h3 id="arquitectura-de-2-capas-recomendada">Arquitectura de 2 Capas (Recomendada)<a class="headerlink" href="#arquitectura-de-2-capas-recomendada" title="Permanent link">&para;</a></h3>
+<pre class="mermaid"><code>flowchart LR
+    subgraph Dev["Entorno de Desarrollo (IDE / MCP)"]
+        CS["Scripts .cs\n(PlayerController.cs)"]
+        Stubs["EvolEngine.Stubs.dll\n(API C# para IntelliSense)"]
+        CS -.-&gt;|"Autocompletado y tipado"| Stubs
+    end
+
+    subgraph Build["Capa 2: Compilación AOT (Build / Watcher)"]
+        Trans["Transpilador C# → Lua\n(Roslyn / CSharp.lua)"]
+    end
+
+    subgraph Runtime["Capa 1: Runtime EVOL Engine (LÖVE 11.5 + LuaJIT)"]
+        GenLua["scripts_gen/*.lua\n(Lua limpio y legible)"]
+        UAPI["src/engine/unity_api/\n(Mathf, Vector2, Time, MonoBehaviour, Coroutines)"]
+        Core["Núcleo EVOL\n(Scene, Box2D, TriggerZone, Renderer, Audio, Atmosphere)"]
+        GenLua --&gt; UAPI --&gt; Core
+    end
+
+    CS --&gt; Trans --&gt; GenLua</code></pre>
+<p><strong>Por qué separar en 2 capas es clave:</strong>
+1. <strong>Capa 1 (<code>src/engine/unity_api/</code>)</strong> aporta valor inmediato incluso programando directamente en Lua: estandariza matemáticas (<code>Mathf</code>), vectores (<code>Vector2</code>), ciclo de vida (<code>MonoBehaviour</code>), corrutinas (<code>WaitForSeconds</code>) y consultas de escena.
+2. <strong>Capa 2 (Transpilador C# → Lua)</strong> traduce código <code>.cs</code> a <code>.lua</code> que invoca directamente la Capa 1. Así el código Lua generado es limpio, depurable y aprovechable por el compilador JIT de LuaJIT.</p>
+<hr />
+<h2 id="2-comparativa-de-tecnologias-c-lua">2. Comparativa de Tecnologías: C# ↔ Lua<a class="headerlink" href="#2-comparativa-de-tecnologias-c-lua" title="Permanent link">&para;</a></h2>
+<p>Se evaluaron las cuatro alternativas reales de la industria para integrar C# con un motor basado en LuaJIT/LÖVE:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Enfoque</th>
+<th style="text-align: left;">Cómo funciona</th>
+<th style="text-align: left;">Pros</th>
+<th style="text-align: left;">Contras</th>
+<th style="text-align: left;">Veredicto para EVOL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>1. CSharp.lua (Roslyn)</strong><br><em>(github.com/yanghuan/CSharp.lua)</em></td>
+<td style="text-align: left;">Compilador open-source basado en <strong>Roslyn</strong> que transpila C# completo (clases, genéricos, LINQ, propiedades, lambdas, <code>yield</code>) a Lua 5.1/LuaJIT. Usado en producción en juegos móviles chinos con Unity/xLua.</td>
+<td style="text-align: left;">- Soporta casi todo C# moderno.<br>- Genera Lua ejecutable directamente en LuaJIT.<br>- Permite mapear tipos de C# a módulos Lua propios mediante anotaciones XML/meta (<code>@CSharpLua.Template</code>).<br>- Cero dependencia de .NET en el juego distribuido.</td>
+<td style="text-align: left;">- Incluye una pequeña biblioteca base (<code>CoreSystem.lua</code>) que añade indirección si se usa LINQ/colecciones pesadas.<br>- Requiere SDK .NET solo en la máquina de desarrollo.</td>
+<td style="text-align: left;"><strong>Opción sólida para C# completo</strong> (muy madura y probada en producción).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>2. Transpilador Roslyn propio (Subconjunto Gameplay C#)</strong></td>
+<td style="text-align: left;">Pequeña herramienta CLI en C# (<code>tools/cs2lua/</code>) usando <code>Microsoft.CodeAnalysis.CSharp</code> (Roslyn) que recorre el AST de scripts <code>MonoBehaviour</code> y emite Lua idiomático 1:1 contra <code>unity_api</code>.</td>
+<td style="text-align: left;">- <strong>Lua generado 100 % limpio, legible y ultrarrápido</strong> (sin runtime pesado).<br>- Mapeo directo a <code>Vector2</code>, <code>Mathf</code>, <code>Time</code>, <code>TriggerZone</code>, <code>Coroutine</code>.<br>- Control total sobre errores, diagnósticos y hot-reload en milisegundos.</td>
+<td style="text-align: left;">- Soporta un subconjunto curado de C# (clases, structs, métodos, propiedades, <code>List&lt;T&gt;</code>, <code>Dictionary&lt;K,V&gt;</code>, <code>IEnumerator</code>, eventos, <code>foreach</code>, <code>switch</code>), no todo .NET BCL.</td>
+<td style="text-align: left;"><strong>Recomendada (mejor balance)</strong> para EVOL Engine: máxima velocidad LuaJIT, código limpio y mantenimiento sencillo.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>3. .NET NativeAOT + LuaJIT FFI</strong></td>
+<td style="text-align: left;">Compila los scripts C# a una DLL nativa (<code>.dll</code>/<code>.so</code>) con NativeAOT y LÖVE la carga vía <code>ffi.load()</code>.</td>
+<td style="text-align: left;">- Rendimiento nativo C#.<br>- Acceso completo a .NET.</td>
+<td style="text-align: left;">- <strong>Rompe el hot-reload rápido</strong> (hay que recompilar y recargar DLL bloqueadas en Windows).<br>- Marshaling C ↔ Lua complejo para tablas/strings.<br>- Aumenta el peso de distribución y complica compilación cruzada.</td>
+<td style="text-align: left;">Descartada para scripting de gameplay (solo útil para librerías nativas pesadas).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>4. NLua / MoonSharp</strong></td>
+<td style="text-align: left;">Incrusta un intérprete Lua dentro de una app .NET.</td>
+<td style="text-align: left;">- Bueno cuando el host es C# (ej. Unity o MonoGame).</td>
+<td style="text-align: left;">- <strong>Dirección inversa</strong>: EVOL Engine tiene como host a <strong>LÖVE (C++ + LuaJIT)</strong>, no a .NET.</td>
+<td style="text-align: left;">No aplica a la arquitectura actual.</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>[!TIP]
+<strong>Estrategia híbrida óptima:</strong> Construir primero la <strong>Capa 1 (<code>src/engine/unity_api/</code>)</strong> en Lua puro (100 % testeada con <code>tests/run.lua</code>) y, en Fase 2, crear el CLI <code>tools/cs2lua/</code> con Roslyn (o configurar <code>CSharp.lua</code> con templates personalizados hacia <code>unity_api</code>).</p>
+</blockquote>
+<hr />
+<h2 id="3-especificacion-de-la-evol-scripting-api-2d">3. Especificación de la EVOL Scripting API (2D)<a class="headerlink" href="#3-especificacion-de-la-evol-scripting-api-2d" title="Permanent link">&para;</a></h2>
+<p>A continuación se documenta el diseño de cada módulo de la <strong>EVOL Scripting API</strong>, diseñada para programación 2D cenital / top-down y plataformas en EVOL Engine.</p>
+<h3 id="31-convencion-de-coordenadas-2d-nota-critica">3.1 Convención de Coordenadas 2D (Nota Crítica)<a class="headerlink" href="#31-convencion-de-coordenadas-2d-nota-critica" title="Permanent link">&para;</a></h3>
+<p>En Unity, el eje <code>+Y</code> apunta hacia <strong>arriba</strong> (<code>Vector2.up = (0, 1)</code>), mientras que en LÖVE 2D / pantalla, el eje <code>+Y</code> apunta hacia <strong>abajo</strong> (<code>(0, -1)</code> es arriba en pantalla).</p>
+<p>Para evitar confusiones matemáticas al trabajar con sprites, cámaras y física de LÖVE:
+- <strong>Espacio de mundo EVOL (Pantalla / Top-Down):</strong> <code>+X</code> = derecha, <code>+Y</code> = abajo.
+- <strong><code>Vector2.up</code></strong> = <code>(0, -1)</code> (Norte / arriba en pantalla).
+- <strong><code>Vector2.down</code></strong> = <code>(0, 1)</code> (Sur / abajo en pantalla).
+- <strong><code>Vector2.left</code></strong> = <code>(-1, 0)</code> (Oeste).
+- <strong><code>Vector2.right</code></strong> = <code>(1, 0)</code> (Este).
+- Los ángulos de rotación (<code>Transform.rotation</code>) siguen el sentido horario en radianes en LÖVE y grados en <code>eulerAngles</code> (<code>0°</code> = derecha / <code>+X</code>, <code>90°</code> = abajo / <code>+Y</code>), ofreciendo conversión automática con <code>Mathf.Deg2Rad</code> y <code>Mathf.Rad2Deg</code>.</p>
+<hr />
+<h3 id="32-ciclo-de-vida-de-monobehaviour">3.2 Ciclo de Vida de <code>MonoBehaviour</code><a class="headerlink" href="#32-ciclo-de-vida-de-monobehaviour" title="Permanent link">&para;</a></h3>
+<p>Orden exacto de ejecución por frame inspirado en el <em>Execution Order of Event Functions</em> oficial de Unity:</p>
+<pre class="mermaid"><code>flowchart TD
+    A["Awake()\nInicialización interna del componente"] --&gt; B["OnEnable()\nCada vez que el objeto/script se activa"]
+    B --&gt; C["Start()\nUna sola vez antes del primer Update"]
+    C --&gt; D["FixedUpdate()\nPaso fijo (1/60 s) para física Box2D"]
+    D --&gt; E["Eventos de Física / Triggers\nOnTriggerEnter2D / Stay / Exit\nOnCollisionEnter2D / Stay / Exit"]
+    E --&gt; F["Update()\nLógica por frame (Time.deltaTime)"]
+    F --&gt; G["Coroutines\nReanudación de yield WaitForSeconds / null"]
+    G --&gt; H["LateUpdate()\nCámara, seguimiento, ajustes post-movimiento"]
+    H --&gt; I{"¿Sigue activo?"}
+    I -- Sí --&gt; D
+    I -- Desactivado --&gt; J["OnDisable()"]
+    J --&gt; K{"¿Destruido?"}
+    K -- Sí --&gt; L["OnDestroy()"]</code></pre>
+<h4 id="metodos-y-propiedades-de-monobehaviour">Métodos y Propiedades de <code>MonoBehaviour</code><a class="headerlink" href="#metodos-y-propiedades-de-monobehaviour" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Miembro</th>
+<th style="text-align: left;">Firma (C# / Lua)</th>
+<th style="text-align: left;">Descripción y enlace con EVOL Engine</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>gameObject</code></td>
+<td style="text-align: left;"><code>GameObject</code></td>
+<td style="text-align: left;">Entidad propietaria dentro de <code>Scene</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>transform</code></td>
+<td style="text-align: left;"><code>Transform</code></td>
+<td style="text-align: left;">Atajo a <code>gameObject.transform</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>enabled</code></td>
+<td style="text-align: left;"><code>bool</code></td>
+<td style="text-align: left;">Activa/desactiva el script disparando <code>OnEnable()</code> / <code>OnDisable()</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Awake()</code></td>
+<td style="text-align: left;"><code>void Awake()</code></td>
+<td style="text-align: left;">Llamado al instanciar el componente (aunque esté deshabilitado).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>OnEnable()</code></td>
+<td style="text-align: left;"><code>void OnEnable()</code></td>
+<td style="text-align: left;">Llamado cuando <code>enabled</code> pasa a <code>true</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Start()</code></td>
+<td style="text-align: left;"><code>void Start()</code></td>
+<td style="text-align: left;">Llamado una única vez antes del primer <code>Update()</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>FixedUpdate()</code></td>
+<td style="text-align: left;"><code>void FixedUpdate()</code></td>
+<td style="text-align: left;">Ejecutado con acumulador de paso fijo (<code>Time.fixedDeltaTime = 1/60</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Update()</code></td>
+<td style="text-align: left;"><code>void Update()</code></td>
+<td style="text-align: left;">Ejecutado cada frame desde <code>love.update(dt)</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>LateUpdate()</code></td>
+<td style="text-align: left;"><code>void LateUpdate()</code></td>
+<td style="text-align: left;">Ejecutado tras todos los <code>Update()</code> (ideal para <code>Camera</code> y barras flotantes).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>OnTriggerEnter2D(zone)</code></td>
+<td style="text-align: left;"><code>void OnTriggerEnter2D(TriggerZone)</code></td>
+<td style="text-align: left;">Puente directo al sistema <code>src/engine/trigger_zone.lua</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>OnTriggerStay2D(zone)</code></td>
+<td style="text-align: left;"><code>void OnTriggerStay2D(TriggerZone)</code></td>
+<td style="text-align: left;">Llamado mientras la entidad permanece dentro de un <code>TriggerZone</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>OnTriggerExit2D(zone)</code></td>
+<td style="text-align: left;"><code>void OnTriggerExit2D(TriggerZone)</code></td>
+<td style="text-align: left;">Llamado al salir de un <code>TriggerZone</code> (con histéresis).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>OnCollisionEnter2D(col)</code></td>
+<td style="text-align: left;"><code>void OnCollisionEnter2D(Collision2D)</code></td>
+<td style="text-align: left;">Puente a los callbacks de colisión de <code>love.physics</code> (Box2D).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>OnDisable()</code> / <code>OnDestroy()</code></td>
+<td style="text-align: left;"><code>void</code></td>
+<td style="text-align: left;">Limpieza de listeners, timers y referencias.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>StartCoroutine(fn)</code></td>
+<td style="text-align: left;"><code>Coroutine StartCoroutine(IEnumerator)</code></td>
+<td style="text-align: left;">Lanza una corrutina nativa de Lua gestionada por el <code>CoroutineRunner</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>StopCoroutine(co)</code></td>
+<td style="text-align: left;"><code>void StopCoroutine(Coroutine)</code></td>
+<td style="text-align: left;">Detiene una corrutina activa.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Invoke(method, delay)</code></td>
+<td style="text-align: left;"><code>void Invoke(string, float)</code></td>
+<td style="text-align: left;">Ejecuta un método tras <code>delay</code> segundos.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="33-mathf-matematicas-de-gameplay">3.3 <code>Mathf</code> — Matemáticas de Gameplay<a class="headerlink" href="#33-mathf-matematicas-de-gameplay" title="Permanent link">&para;</a></h3>
+<p>Replica las funciones estándar de <code>UnityEngine.Mathf</code> optimizadas para LuaJIT (sin asignaciones de memoria en heap).</p>
+<h4 id="constantes">Constantes<a class="headerlink" href="#constantes" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Constante</th>
+<th style="text-align: left;">Valor</th>
+<th style="text-align: left;">Uso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>Mathf.PI</code></td>
+<td style="text-align: left;"><code>math.pi</code> (<code>3.14159265...</code>)</td>
+<td style="text-align: left;">Constante $\pi$.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Mathf.Deg2Rad</code></td>
+<td style="text-align: left;"><code>math.pi / 180</code></td>
+<td style="text-align: left;">Convierte grados a radianes.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Mathf.Rad2Deg</code></td>
+<td style="text-align: left;"><code>180 / math.pi</code></td>
+<td style="text-align: left;">Convierte radianes a grados.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Mathf.Infinity</code></td>
+<td style="text-align: left;"><code>math.huge</code></td>
+<td style="text-align: left;">Infinito positivo.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Mathf.NegativeInfinity</code></td>
+<td style="text-align: left;"><code>-math.huge</code></td>
+<td style="text-align: left;">Infinito negativo.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Mathf.Epsilon</code></td>
+<td style="text-align: left;"><code>1e-6</code></td>
+<td style="text-align: left;">Tolerancia flotante para comparaciones.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="limites-e-interpolacion-lerps-y-suavizado">Límites e Interpolación (Lerps y Suavizado)<a class="headerlink" href="#limites-e-interpolacion-lerps-y-suavizado" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Función</th>
+<th style="text-align: left;">Firma</th>
+<th style="text-align: left;">Comportamiento exacto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>Clamp</code></td>
+<td style="text-align: left;"><code>Clamp(value, min, max)</code></td>
+<td style="text-align: left;">Restringe <code>value</code> al rango <code>[min, max]</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Clamp01</code></td>
+<td style="text-align: left;"><code>Clamp01(value)</code></td>
+<td style="text-align: left;">Restringe <code>value</code> a <code>[0, 1]</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Lerp</code></td>
+<td style="text-align: left;"><code>Lerp(a, b, t)</code></td>
+<td style="text-align: left;">Interpolación lineal con <code>t</code> limitado a <code>[0, 1]</code>: $a + (b - a) \cdot \text{Clamp01}(t)$.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>LerpUnclamped</code></td>
+<td style="text-align: left;"><code>LerpUnclamped(a, b, t)</code></td>
+<td style="text-align: left;">Interpolación lineal sin limitar <code>t</code> (permite extrapolación).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>LerpAngle</code></td>
+<td style="text-align: left;"><code>LerpAngle(a, b, t)</code></td>
+<td style="text-align: left;">Interpola ángulos en grados tomando siempre el camino más corto (cruza <code>0°/360°</code> sin saltos).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>InverseLerp</code></td>
+<td style="text-align: left;"><code>InverseLerp(a, b, value)</code></td>
+<td style="text-align: left;">Devuelve el parámetro <code>t</code> en <code>[0, 1]</code> que produce <code>value</code> entre <code>a</code> y <code>b</code>. Útil para barras de vida/distancia.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>MoveTowards</code></td>
+<td style="text-align: left;"><code>MoveTowards(current, target, maxDelta)</code></td>
+<td style="text-align: left;">Acerca <code>current</code> a <code>target</code> avanzando como máximo <code>maxDelta</code>, sin pasarse nunca del objetivo.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>MoveTowardsAngle</code></td>
+<td style="text-align: left;"><code>MoveTowardsAngle(current, target, maxDelta)</code></td>
+<td style="text-align: left;">Igual que <code>MoveTowards</code> pero sobre ángulos en grados con envolvimiento <code>360°</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>SmoothStep</code></td>
+<td style="text-align: left;"><code>SmoothStep(from, to, t)</code></td>
+<td style="text-align: left;">Interpolación Hermite suave ($3t^2 - 2t^3$) con aceleración al inicio y frenado al final.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>SmoothDamp</code></td>
+<td style="text-align: left;"><code>SmoothDamp(current, target, ref velocity, smoothTime, maxSpeed, dt)</code></td>
+<td style="text-align: left;">Resorte críticamente amortiguado (ideal para seguimiento de cámara, barras de vida con retardo y brillo de linterna).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>SmoothDampAngle</code></td>
+<td style="text-align: left;"><code>SmoothDampAngle(current, target, ref velocity, smoothTime, maxSpeed, dt)</code></td>
+<td style="text-align: left;">Resorte amortiguado para rotaciones suaves.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="repeticion-angulos-y-utilidades">Repetición, Ángulos y Utilidades<a class="headerlink" href="#repeticion-angulos-y-utilidades" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Función</th>
+<th style="text-align: left;">Firma</th>
+<th style="text-align: left;">Comportamiento</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>Repeat</code></td>
+<td style="text-align: left;"><code>Repeat(t, length)</code></td>
+<td style="text-align: left;">Envuelve <code>t</code> en <code>[0, length)</code> (módulo continuo para ciclos y UV).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>PingPong</code></td>
+<td style="text-align: left;"><code>PingPong(t, length)</code></td>
+<td style="text-align: left;">Oscila suavemente de <code>0</code> a <code>length</code> y vuelta a <code>0</code> (ideal para patrullas y pulsos de luz).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>DeltaAngle</code></td>
+<td style="text-align: left;"><code>DeltaAngle(current, target)</code></td>
+<td style="text-align: left;">Diferencia angular más corta en grados en <code>(-180, 180]</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Approximately</code></td>
+<td style="text-align: left;"><code>Approximately(a, b)</code></td>
+<td style="text-align: left;">Compara flotantes con tolerancia segura contra errores de precisión IEEE-754.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Sign</code></td>
+<td style="text-align: left;"><code>Sign(f)</code></td>
+<td style="text-align: left;">Devuelve <code>1</code> si <code>f &gt;= 0</code>, <code>-1</code> si <code>f &lt; 0</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Abs</code>, <code>Min</code>, <code>Max</code>, <code>Sqrt</code>, <code>Pow</code></td>
+<td style="text-align: left;">Estándar</td>
+<td style="text-align: left;">Envoltorios rápidos a <code>math.*</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Floor</code>, <code>Ceil</code>, <code>Round</code></td>
+<td style="text-align: left;">Estándar</td>
+<td style="text-align: left;">Redondeo (con <code>Round</code> al entero más cercano).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Sin</code>, <code>Cos</code>, <code>Tan</code>, <code>Asin</code>, <code>Acos</code>, <code>Atan2</code></td>
+<td style="text-align: left;">Radianes</td>
+<td style="text-align: left;">Trigonometría estándar.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>PerlinNoise</code></td>
+<td style="text-align: left;"><code>PerlinNoise(x, y)</code></td>
+<td style="text-align: left;">Puente directo a <code>love.math.noise(x, y)</code> (devuelve <code>[0, 1]</code>).</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="34-vector2-direcciones-movimiento-y-geometria-2d">3.4 <code>Vector2</code> — Direcciones, Movimiento y Geometría 2D<a class="headerlink" href="#34-vector2-direcciones-movimiento-y-geometria-2d" title="Permanent link">&para;</a></h3>
+<p>Implementado como tabla/metatable ligera (o <code>ffi.cdef</code> struct en LuaJIT si se requiere máximo rendimiento en bucles masivos).</p>
+<h4 id="constantes-direccionales">Constantes Direccionales<a class="headerlink" href="#constantes-direccionales" title="Permanent link">&para;</a></h4>
+<ul>
+<li><code>Vector2.zero</code> → <code>(0, 0)</code></li>
+<li><code>Vector2.one</code> → <code>(1, 1)</code></li>
+<li><code>Vector2.up</code> → <code>(0, -1)</code> <em>(arriba en pantalla LÖVE)</em></li>
+<li><code>Vector2.down</code> → <code>(0, 1)</code> <em>(abajo en pantalla LÖVE)</em></li>
+<li><code>Vector2.left</code> → <code>(-1, 0)</code></li>
+<li><code>Vector2.right</code> → <code>(1, 0)</code></li>
+</ul>
+<h4 id="propiedades-de-instancia">Propiedades de Instancia<a class="headerlink" href="#propiedades-de-instancia" title="Permanent link">&para;</a></h4>
+<ul>
+<li><code>v.x</code>, <code>v.y</code> — Componentes flotantes.</li>
+<li><code>v.magnitude</code> — Longitud euclidiana $\sqrt{x^2 + y^2}$.</li>
+<li><code>v.sqrMagnitude</code> — Longitud al cuadrado $x^2 + y^2$ (evita <code>sqrt</code> en comprobaciones de distancia).</li>
+<li><code>v.normalized</code> — Devuelve un nuevo vector unitario de longitud <code>1</code> (o <code>(0, 0)</code> si la magnitud es <code>&lt;= 1e-5</code>).</li>
+<li><code>v:Normalize()</code> — Normaliza el vector <em>in-place</em>.</li>
+<li><code>v:Set(newX, newY)</code> — Mutación <em>in-place</em> sin crear basura en GC.</li>
+</ul>
+<h4 id="metodos-estaticos-de-direccion-y-movimiento">Métodos Estáticos de Dirección y Movimiento<a class="headerlink" href="#metodos-estaticos-de-direccion-y-movimiento" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Método</th>
+<th style="text-align: left;">Firma</th>
+<th style="text-align: left;">Uso en juegos 2D</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>Distance</code></td>
+<td style="text-align: left;"><code>Vector2.Distance(a, b)</code></td>
+<td style="text-align: left;">Distancia entre dos puntos (ej. jugador y enemigo).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Dot</code></td>
+<td style="text-align: left;"><code>Vector2.Dot(a, b)</code></td>
+<td style="text-align: left;">Producto escalar (detectar si un enemigo está dentro del cono de la linterna).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Angle</code></td>
+<td style="text-align: left;"><code>Vector2.Angle(from, to)</code></td>
+<td style="text-align: left;">Ángulo sin signo en grados <code>[0, 180]</code> entre dos direcciones.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>SignedAngle</code></td>
+<td style="text-align: left;"><code>Vector2.SignedAngle(from, to)</code></td>
+<td style="text-align: left;">Ángulo con signo en grados <code>[-180, 180]</code> (saber si girar a izquierda o derecha).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Perpendicular</code></td>
+<td style="text-align: left;"><code>Vector2.Perpendicular(dir)</code></td>
+<td style="text-align: left;">Vector perpendicular <code>(-y, x)</code> (strafe lateral, tangentes de splines).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Reflect</code></td>
+<td style="text-align: left;"><code>Vector2.Reflect(inDir, normal)</code></td>
+<td style="text-align: left;">Rebote de proyectiles / rayos de luz contra muros.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ClampMagnitude</code></td>
+<td style="text-align: left;"><code>Vector2.ClampMagnitude(v, maxLen)</code></td>
+<td style="text-align: left;">Limita la velocidad máxima diagonal (evita moverse $\sqrt{2}$ más rápido en diagonal).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Lerp</code> / <code>LerpUnclamped</code></td>
+<td style="text-align: left;"><code>Vector2.Lerp(a, b, t)</code></td>
+<td style="text-align: left;">Interpolación lineal de posiciones o velocidades.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>MoveTowards</code></td>
+<td style="text-align: left;"><code>Vector2.MoveTowards(current, target, maxDist)</code></td>
+<td style="text-align: left;">Persecución de enemigos, patrullas por waypoints o proyectiles guiados.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>SmoothDamp</code></td>
+<td style="text-align: left;"><code>Vector2.SmoothDamp(cur, target, ref vel, smoothTime, maxSpeed, dt)</code></td>
+<td style="text-align: left;">Seguimiento suave de cámara o compañero flotante.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Scale</code></td>
+<td style="text-align: left;"><code>Vector2.Scale(a, b)</code></td>
+<td style="text-align: left;">Multiplicación componente a componente <code>(a.x * b.x, a.y * b.y)</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>FromAngle</code> <em>(extensión EVOL)</em></td>
+<td style="text-align: left;"><code>Vector2.FromAngle(rad)</code></td>
+<td style="text-align: left;">Crea vector unitario <code>(cos(rad), sin(rad))</code> desde un ángulo.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="operadores-soportados-metametodos-lua-sobrecarga-c">Operadores Soportados (Metamétodos Lua + Sobrecarga C#)<a class="headerlink" href="#operadores-soportados-metametodos-lua-sobrecarga-c" title="Permanent link">&para;</a></h4>
+<p><code>a + b</code>, <code>a - b</code>, <code>-a</code>, <code>a * scalar</code>, <code>scalar * a</code>, <code>a / scalar</code>, <code>a == b</code> (con tolerancia <code>1e-5</code> como en Unity).</p>
+<hr />
+<h3 id="35-time-control-temporal">3.5 <code>Time</code> — Control Temporal<a class="headerlink" href="#35-time-control-temporal" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Propiedad</th>
+<th style="text-align: left;">Descripción</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>Time.deltaTime</code></td>
+<td style="text-align: left;">Tiempo del frame en segundos multiplicado por <code>timeScale</code> (con cap de seguridad <code>&lt;= 0.05</code> para evitar tunneling).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Time.unscaledDeltaTime</code></td>
+<td style="text-align: left;">Tiempo real del frame sin afectar por pausas o cámara lenta (ideal para UI y menús).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Time.fixedDeltaTime</code></td>
+<td style="text-align: left;">Paso fijo de física (<code>1 / 60</code> s por defecto).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Time.time</code></td>
+<td style="text-align: left;">Segundos transcurridos desde el inicio de la escena (escalado).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Time.unscaledTime</code></td>
+<td style="text-align: left;">Segundos reales transcurridos.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Time.timeScale</code></td>
+<td style="text-align: left;">Factor de velocidad del juego (<code>1.0</code> normal, <code>0.0</code> pausa, <code>0.25</code> cámara lenta / hitstop).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Time.frameCount</code></td>
+<td style="text-align: left;">Número total de frames renderizados.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="36-transform-gameobject-input-physics2d-y-coroutines">3.6 <code>Transform</code>, <code>GameObject</code>, <code>Input</code>, <code>Physics2D</code> y <code>Coroutines</code><a class="headerlink" href="#36-transform-gameobject-input-physics2d-y-coroutines" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>Transform</code>:</strong> <code>position</code> (<code>Vector2</code>), <code>localPosition</code>, <code>rotation</code> (radianes), <code>eulerAngles</code> (grados), <code>localScale</code> (<code>Vector2</code>), <code>parent</code>, <code>Translate(delta)</code>, <code>Rotate(degrees)</code>, <code>LookAt2D(targetPos)</code>.</li>
+<li><strong><code>GameObject</code>:</strong> <code>name</code>, <code>tag</code>, <code>layer</code>, <code>activeSelf</code>, <code>SetActive(bool)</code>, <code>GetComponent&lt;T&gt;()</code>, <code>AddComponent&lt;T&gt;()</code>, <code>TryGetComponent&lt;T&gt;()</code>, <code>Instantiate(prefab, pos, rot)</code>, <code>Destroy(obj, delay)</code>, <code>FindWithTag(tag)</code>.</li>
+<li><strong><code>Input</code>:</strong> Puente a <code>love.keyboard</code> / <code>love.mouse</code> / <code>src/engine/input.lua</code>:</li>
+<li><code>Input.GetAxis("Horizontal")</code> / <code>Input.GetAxis("Vertical")</code> (suavizado) y <code>GetAxisRaw(...)</code> (respuesta instantánea).</li>
+<li><code>Input.GetKey(key)</code>, <code>Input.GetKeyDown(key)</code>, <code>Input.GetKeyUp(key)</code>.</li>
+<li><code>Input.GetMouseButton(btn)</code>, <code>Input.GetMouseButtonDown(btn)</code>, <code>Input.mousePosition</code>, <code>Input.mouseWorldPosition</code> <em>(extensión EVOL usando la cámara activa)</em>.</li>
+<li><strong><code>Physics2D</code>:</strong> Puente a <code>love.physics</code> y consultas espaciales de <code>Scene</code>:</li>
+<li><code>Physics2D.OverlapCircle(point, radius, layerMask)</code></li>
+<li><code>Physics2D.OverlapCircleAll(point, radius, layerMask)</code></li>
+<li><code>Physics2D.Raycast(origin, direction, distance, layerMask)</code></li>
+<li><strong><code>Coroutines</code> (Ventaja nativa de Lua):</strong></li>
+<li>En C# se escriben con <code>IEnumerator</code> y <code>yield return new WaitForSeconds(1.5f);</code> o <code>yield return null;</code>.</li>
+<li>En Lua se ejecutan con <code>coroutine.create</code> y <code>coroutine.yield</code> <strong>sin generar máquinas de estado pesadas</strong>, soportando <code>WaitForSeconds(sec)</code>, <code>WaitForSecondsRealtime(sec)</code>, <code>WaitUntil(predicate)</code> y <code>null</code> (siguiente frame).</li>
+<li><strong><code>Random</code> / <code>Color</code> / <code>Debug</code>:</strong></li>
+<li><code>Random.Range(min, max)</code>, <code>Random.value</code> (<code>[0, 1]</code>), <code>Random.insideUnitCircle</code>.</li>
+<li><code>Color(r, g, b, a)</code>, <code>Color.Lerp(a, b, t)</code>, <code>Color.FromHex("#FFB347")</code>, presets (<code>white</code>, <code>black</code>, <code>red</code>, <code>cyan</code>, <code>clear</code>).</li>
+<li><code>Debug.Log(msg)</code>, <code>Debug.LogWarning(msg)</code>, <code>Debug.LogError(msg)</code>, <code>Debug.DrawLine(a, b, color, duration)</code>.</li>
+</ul>
+<hr />
+<h2 id="4-ejemplo-real-lado-a-lado-c-lua-evol">4. Ejemplo Real Lado a Lado (C# → Lua EVOL)<a class="headerlink" href="#4-ejemplo-real-lado-a-lado-c-lua-evol" title="Permanent link">&para;</a></h2>
+<p>Ejemplo de un enemigo patrullero de <em>The Last Lantern</em> escrito en C# estilo Unity y el código Lua que produce el transpilador:</p>
+<h3 id="codigo-fuente-del-desarrollador-scriptsshadowstalkercs">Código fuente del desarrollador (<code>scripts/ShadowStalker.cs</code>)<a class="headerlink" href="#codigo-fuente-del-desarrollador-scriptsshadowstalkercs" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">using</span><span class="w"> </span><span class="nn">EvolEngine</span><span class="p">;</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">using</span><span class="w"> </span><span class="nn">System.Collections</span><span class="p">;</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ShadowStalker</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">MonoBehaviour</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">{</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">moveSpeed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">120f</span><span class="p">;</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">aggroRadius</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">260f</span><span class="p">;</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="n">Vector2</span><span class="p">[]</span><span class="w"> </span><span class="n">waypoints</span><span class="p">;</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">currentWaypoint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="n">Transform</span><span class="w"> </span><span class="n">player</span><span class="p">;</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">isStunned</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">false</span><span class="p">;</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">    </span><span class="k">void</span><span class="w"> </span><span class="nf">Start</span><span class="p">()</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">    </span><span class="p">{</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">        </span><span class="kt">var</span><span class="w"> </span><span class="n">playerObj</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">GameObject</span><span class="p">.</span><span class="n">FindWithTag</span><span class="p">(</span><span class="s">"Player"</span><span class="p">);</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">playerObj</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="k">null</span><span class="p">)</span><span class="w"> </span><span class="n">player</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">playerObj</span><span class="p">.</span><span class="n">transform</span><span class="p">;</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">    </span><span class="k">void</span><span class="w"> </span><span class="nf">Update</span><span class="p">()</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">    </span><span class="p">{</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">isStunned</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">player</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="k">null</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">        </span><span class="kt">float</span><span class="w"> </span><span class="n">dist</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Vector2</span><span class="p">.</span><span class="n">Distance</span><span class="p">(</span><span class="n">transform</span><span class="p">.</span><span class="n">position</span><span class="p">,</span><span class="w"> </span><span class="n">player</span><span class="p">.</span><span class="n">position</span><span class="p">);</span>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">        </span><span class="n">Vector2</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dist</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">aggroRadius</span>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">            </span><span class="o">?</span><span class="w"> </span><span class="n">player</span><span class="p">.</span><span class="n">position</span>
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="w">            </span><span class="p">:</span><span class="w"> </span><span class="n">waypoints</span><span class="p">[</span><span class="n">currentWaypoint</span><span class="p">];</span>
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="w">        </span><span class="n">transform</span><span class="p">.</span><span class="n">position</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Vector2</span><span class="p">.</span><span class="n">MoveTowards</span><span class="p">(</span>
+<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="w">            </span><span class="n">transform</span><span class="p">.</span><span class="n">position</span><span class="p">,</span>
+<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="w">            </span><span class="n">target</span><span class="p">,</span>
+<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="w">            </span><span class="n">moveSpeed</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">Time</span><span class="p">.</span><span class="n">deltaTime</span>
+<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="w">        </span><span class="p">);</span>
+<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>
+<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">dist</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">aggroRadius</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">Vector2</span><span class="p">.</span><span class="n">Distance</span><span class="p">(</span><span class="n">transform</span><span class="p">.</span><span class="n">position</span><span class="p">,</span><span class="w"> </span><span class="n">target</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">8f</span><span class="p">)</span>
+<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="w">        </span><span class="p">{</span>
+<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="w">            </span><span class="n">currentWaypoint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">currentWaypoint</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">waypoints</span><span class="p">.</span><span class="n">Length</span><span class="p">;</span>
+<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>
+<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">OnTriggerEnter2D</span><span class="p">(</span><span class="n">TriggerZone</span><span class="w"> </span><span class="n">zone</span><span class="p">)</span>
+<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="w">    </span><span class="p">{</span>
+<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">zone</span><span class="p">.</span><span class="n">tag</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"LanternBurst"</span><span class="p">)</span>
+<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a><span class="w">        </span><span class="p">{</span>
+<a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a><span class="w">            </span><span class="n">StartCoroutine</span><span class="p">(</span><span class="n">StunRoutine</span><span class="p">(</span><span class="mf">1.5f</span><span class="p">));</span>
+<a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a>
+<a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a><span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="n">IEnumerator</span><span class="w"> </span><span class="nf">StunRoutine</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">duration</span><span class="p">)</span>
+<a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a><span class="w">    </span><span class="p">{</span>
+<a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a><span class="w">        </span><span class="n">isStunned</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">true</span><span class="p">;</span>
+<a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a><span class="w">        </span><span class="k">yield</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="nf">WaitForSeconds</span><span class="p">(</span><span class="n">duration</span><span class="p">);</span>
+<a id="__codelineno-0-53" name="__codelineno-0-53" href="#__codelineno-0-53"></a><span class="w">        </span><span class="n">isStunned</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">false</span><span class="p">;</span>
+<a id="__codelineno-0-54" name="__codelineno-0-54" href="#__codelineno-0-54"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-0-55" name="__codelineno-0-55" href="#__codelineno-0-55"></a><span class="p">}</span>
+</code></pre></div>
+<h3 id="salida-lua-generada-scripts_genshadowstalkerlua">Salida Lua generada (<code>scripts_gen/ShadowStalker.lua</code>)<a class="headerlink" href="#salida-lua-generada-scripts_genshadowstalkerlua" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1">-- Auto-generado por EVOL cs2lua desde scripts/ShadowStalker.cs</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kd">local</span><span class="w"> </span><span class="nv">Evol</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">require</span><span class="p">(</span><span class="s2">"src.engine.unity_api"</span><span class="p">)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kd">local</span><span class="w"> </span><span class="nv">MonoBehaviour</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">Evol</span><span class="p">.</span><span class="py">MonoBehaviour</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="kd">local</span><span class="w"> </span><span class="nv">Vector2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">Evol</span><span class="p">.</span><span class="py">Vector2</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="kd">local</span><span class="w"> </span><span class="nv">Time</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">Evol</span><span class="p">.</span><span class="py">Time</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="kd">local</span><span class="w"> </span><span class="nv">GameObject</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">Evol</span><span class="p">.</span><span class="py">GameObject</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="kd">local</span><span class="w"> </span><span class="nv">WaitForSeconds</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">Evol</span><span class="p">.</span><span class="py">WaitForSeconds</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="kd">local</span><span class="w"> </span><span class="nv">ShadowStalker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">MonoBehaviour</span><span class="p">.</span><span class="nf">define</span><span class="p">(</span><span class="s2">"ShadowStalker"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="nv">moveSpeed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">120</span><span class="p">,</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">    </span><span class="nv">aggroRadius</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">260</span><span class="p">,</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">    </span><span class="nv">waypoints</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{},</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="p">})</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="kr">function</span><span class="w"> </span><span class="nc">ShadowStalker</span><span class="p">:</span><span class="nf">Start</span><span class="p">()</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">    </span><span class="nv">self</span><span class="p">.</span><span class="py">currentWaypoint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">    </span><span class="nv">self</span><span class="p">.</span><span class="py">isStunned</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">playerObj</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">GameObject</span><span class="p">.</span><span class="nf">FindWithTag</span><span class="p">(</span><span class="s2">"Player"</span><span class="p">)</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">playerObj</span><span class="w"> </span><span class="o">~=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="kr">then</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="w">        </span><span class="nv">self</span><span class="p">.</span><span class="py">player</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">playerObj</span><span class="p">.</span><span class="py">transform</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="w">    </span><span class="kr">end</span>
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="kr">end</span>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="kr">function</span><span class="w"> </span><span class="nc">ShadowStalker</span><span class="p">:</span><span class="nf">Update</span><span class="p">()</span>
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">self</span><span class="p">.</span><span class="py">isStunned</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="nv">self</span><span class="p">.</span><span class="py">player</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="kr">return</span><span class="w"> </span><span class="kr">end</span>
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a><span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">dist</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">Vector2</span><span class="p">.</span><span class="nf">Distance</span><span class="p">(</span><span class="nv">self</span><span class="p">.</span><span class="py">transform</span><span class="p">.</span><span class="py">position</span><span class="p">,</span><span class="w"> </span><span class="nv">self</span><span class="p">.</span><span class="py">player</span><span class="p">.</span><span class="py">position</span><span class="p">)</span>
+<a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nv">dist</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="nv">self</span><span class="p">.</span><span class="py">aggroRadius</span><span class="p">)</span>
+<a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a><span class="w">        </span><span class="ow">and</span><span class="w"> </span><span class="nv">self</span><span class="p">.</span><span class="py">player</span><span class="p">.</span><span class="py">position</span>
+<a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a><span class="w">        </span><span class="ow">or</span><span class="w"> </span><span class="nv">self</span><span class="p">.</span><span class="py">waypoints</span><span class="p">[</span><span class="nv">self</span><span class="p">.</span><span class="py">currentWaypoint</span><span class="p">]</span>
+<a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a>
+<a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a><span class="w">    </span><span class="nv">self</span><span class="p">.</span><span class="py">transform</span><span class="p">.</span><span class="py">position</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">Vector2</span><span class="p">.</span><span class="nf">MoveTowards</span><span class="p">(</span>
+<a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a><span class="w">        </span><span class="nv">self</span><span class="p">.</span><span class="py">transform</span><span class="p">.</span><span class="py">position</span><span class="p">,</span>
+<a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a><span class="w">        </span><span class="nv">target</span><span class="p">,</span>
+<a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a><span class="w">        </span><span class="nv">self</span><span class="p">.</span><span class="py">moveSpeed</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nv">Time</span><span class="p">.</span><span class="py">deltaTime</span>
+<a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a><span class="w">    </span><span class="p">)</span>
+<a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a>
+<a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a><span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">dist</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="nv">self</span><span class="p">.</span><span class="py">aggroRadius</span><span class="w"> </span><span class="ow">and</span><span class="w"> </span><span class="nv">Vector2</span><span class="p">.</span><span class="nf">Distance</span><span class="p">(</span><span class="nv">self</span><span class="p">.</span><span class="py">transform</span><span class="p">.</span><span class="py">position</span><span class="p">,</span><span class="w"> </span><span class="nv">target</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="kr">then</span>
+<a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a><span class="w">        </span><span class="nv">self</span><span class="p">.</span><span class="py">currentWaypoint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nv">self</span><span class="p">.</span><span class="py">currentWaypoint</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="o">#</span><span class="nv">self</span><span class="p">.</span><span class="py">waypoints</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span>
+<a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a><span class="w">    </span><span class="kr">end</span>
+<a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a><span class="kr">end</span>
+<a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a>
+<a id="__codelineno-1-43" name="__codelineno-1-43" href="#__codelineno-1-43"></a><span class="kr">function</span><span class="w"> </span><span class="nc">ShadowStalker</span><span class="p">:</span><span class="nf">OnTriggerEnter2D</span><span class="p">(</span><span class="nv">zone</span><span class="p">)</span>
+<a id="__codelineno-1-44" name="__codelineno-1-44" href="#__codelineno-1-44"></a><span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">zone</span><span class="p">.</span><span class="py">tag</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"LanternBurst"</span><span class="w"> </span><span class="kr">then</span>
+<a id="__codelineno-1-45" name="__codelineno-1-45" href="#__codelineno-1-45"></a><span class="w">        </span><span class="nv">self</span><span class="p">:</span><span class="nf">StartCoroutine</span><span class="p">(</span><span class="kr">function</span><span class="p">()</span><span class="w"> </span><span class="nv">self</span><span class="p">:</span><span class="nf">StunRoutine</span><span class="p">(</span><span class="mf">1.5</span><span class="p">)</span><span class="w"> </span><span class="kr">end</span><span class="p">)</span>
+<a id="__codelineno-1-46" name="__codelineno-1-46" href="#__codelineno-1-46"></a><span class="w">    </span><span class="kr">end</span>
+<a id="__codelineno-1-47" name="__codelineno-1-47" href="#__codelineno-1-47"></a><span class="kr">end</span>
+<a id="__codelineno-1-48" name="__codelineno-1-48" href="#__codelineno-1-48"></a>
+<a id="__codelineno-1-49" name="__codelineno-1-49" href="#__codelineno-1-49"></a><span class="kr">function</span><span class="w"> </span><span class="nc">ShadowStalker</span><span class="p">:</span><span class="nf">StunRoutine</span><span class="p">(</span><span class="nv">duration</span><span class="p">)</span>
+<a id="__codelineno-1-50" name="__codelineno-1-50" href="#__codelineno-1-50"></a><span class="w">    </span><span class="nv">self</span><span class="p">.</span><span class="py">isStunned</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+<a id="__codelineno-1-51" name="__codelineno-1-51" href="#__codelineno-1-51"></a><span class="w">    </span><span class="nb">coroutine.yield</span><span class="p">(</span><span class="nf">WaitForSeconds</span><span class="p">(</span><span class="nv">duration</span><span class="p">))</span>
+<a id="__codelineno-1-52" name="__codelineno-1-52" href="#__codelineno-1-52"></a><span class="w">    </span><span class="nv">self</span><span class="p">.</span><span class="py">isStunned</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<a id="__codelineno-1-53" name="__codelineno-1-53" href="#__codelineno-1-53"></a><span class="kr">end</span>
+<a id="__codelineno-1-54" name="__codelineno-1-54" href="#__codelineno-1-54"></a>
+<a id="__codelineno-1-55" name="__codelineno-1-55" href="#__codelineno-1-55"></a><span class="kr">return</span><span class="w"> </span><span class="nv">ShadowStalker</span>
+</code></pre></div>
+<blockquote>
+<p>[!NOTE]
+Observa cómo el transpilador convierte automáticamente los índices 0-based de arrays C# (<code>waypoints[currentWaypoint]</code>) a 1-based de Lua (o usa una pequeña clase <code>List&lt;T&gt;</code> 0-based para eliminar cualquier desfase al migrar código desde Unity).</p>
+</blockquote>
+<hr />
+<h2 id="5-integracion-con-evol-engine-y-mcp">5. Integración con EVOL Engine y MCP<a class="headerlink" href="#5-integracion-con-evol-engine-y-mcp" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Autocompletado profesional (IntelliSense):</strong></li>
+<li>Carpeta <code>sdk/csharp/EvolEngine.Stubs/</code> con las definiciones de <code>MonoBehaviour</code>, <code>Mathf</code>, <code>Vector2</code>, <code>Time</code>, <code>Input</code>, <code>Transform</code>, <code>GameObject</code>, <code>TriggerZone</code>, <code>Atmosphere</code>, <code>Water</code> y un <code>.csproj</code> de plantilla. Al abrir <code>scripts/</code> en VS Code o Rider, el desarrollador obtiene documentación en hover y verificación de tipos en tiempo real.</li>
+<li><strong>Compilación incremental y Hot-Reload:</strong></li>
+<li>Un watcher (<code>tools/cs2lua --watch</code>) detecta al guardar un <code>.cs</code>, transpila solo ese archivo a <code>scripts_gen/*.lua</code> en <code>&lt; 50 ms</code> y EVOL Engine recarga el componente en caliente manteniendo los campos públicos serializados.</li>
+<li><strong>Integración con el servidor MCP (<code>tools/lumen_mcp/</code>):</strong></li>
+<li>Nuevas herramientas sugeridas para agentes IA:<ul>
+<li><code>compile_csharp_scripts</code>: compila <code>scripts/*.cs</code> → <code>scripts_gen/*.lua</code> y devuelve errores de Roslyn con línea y columna exacta.</li>
+<li><code>list_unity_api</code>: consulta las firmas disponibles de <code>EvolEngine</code> para que la IA escriba scripts válidos al primer intento.</li>
+</ul>
+</li>
+</ol>
+<hr />
+<h2 id="6-hoja-de-ruta-recomendada-por-fases">6. Hoja de Ruta Recomendada por Fases<a class="headerlink" href="#6-hoja-de-ruta-recomendada-por-fases" title="Permanent link">&para;</a></h2>
+<h3 id="fase-1-runtime-api-estilo-unity-en-lua-srcengineunity_api">Fase 1 — Runtime API estilo Unity en Lua (<code>src/engine/unity_api/</code>)<a class="headerlink" href="#fase-1-runtime-api-estilo-unity-en-lua-srcengineunity_api" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Implementar módulos puros LuaJIT: <code>mathf.lua</code>, <code>vector2.lua</code>, <code>time.lua</code>, <code>color.lua</code>, <code>random.lua</code>, <code>transform.lua</code>, <code>game_object.lua</code>, <code>mono_behaviour.lua</code>, <code>coroutines.lua</code>, <code>input_bridge.lua</code>, <code>physics2d_bridge.lua</code>.</li>
+<li>Conectar <code>OnTriggerEnter2D/Stay/Exit</code> con <code>src/engine/trigger_zone.lua</code>.</li>
+<li>Añadir batería completa de pruebas unitarias en <code>tests/run.lua</code> (precisión de <code>LerpAngle</code>, <code>SmoothDamp</code>, <code>Vector2.Reflect</code>, orden de ciclo de vida y corrutinas).</li>
+</ul>
+<h3 id="fase-2-sdk-de-stubs-c-transpilador-cs2lua-sdkcsharp-y-toolscs2lua">Fase 2 — SDK de Stubs C# + Transpilador <code>cs2lua</code> (<code>sdk/csharp/</code> y <code>tools/cs2lua/</code>)<a class="headerlink" href="#fase-2-sdk-de-stubs-c-transpilador-cs2lua-sdkcsharp-y-toolscs2lua" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Crear el proyecto <code>EvolEngine.Stubs</code> para IntelliSense en VS Code / Rider.</li>
+<li>Implementar el transpilador basado en Roslyn (o integrar <code>CSharp.lua</code> con templates hacia <code>unity_api</code>).</li>
+<li>Validar con un script real de prueba (p. ej. un enemigo o habilidad de la linterna de <em>The Last Lantern</em> escrito 100 % en C#).</li>
+</ul>
+<h3 id="fase-3-hot-reload-serializacion-y-mcp">Fase 3 — Hot-Reload, Serialización y MCP<a class="headerlink" href="#fase-3-hot-reload-serializacion-y-mcp" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Watcher en tiempo real <code>--watch</code> + recarga en caliente dentro de LÖVE.</li>
+<li>Exponer <code>compile_csharp_scripts</code> y documentación de API en <code>tools/lumen_mcp/</code>.</li>
+<li>Actualizar <code>README.md</code>, <code>docs/MCP.md</code> y la guía de desarrollo.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Volver al principio
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado al portapapeles", "clipboard.copy": "Copiar al portapapeles", "search.result.more.one": "1 m\u00e1s en esta p\u00e1gina", "search.result.more.other": "# m\u00e1s en esta p\u00e1gina", "search.result.none": "No se encontraron documentos", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Teclee para comenzar b\u00fasqueda", "search.result.term.missing": "Falta", "select.version": "Seleccionar versi\u00f3n"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

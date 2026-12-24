@@ -1,0 +1,2034 @@
+
+<!doctype html>
+<html lang="es" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentación oficial de EVOL Engine — Motor 2D con iluminación diferida PBR, terreno de 6 capas, scripting C# → Lua y MCP local.">
+      
+      
+      
+        <link rel="canonical" href="https://leonidas10009.github.io/EVOL-Engine/MCP/">
+      
+      
+        <link rel="prev" href="../Auditoria_Motor_Comercial/">
+      
+      
+        <link rel="next" href="../ONNX/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/evol-engine-icon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Servidor MCP Local - EVOL Engine</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#mcp-local-de-evol-engine" class="md-skip">
+          Saltar a contenido
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabecera">
+    <a href=".." title="EVOL Engine" class="md-header__button md-logo" aria-label="EVOL Engine" data-md-component="logo">
+      
+  <img src="../assets/evol-engine-icon.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EVOL Engine
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Servidor MCP Local
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Cambiar a modo claro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo claro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Cambiar a modo oscuro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo oscuro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Búsqueda" placeholder="Búsqueda" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Buscar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpiar" aria-label="Limpiar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando búsqueda
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/leonidas10009/EVOL-Engine" title="Ir al repositorio" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    leonidas10009/EVOL-Engine
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Pestañas" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Inicio
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../EVOL_Studio/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  EVOL Studio IDE
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../EVOL_Facade_API/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API y Scripting
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../Integracion_MotorGfx/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Gráficos e Iluminación
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../Sistemas_Comerciales_P0/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Sistemas 2D y Física
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../Auditoria_Motor_Comercial/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  IA, MCP y Rendimiento
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navegación" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="EVOL Engine" class="md-nav__button md-logo" aria-label="EVOL Engine" data-md-component="logo">
+      
+  <img src="../assets/evol-engine-icon.png" alt="logo">
+
+    </a>
+    EVOL Engine
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/leonidas10009/EVOL-Engine" title="Ir al repositorio" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    leonidas10009/EVOL-Engine
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inicio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EVOL_Studio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Studio IDE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API y Scripting
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API y Scripting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EVOL_Facade_API/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fachada del Runtime (evol.*)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Scripting_UnityAPI_Investigacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Scripting API (C# → Lua)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Ejemplos_Codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ejemplos de Código (C# y Lua)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMPARATIVA_UNITY_Y_HOJA_DE_RUTA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparativa y Hoja de Ruta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gráficos e Iluminación
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Gráficos e Iluminación
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Integracion_MotorGfx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integración del Motor Gráfico PBR
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Lighting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iluminación Diferida 2D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../AdvancedLighting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iluminación Avanzada y Sombras
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PostProcessing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Posproceso HDR y AgX
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Shader_Graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EVOL Shader Graph (Nodos 2D)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../VFX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistema VFX y Partículas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas 2D y Física
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Sistemas 2D y Física
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P0 (Escenas, Guardado, A*, Audio, Input)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P1 (Profiler, I18n, Diálogos, Assets, Release)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sistemas_Comerciales_P2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas Comerciales P2 (Editor, Esqueleto 2D, Multijugador)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../UI_Canvas_Investigacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Investigación UI, Canvas y Menús (UGUI)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Physics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Física 2D (Box2D y Colliders)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Triggers_y_Volumenes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Triggers y Volúmenes de Zona
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Animation2D/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Animación 2D por Estados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PlatformerSystems/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sistemas de Plataformas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Reusable2D/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Módulos 2D Reutilizables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ViewProfiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Perfiles de Vista 2D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ViewProfilesCatalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Catálogo de Perfiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IA, MCP y Rendimiento
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    IA, MCP y Rendimiento
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Auditoria_Motor_Comercial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auditoría Nivel Comercial y Hoja de Ruta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Servidor MCP Local
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Servidor MCP Local
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#preparacion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Preparación
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conectar-un-cliente" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conectar un cliente
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#herramientas-y-recursos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Herramientas y recursos
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#editar-la-placa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Editar la placa
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#construir-niveles-con-plantillas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Construir niveles con plantillas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-visual-de-animaciones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revisión visual de animaciones
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#auditoria-automatica-de-colliders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Auditoría automática de colliders
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#efectos-para-vista-cenital" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Efectos para vista cenital
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#integraciones-reutilizables-y-controles-de-aceptacion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Integraciones reutilizables y controles de aceptación
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#director-ambiental-compartido" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Director ambiental compartido
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ONNX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IA Local (ONNX Runtime)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark 720p
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark_1080p/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark 1080p
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#preparacion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Preparación
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conectar-un-cliente" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conectar un cliente
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#herramientas-y-recursos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Herramientas y recursos
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#editar-la-placa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Editar la placa
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#construir-niveles-con-plantillas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Construir niveles con plantillas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-visual-de-animaciones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revisión visual de animaciones
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#auditoria-automatica-de-colliders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Auditoría automática de colliders
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#efectos-para-vista-cenital" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Efectos para vista cenital
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#integraciones-reutilizables-y-controles-de-aceptacion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Integraciones reutilizables y controles de aceptación
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#director-ambiental-compartido" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Director ambiental compartido
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="mcp-local-de-evol-engine">MCP local de EVOL Engine<a class="headerlink" href="#mcp-local-de-evol-engine" title="Permanent link">&para;</a></h1>
+<p>El servidor de desarrollo usa el SDK de MCP para Python y se conecta por <code>stdio</code>. Expone plantillas de plataformas, validación de mapas CSV, inventario de sprites, pruebas y capturas. También permite editar posiciones y vínculos de placas por ID con validación y revisar la bandera y la puerta de meta mediante tiras de fotogramas. <a href="https://py.sdk.modelcontextprotocol.io/v1/">Documentación del SDK</a></p>
+<h2 id="preparacion">Preparación<a class="headerlink" href="#preparacion" title="Permanent link">&para;</a></h2>
+<p>Desde PowerShell, en la raíz del proyecto:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">python</span> <span class="n">-m</span> <span class="n">venv</span> <span class="p">.</span><span class="n">venv-mcp</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="p">.\.</span><span class="n">venv-mcp</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span><span class="p">.</span><span class="n">exe</span> <span class="n">-m</span> <span class="n">pip</span> <span class="n">install</span> <span class="n">-r</span> <span class="n">tools</span><span class="p">\</span><span class="n">lumen_mcp</span><span class="p">\</span><span class="n">requirements</span><span class="p">.</span><span class="n">txt</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">.\.</span><span class="n">venv-mcp</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span><span class="p">.</span><span class="n">exe</span> <span class="n">tools</span><span class="p">\</span><span class="n">lumen_mcp</span><span class="p">\</span><span class="n">smoke_test</span><span class="p">.</span><span class="n">py</span>
+</code></pre></div>
+<p>La comprobación inicia el servidor, consulta las plantillas, prueba la carga de un mapa válido y el rechazo de otro inválido, ejecuta las pruebas de ambos niveles y comprueba la captura PNG y la edición aislada de la placa.</p>
+<h2 id="conectar-un-cliente">Conectar un cliente<a class="headerlink" href="#conectar-un-cliente" title="Permanent link">&para;</a></h2>
+<p>Configura un servidor local con transporte <code>stdio</code> y el alias <code>evol-engine</code>. Si ya tienes una entrada <code>lumen2d</code>, puedes cambiarle el alias en tu cliente MCP. Usa el Python del entorno virtual del proyecto como ejecutable y la ruta de <code>server.py</code> como argumento. En clientes con configuración JSON, la entrada tiene este aspecto:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">"evol-engine"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"E:/ProyectoProgramacion/Proyectos/motor juego 2d/.venv-mcp/Scripts/python.exe"</span><span class="p">,</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">      </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"E:/ProyectoProgramacion/Proyectos/motor juego 2d/tools/lumen_mcp/server.py"</span><span class="p">]</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="p">}</span>
+</code></pre></div>
+<p>El cliente inicia el proceso cuando necesita conectarse. Usa rutas absolutas si el proyecto se mueve a otra carpeta. La instalación de paquetes se realiza una vez. Las llamadas a las herramientas se ejecutan localmente y usan el LÖVE incluido.</p>
+<h2 id="herramientas-y-recursos">Herramientas y recursos<a class="headerlink" href="#herramientas-y-recursos" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Herramienta</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>inspect_platformer</code></td>
+<td>Terreno, posiciones, dimensiones e identificadores de los objetos de Estación de salto. Los datos se leen de los CSV del nivel.</td>
+</tr>
+<tr>
+<td><code>list_example_assets</code></td>
+<td>Categorías y archivos leídos de los manifiestos de sprites.</td>
+</tr>
+<tr>
+<td><code>run_game_tests</code></td>
+<td>Pruebas de Estación de salto (<code>"platformer"</code>), Ruinas del Dosel (<code>"canopy"</code>), Demo Ruinas RPG (<code>"ruins"</code>), auditoría (<code>"engine"</code>) o suite completa (<code>"all"</code>).</td>
+</tr>
+<tr>
+<td><code>list_platformer_presets</code></td>
+<td>Plantillas que consume el motor, dimensiones por defecto, punto de anclaje, recompensa y ejemplos del nivel de referencia.</td>
+</tr>
+<tr>
+<td><code>validate_platformer_map</code></td>
+<td>Recibe <code>level_csv</code>, abre el candidato en LÖVE y verifica que se pueda dibujar. Devuelve los errores de carga sobre una copia temporal.</td>
+</tr>
+<tr>
+<td><code>capture_platformer</code></td>
+<td>PNG incrustado de la escena al inicio, a 960×540. El archivo temporal se elimina tras leerlo.</td>
+</tr>
+<tr>
+<td><code>move_pressure_plate</code></td>
+<td>Valida una nueva coordenada horizontal <code>x</code> en píxeles. Con <code>apply: true</code>, guarda el cambio si el nivel pasa la prueba jugable.</td>
+</tr>
+<tr>
+<td><code>link_pressure_plate</code></td>
+<td>Valida un vínculo <code>plate_id</code> → <code>gate_id</code>. Con <code>apply: true</code>, lo guarda si el nivel pasa la prueba jugable.</td>
+</tr>
+<tr>
+<td><code>move_canopy_object</code></td>
+<td>Mueve un objeto por ID en un CSV de Ruinas del Dosel y devuelve el candidato, el <code>undo</code> y el resultado de la validación. No escribe el mapa.</td>
+</tr>
+<tr>
+<td><code>load_canopy_map</code> / <code>save_canopy_map</code></td>
+<td>Carga un mapa de usuario con su revisión o valida y guarda un CSV en <code>appdata/evol-engine/maps</code>, rechazando conflictos de revisión.</td>
+</tr>
+<tr>
+<td><code>configure_canopy_weather</code></td>
+<td>Sustituye viento y efectos del clima en un CSV, lo valida en LÖVE y devuelve el borrador listo para guardar.</td>
+</tr>
+<tr>
+<td><code>review_animation</code></td>
+<td>Tira PNG con los fotogramas de <code>flag</code> o <code>goal</code> para revisar la animación y el disparador de la meta.</td>
+</tr>
+<tr>
+<td><code>review_vfx</code></td>
+<td>PNG reproducible de un efecto de la biblioteca VFX (<code>flame_graph</code>, <code>smoke_drift</code>, <code>sparks_trail</code>, <code>magic_motes</code>, <code>shock_burst</code>) con <code>seed</code> y <code>frame</code>.</td>
+</tr>
+<tr>
+<td><code>review_scene_lighting</code> / <code>review_radiance_lighting</code></td>
+<td>Capturas de la escena cenital con y sin luz indirecta (<code>indirect</code>) y del laboratorio de radiancia con <code>bounce</code> (0–0,9).</td>
+</tr>
+<tr>
+<td><code>review_topdown_weather</code> / <code>review_environment</code></td>
+<td>Capturas de una combinación de efectos cenitales o de un perfil ambiental (<code>side</code> o <code>topdown</code>) con hora.</td>
+</tr>
+<tr>
+<td><code>audit_sprite_collider</code></td>
+<td>Audita un sprite irregular (34, 79, 83 o 91), sus sondas y tolerancias y recomienda la malla más ligera.</td>
+</tr>
+<tr>
+<td><code>audit_scene_layout</code></td>
+<td>Ejecuta <code>--audit-scene=ruins</code> y devuelve un JSON estructurado (<code>ok</code>, <code>ui_checked</code>, <code>props_checked</code>, <code>issue_count</code>, <code>issues</code>) verificando deformación UI, barras/slots y solapamientos de props sólidos.</td>
+</tr>
+<tr>
+<td><code>capture_ruins</code></td>
+<td>Captura PNG (1280×720) de la demo técnica RPG cenital (<code>--ruins</code>) con PBR, terreno de 6 capas, atmósfera volumétrica y EVOL UI Toolkit.</td>
+</tr>
+<tr>
+<td><code>compile_csharp_scripts</code></td>
+<td>Transpila scripts C# estilo Unity (<code>scripts_cs/</code> → <code>scripts_gen/</code>) mediante <code>tools/cs2lua/cs2lua.py</code> y devuelve el listado compilado o errores con línea y columna.</td>
+</tr>
+<tr>
+<td><code>list_unity_api</code></td>
+<td>Devuelve todas las firmas y módulos disponibles en la API estilo Unity de EVOL (<code>evol.*</code>, <code>Mathf</code>, <code>Vector2</code>, <code>MonoBehaviour</code>, <code>Coroutines</code>, <code>HotReload</code>, <code>Physics2D</code>, <code>Input</code>).</td>
+</tr>
+<tr>
+<td><code>list_engine_integrations</code> / <code>validate_engine_integration</code></td>
+<td>Descubre las <strong>22 integraciones</strong> del motor (<code>view_profiles</code>, <code>environment</code>, <code>vfx</code>, <code>weather</code>, <code>reactive_mist</code>, <code>topdown_weather</code>, <code>lighting</code>, <code>colliders</code>, <code>animation</code>, <code>scene_editor</code>, <code>pbr_lighting</code>, <code>terrain_blend</code>, <code>vfx_effek</code>, <code>ui_toolkit</code>, <code>scene_audit</code>, <code>ruins_demo</code>, <code>atmosphere</code>, <code>water</code>, <code>trigger_zone</code>, <code>evol_facade</code>, <code>unity_api</code>, <code>cs2lua</code>) y ejecuta sus filtros de aceptación en LÖVE.</td>
+</tr>
+</tbody>
+</table>
+<p>Los recursos <code>lumen://docs/physics</code> y <code>lumen://docs/roadmap</code> exponen documentación y contexto para el asistente.</p>
+<p>Ejemplo de uso: «Ejecuta la prueba del plataformas y dime si la caja activa la placa y si la compuerta se cierra al retirar la caja». La prueba también verifica que la compuerta espere si el jugador ocupa el paso. La captura muestra el estado inicial, mientras que el resultado de la interacción se comprueba en la prueba.</p>
+<p>Las herramientas de prueba y captura arrancan una instancia de LÖVE. En Windows puede aparecer una ventana brevemente. El servidor expone operaciones concretas del motor, con argumentos acotados, y concentra sus capturas en una carpeta temporal.</p>
+<h2 id="editar-la-placa">Editar la placa<a class="headerlink" href="#editar-la-placa" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Consulta <code>inspect_platformer</code> y localiza <code>station_plate</code> y su destino <code>station_gate</code>.</li>
+<li>Prueba <code>move_pressure_plate</code> con <code>{"x":224}</code>. La herramienta construye un CSV temporal, lo carga en LÖVE y ejecuta la prueba jugable. El resultado incluye <code>valid</code>, <code>saved</code> y el registro.</li>
+<li>Envía <code>{"x":224,"apply":true}</code> para guardar. Una posición inválida o una prueba fallida deja intacto el archivo de trabajo. Una captura nueva o un nuevo arranque del plataformas usa la posición guardada.</li>
+</ol>
+<p>La placa debe quedar sobre el tramo de suelo de la caja y dejar espacio para empujarla. El motor valida la referencia a la compuerta. La edición sustituye el archivo completo solo después de comprobar el candidato y comprobar que el original no cambió durante la prueba.</p>
+<h2 id="construir-niveles-con-plantillas">Construir niveles con plantillas<a class="headerlink" href="#construir-niveles-con-plantillas" title="Permanent link">&para;</a></h2>
+<p>Pide al asistente que consulte <code>list_platformer_presets</code>, construya un candidato con esas piezas y llame a <code>validate_platformer_map</code>. Las columnas son <code>kind,x,y,w,h,min_x,max_x</code>. El suelo usa esquina superior izquierda, las cajas y los personajes se colocan por los pies, y el ascensor y los sellos se colocan por el centro. Con <code>w,h</code> a cero se usan los tamaños por defecto de la plantilla. Para el ascensor, <code>min_x</code> es la coordenada Y superior y <code>max_x</code> es la velocidad.</p>
+<p>El mapa requiere un <code>spawn</code>, terreno y un <code>portal</code>. Admite un ascensor opcional y varias cajas, guardias, sellos y puntos de control. Si no colocas sellos, el portal abre desde el inicio. La validación comprueba carga y dibujo. Los saltos y la progresión de un mapa nuevo se verifican jugando.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>kind,x,y,w,h,min_x,max_x
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>spawn,90,466,0,0,0,0
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>ground,0,466,960,74,0,0
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>shieldbox,200,466,0,0,0,0
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>beetle,530,466,0,0,440,650
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>portal,850,466,0,0,0,0
+</code></pre></div>
+<p>Para jugar un CSV local, ejecuta <code>.\scripts\ejecutar.ps1 --canopy "--canopy-map=RUTA"</code>. El catálogo compartido está en <a href="../assets/platformer/mechanics.tsv">mechanics.tsv</a>.</p>
+<p>Para definir terreno por celdas en Ruinas del Dosel, añade <code>grid,1,16</code> antes de la cabecera habitual. El último número fija el tamaño de celda en píxeles (de 8 a 128). Combina las filas de objetos con <code>tile,ground,columna,fila</code> o <code>tile,ledge,columna,fila</code>. Las coordenadas de celda empiezan en cero. Las dos capas son sólidas y una celda admite una sola pieza. El motor combina las celdas horizontales contiguas de una misma capa en un tramo.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>grid,1,16
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>kind,x,y,w,h,min_x,max_x
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>spawn,24,480,0,0,0,0
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>portal,56,480,0,0,0,0
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>tile,ground,0,30
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>tile,ground,1,30
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>tile,ground,2,30
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>tile,ground,3,30
+</code></pre></div>
+<p>Puedes enviar el mismo CSV a <code>validate_platformer_map</code> para comprobar la carga y el dibujo antes de usarlo.</p>
+<p>Para editar objetos por ID en Ruinas del Dosel, usa la cabecera <code>id,kind,x,y,w,h,min_x,max_x</code> y da un ID único a cada fila de objeto. Las filas <code>tile</code> conservan su formato. <code>move_canopy_object</code> recibe el CSV completo, <code>object_id</code>, <code>x</code> e <code>y</code>. Si el candidato carga y se dibuja, devuelve el CSV actualizado y las coordenadas anteriores en <code>undo</code>. Para revertir, envía el CSV actualizado con los parámetros de <code>undo</code>. La herramienta no escribe sobre el mapa original.</p>
+<p>Guarda el candidato con <code>save_canopy_map</code>, indicando <code>name</code> y <code>level_csv</code>. El mapa se valida antes de escribirse en <code>appdata/evol-engine/maps</code>. Para editar un mapa existente, cárgalo con <code>load_canopy_map</code> y envía la revisión recibida como <code>expected_revision</code> al guardar. Si otra edición cambió el mapa entretanto, vuelve a cargarlo para resolver el conflicto. La ruta devuelta se puede usar con <code>--canopy-map</code>.</p>
+<p>En Ruinas del Dosel, <strong>F6</strong> abre el editor visual y pausa la partida. La rueda desplaza el mapa horizontalmente.</p>
+<ul>
+<li><strong>Seleccionar (1)</strong> permite elegir un objeto con clic, moverlo con las flechas y eliminarlo con Supr. Usa <strong>[ / ]</strong> para cambiar la propiedad activa y <strong>- / =</strong> para ajustarla. Mayús aplica pasos de 16.</li>
+<li><strong>Suelo (2)</strong> y <strong>Plataforma (3)</strong> pintan una celda al hacer clic. <strong>Borrar celda (4)</strong> elimina celdas pintadas. Los bloques rectangulares del mapa se editan con Seleccionar.</li>
+<li><strong>Colocar (5)</strong> añade un objeto del catálogo. <strong>Tab</strong> cambia la plantilla. Cada instancia recibe un ID.</li>
+<li><strong>Ctrl+Z / Ctrl+Y</strong> deshacen y rehacen movimientos, propiedades, altas, borrados y cambios de terreno. Una edición inválida conserva el borrador anterior.</li>
+<li><strong>F5</strong> abre una partida de prueba con el borrador en memoria. F5 o F6 vuelven al editor. <strong>Ctrl+S</strong> guarda una copia CSV en la carpeta <code>maps</code> del directorio de guardado de LÖVE. Usa la ruta mostrada con <code>--canopy-map</code> para volver a abrirla.</li>
+</ul>
+<p>En Estación de salto, <strong>F6</strong> abre el editor de objetos. La herramienta <strong>Vincular (2)</strong> dibuja los vínculos actuales. Haz clic en una placa y después en su compuerta para cambiar el destino. En <strong>Seleccionar (1)</strong> puedes mover objetos, ajustar sus propiedades y duplicar placas o compuertas con <strong>Ctrl+D</strong>. El historial incluye los vínculos y el editor rechaza, por ejemplo, eliminar una compuerta que todavía tiene una placa asociada. <strong>F5</strong> prueba el borrador. Para abrir una copia guardada con <strong>Ctrl+S</strong>, usa <code>--platformer --platformer-objects=RUTA</code>.</p>
+<p>El terreno por celdas de Ruinas del Dosel une tramos horizontales y apila tramos del mismo ancho y material. Así evita dibujar un borde de superficie en cada fila interior de un bloque.</p>
+<p>La plantilla <code>mist</code> coloca niebla que se aparta al atravesarla y recupera su forma. Su ancla es el centro. <code>w</code> fija el radio en píxeles (8–96) y <code>min_x</code> la amplitud de deriva horizontal (0–80). Por ejemplo, <code>mist,277,446,30,30,10,0</code> coloca niebla cerca del primer tramo. Está disponible en el catálogo MCP y en la herramienta Colocar del editor de Ruinas del Dosel.</p>
+<p>Durante la partida de Ruinas del Dosel, las teclas <strong>1–7</strong> alternan niebla ambiental, hojas, nieve, lluvia, relámpagos, noche y luciérnagas, en ese orden. Las luciérnagas se activan al entrar. La lluvia y la nieve usan las superficies del mapa. Son efectos visuales que se dibujan antes del HUD y se pueden combinar.</p>
+<p>Para configurar una escena desde una IA, llama a <code>configure_canopy_weather</code> con <code>level_csv</code>, <code>wind</code> y un diccionario <code>effects</code>, por ejemplo <code>{"lluvia":155,"rayo":0.045,"noche":0.3}</code>. Cada llamada sustituye el perfil anterior. El motor carga y dibuja el candidato antes de devolverlo. Si pasa la validación, la IA puede guardarlo con <code>save_canopy_map</code> y volver a cargarlo con <code>load_canopy_map</code>. Los valores de viento admiten −200 a 200. Hojas, niebla, nieve, lluvia y luciérnagas reciben cantidades enteras; noche recibe oscuridad de 0 a 1 y rayos intensidad de destello de 0 a 0,1. El valor cero desactiva un efecto al cargar.</p>
+<p>Otros niveles pueden instanciar <code>src.engine.weather</code> con superficies, luces y un perfil. Cada efecto también se puede usar por separado desde <code>src.engine.ambient_effects</code>.</p>
+<h2 id="revision-visual-de-animaciones">Revisión visual de animaciones<a class="headerlink" href="#revision-visual-de-animaciones" title="Permanent link">&para;</a></h2>
+<p>Llama a <code>review_animation</code> con <code>{"animation":"flag"}</code> o <code>{"animation":"goal"}</code>. Recibirás una tira PNG con los fotogramas de izquierda a derecha, anclados en el mismo punto. La prueba comprueba que cada transición cambie los píxeles y que el sensor de meta active la apertura.</p>
+<p>Para ajustar la bandera, edita la secuencia, el pivote o el tiempo en <code>src/demo/canopy_art.lua</code>. Para ajustar la puerta, edita los fotogramas y tiempos del portal en <code>src/demo/platformer_animations.lua</code>. Vuelve a solicitar la tira para comparar los cambios.</p>
+<h2 id="auditoria-automatica-de-colliders">Auditoría automática de colliders<a class="headerlink" href="#auditoria-automatica-de-colliders" title="Permanent link">&para;</a></h2>
+<p><code>audit_sprite_collider</code> permite evaluar un recurso sin abrir el visor. Acepta <code>sprite</code> 34 (pendiente), 79 (pinchos), 83 (zarza) o 91 (enemigo espinoso), <code>minimum_area</code> (0,93 por defecto) y <code>max_pieces</code> (32 por defecto). Prueba 17 tolerancias entre 0 y 4 píxeles. La respuesta incluye el estado, el mejor candidato y los resultados de las sondas de Box2D por tolerancia.</p>
+<p><code>accepted</code> indica que la propuesta cumple las sondas, el área mínima y el presupuesto. <code>needs_review</code> indica que debe revisarse la silueta, las sondas o el presupuesto antes de aplicar un ajuste. La auditoría devuelve la recomendación y conserva los archivos de los sprites.</p>
+<h2 id="efectos-para-vista-cenital">Efectos para vista cenital<a class="headerlink" href="#efectos-para-vista-cenital" title="Permanent link">&para;</a></h2>
+<p><code>review_topdown_weather</code> renderiza una combinación de <code>niebla</code>, <code>sombras</code>, <code>lluvia</code>, <code>nieve</code>, <code>arena</code>, <code>hojas</code> y <code>noche</code> y devuelve el PNG. En la demo cenital se pueden alternar con <strong>1–7</strong> en ese orden. Para arrancar con una combinación usa <code>--topdown-weather=lluvia,niebla</code>. La niebla y la noche ajustan la visibilidad alrededor del jugador.</p>
+<p>El módulo <code>src.engine.topdown_weather</code> permite instanciar los efectos por separado en otras escenas cenitales. Recibe el tamaño del visor, el desplazamiento de cámara en píxeles y la posición del foco de visión. Los efectos laterales de Ruinas del Dosel conservan su propio flujo de configuración.</p>
+<h2 id="integraciones-reutilizables-y-controles-de-aceptacion">Integraciones reutilizables y controles de aceptación<a class="headerlink" href="#integraciones-reutilizables-y-controles-de-aceptacion" title="Permanent link">&para;</a></h2>
+<p>Usa <code>list_engine_integrations</code> para descubrir los módulos, tipos de vista, parámetros y herramientas disponibles. Después de un cambio, ejecuta <code>validate_engine_integration</code> indicando el módulo. Cada comprobación devuelve el filtro ejecutado, cuántas pruebas pasaron o fallaron, el código de salida y el registro. Si el filtro no ejecuta ninguna prueba, la validación falla.</p>
+<p>Usa la herramienta de revisión anunciada por el catálogo antes de guardar. Para VFX, <code>review_vfx</code> devuelve un PNG reproducible a partir de <code>preset</code>, <code>seed</code> y <code>frame</code>. Puedes comparar estados cambiando el fotograma o repetir exactamente la misma simulación manteniendo los tres valores. La prueba automática verifica píxeles visibles, presupuestos y grafos inválidos. La integración <code>vfx</code> incluye las luces temporales: una luz VFX ilumina el canvas diferido del renderer, se atenúa, expira y no se cuenta como visible si queda fuera de cámara. La integración <code>lighting</code> añade el destello <code>brazier_flare</code> de <code>--lighting</code> (<code>Espacio</code> con el inspector abierto), el presupuesto de calidad del perfil activo y las pruebas de sombras, bloom, profundidad y persistencia. La imagen sirve para comprobar el aspecto en una revisión posterior.</p>
+<p>Al incorporar un módulo, añade sus comprobaciones a <code>tests/run.lua</code> y registra los filtros y las herramientas compatibles en <code>tools/lumen_mcp/integration_catalog.py</code>. Usa casos válidos, errores esperados y una prueba sobre el resultado visible cuando corresponda.</p>
+<p>La integración <code>view_profiles</code> valida el catálogo de vistas 2D con el filtro <code>View profiles:</code> (11 pruebas): alias, proyecciones e inversas, profundidad, reglas de movimiento del artículo, tipos de juego, características, reutilización de sprites, informes, CLI, laboratorio visual y puente con <code>topdown.lua</code>. No necesita herramienta de revisión MCP: el laboratorio se abre con <code>--profile=PERFIL</code> y se captura con <code>--profile=PERFIL --screenshot=RUTA --frames=N [--hud=0]</code>; el catálogo se consulta con <code>--profiles=md</code> o <code>--profiles=json</code>. La guía está en <a href="../ViewProfiles/">ViewProfiles.md</a>.</p>
+<h2 id="director-ambiental-compartido">Director ambiental compartido<a class="headerlink" href="#director-ambiental-compartido" title="Permanent link">&para;</a></h2>
+<p>Usa <code>review_environment</code> con <code>view</code> (<code>side</code> o <code>topdown</code>), <code>preset</code> y <code>hour</code> para renderizar un ambiente estabilizado. <code>validate_engine_integration</code> admite <code>environment</code> para comprobar transiciones, cambios de perfil durante un fundido, viento, hora y ambos adaptadores.</p>
+<p>Actívalo con <code>--environment=tormenta --environment-hour=20</code>. Añade <code>--canopy</code> para Ruinas del Dosel. Con el director activo, <strong>1–6</strong> cambian entre despejado, lluvia, tormenta, nieve, niebla y otoño. La transición dura dos segundos. Ambas vistas comparten los pesos de clima y las ráfagas; los relámpagos se dibujan en la vista lateral.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Volver al principio
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado al portapapeles", "clipboard.copy": "Copiar al portapapeles", "search.result.more.one": "1 m\u00e1s en esta p\u00e1gina", "search.result.more.other": "# m\u00e1s en esta p\u00e1gina", "search.result.none": "No se encontraron documentos", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Teclee para comenzar b\u00fasqueda", "search.result.term.missing": "Falta", "select.version": "Seleccionar versi\u00f3n"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

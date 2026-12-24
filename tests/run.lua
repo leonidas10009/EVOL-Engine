@@ -4440,6 +4440,304 @@ test("Camera Cinemachine 2D: Dead Zone, Look-Ahead y Cámaras Virtuales con Blen
   near(cam.zoom, 0.75, 0.02, "blend interpola zoom destino")
 end)
 
+test("EVOL Studio Oleada 1: Splitters, Shift+Space, NumberField, Undo/Redo, Ctrl+D, ContextMenu y Play Snapshot", function()
+  local StudioUI = require("src.engine.studio_ui")
+  local Widgets = require("src.engine.studio.widgets")
+
+  -- 1. Evaluador aritmético seguro de NumberField
+  near(Widgets.evalExpr("128+32"), 160, 0.001, "suma en NumberField")
+  near(Widgets.evalExpr("512/2"), 256, 0.001, "división en NumberField")
+  near(Widgets.evalExpr("(10+5)*2-4"), 26, 0.001, "expresión con paréntesis")
+  eq(Widgets.evalExpr("10/0"), nil, "división por cero rechazada")
+  eq(Widgets.evalExpr("os.exit()"), nil, "código arbitrario rechazado")
+
+  -- 2. Instancia StudioUI con mundo simulado
+  local mockApp = {
+    fpsSmooth = 60, msSmooth = 16.6,
+    world = {
+      levelId = "temple",
+      feetX = 320, feetY = 240,
+      lights = { { name = "Sol", x = 300, y = 200, radius = 220, intensity = 1.0, color = { 1, 0.9, 0.7 } } },
+      enemies = {},
+      camera = { x = 320, y = 240, zoom = 1, moveTo = function(c, x, y) c.x, c.y = x, y end },
+    },
+  }
+  local st = StudioUI.new(mockApp, { open = true })
+
+  -- 3. Splitters arrastrables + Shift+Space maximizar/restaurar
+  local origLeft = st.layout.leftW
+  expect(st.layout:mousepressed(origLeft, 200, 1, 1280, 720, "default"), "splitter izquierdo responde al clic")
+  st.layout:mousemoved(310, 200, 1280, 720, "default")
+  st.layout:mousereleased()
+  eq(st.layout.leftW, 310, "splitter actualiza ancho de Hierarchy")
+
+  local maxP = st.layout:toggleMaximizeAt(600, 300, 1280, 720, "default")
+  eq(maxP, "scene", "Shift+Space maximiza el panel bajo el cursor")
+  local rectMax = st.layout:compute(1280, 720, "default")
+  eq(rectMax.vpW, 1280, "panel scene maximizado ocupa todo el ancho")
+  eq(st.layout:toggleMaximizeAt(600, 300, 1280, 720, "default"), nil, "segundo Shift+Space restaura layout")
+
+  -- 4. Crear Luz, Duplicar (Ctrl+D), Deshacer (Ctrl+Z) y Rehacer (Ctrl+Y)
+  expect(st:createSceneObject("light", 400, 300), "crear luz 2D")
+  eq(#mockApp.world.lights, 2, "luz añadida")
+  expect(st:duplicateSelectedObject(), "duplicar luz seleccionada")
+  eq(#mockApp.world.lights, 3, "luz duplicada")
+  expect(st:undo(), "deshacer duplicado")
+  eq(#mockApp.world.lights, 2, "undo revierte el duplicado")
+  expect(st:redo(), "rehacer duplicado")
+  eq(#mockApp.world.lights, 3, "redo restaura el duplicado")
+
+  -- 5. NumberField por teclado + expresión aritmética + Undo/Redo
+  st:draw({ drawCalls = 12 })
+  local committed = nil
+  st.textFocus:open("tr_num_x", "100", { numeric = true, onCommit = function(v) committed = v end })
+  st:textinput("+50")
+  st:keypressed("return")
+  near(committed, 150, 0.001, "TextFocus evalúa y aplica expresión 100+50")
+
+  -- 6. Menú contextual flotante (Scene View)
+  st:openSceneContextMenu(500, 300)
+  expect(st.contextMenu.open, "menú contextual abierto")
+  st:draw({ drawCalls = 12 })
+  st:keypressed("escape")
+  eq(st.contextMenu.open, false, "Escape cierra menú contextual")
+
+  -- 7. Play Mode Snapshot y Restore automático al pulsar Stop
+  local beforeCount = #mockApp.world.lights
+  st:play()
+  expect(st.playState == "playing", "Play Mode activo")
+  st:draw({ drawCalls = 12 }) -- dibuja tinte Play Mode sin errores
+  mockApp.world.feetX = 999
+  mockApp.world.lights[#mockApp.world.lights + 1] = { name = "Temporal", x = 10, y = 10, radius = 80, intensity = 1, color = { 1, 1, 1 } }
+  st:stop()
+  eq(st.playState, "edit", "Stop vuelve a modo edición")
+  eq(mockApp.world.feetX, 320, "Stop restaura posición del jugador del snapshot")
+  eq(#mockApp.world.lights, beforeCount, "Stop descarta luces temporales creadas en Play Mode")
+end)
+
+test("EVOL Studio Oleada 2: Hierarchy Search/Ojo/Candado, F2, Marquee, Snap, Lock Inspector, ColorPicker y Copy/Paste Component", function()
+  local StudioUI = require("src.engine.studio_ui")
+  local Selection = require("src.engine.studio.selection")
+  local ColorPicker = require("src.engine.studio.color_picker")
+
+  -- 1. Filtro de búsqueda en Hierarchy (nombre y t:tipo)
+  expect(Selection.matchesSearch("sol", "Sol Principal", "light"), "búsqueda por nombre")
+  expect(Selection.matchesSearch("t:light", "Antorcha", "light"), "búsqueda por tipo t:light")
+  expect(not Selection.matchesSearch("t:light", "Guardia", "enemy"), "t:light excluye enemigos")
+  expect(Selection.matchesSearch("t:enemigo", "Guardia", "enemy"), "alias español t:enemigo")
+
+  -- 2. ColorPicker Hex <-> RGB
+  eq(ColorPicker.toHex({ 1, 0.5, 0 }), "#FF8000", "toHex convierte correctamente")
+  local parsed = ColorPicker.fromHex("#3366FF")
+  near(parsed[1], 0.2, 0.01, "fromHex R")
+  near(parsed[2], 0.4, 0.01, "fromHex G")
+  near(parsed[3], 1.0, 0.01, "fromHex B")
+
+  -- 3. Instancia StudioUI con luces y cámara con proyección 1:1
+  local mockApp = {
+    fpsSmooth = 60, msSmooth = 16.6,
+    world = {
+      levelId = "temple",
+      feetX = 100, feetY = 100,
+      lights = {
+        { name = "Luz_A", x = 310, y = 215, radius = 200, intensity = 1.0, color = { 1, 0.8, 0.4 } },
+        { name = "Luz_B", x = 350, y = 245, radius = 180, intensity = 0.9, color = { 0.4, 0.8, 1 } },
+      },
+      enemies = {},
+      camera = {
+        x = 320, y = 240, zoom = 1,
+        toScreen = function(_, wx, wy) return wx, wy end,
+        toWorld = function(_, sx, sy) return sx, sy end,
+        moveTo = function(c, x, y) c.x, c.y = x, y end,
+      },
+    },
+  }
+  local st = StudioUI.new(mockApp, { open = true })
+
+  -- 4. Ojo / Candado bloquean picking y Marquee Select selecciona múltiples
+  st.selection:toggleLocked("light", 1)
+  expect(not st.selection:isPickable("light", 1), "luz bloqueada no es seleccionable")
+  st.selection:toggleLocked("light", 1) -- desbloquear
+  local nSel = st:selectInMarquee({ x = 300, y = 200, w = 80, h = 80, additive = false })
+  eq(nSel, 2, "Marquee selecciona ambas luces dentro de la caja")
+
+  -- 5. Snapping a rejilla (32px) y alinear selección múltiple con Undo/Redo
+  local sx, sy = st.selection:snapPos(310, 215, true)
+  eq(sx, 320, "snap X a múltiplo de 32")
+  eq(sy, 224, "snap Y a múltiplo de 32")
+  expect(st:alignSelectionToGrid(), "alinear selección múltiple a rejilla")
+  eq(mockApp.world.lights[1].x, 320, "Luz_A alineada a 320")
+  eq(mockApp.world.lights[2].x, 352, "Luz_B alineada a 352")
+  expect(st:undo(), "deshacer alineación grupal")
+  eq(mockApp.world.lights[1].x, 310, "Undo restaura Luz_A")
+  eq(mockApp.world.lights[2].x, 350, "Undo restaura Luz_B")
+
+  -- 6. Renombrado F2 con Undo/Redo
+  st:selectObject("light", 1, nil, false)
+  expect(st:renameSelectedObject(), "F2 abre renombrado en luz")
+  st.textFocus.active.text = "Antorcha_Altar"
+  st:keypressed("return")
+  eq(mockApp.world.lights[1].name, "Antorcha_Altar", "F2 renombra objeto")
+  expect(st:undo(), "Undo revierte renombrado")
+  eq(mockApp.world.lights[1].name, "Luz_A", "nombre original restaurado")
+
+  -- 7. Lock Inspector mantiene el objetivo aunque cambie la selección
+  st.inspectorLock = { kind = "light", idx = 1, entity = nil }
+  st:selectObject("light", 2, nil, false)
+  local lockedObj = st:_getInspectedTarget()
+  eq(lockedObj, mockApp.world.lights[1], "Inspector bloqueado sigue inspeccionando Luz_A")
+  st.inspectorLock = nil
+
+  -- 8. ColorPicker y menú de componente (⋮) + dibujo completo sin errores
+  st.colorPicker:show(200, 200, mockApp.world.lights[1].color, {
+    onChange = function(r, g, b) mockApp.world.lights[1].color = { r, g, b } end,
+  }, 1280, 720)
+  st:draw({ drawCalls = 10 })
+  st:keypressed("escape")
+  eq(st.colorPicker.open, false, "Escape cierra ColorPicker")
+
+  st:_attachComponent(mockApp.world.lights[1], "AudioSource2D")
+  st:openComponentMenu(mockApp.world.lights[1], "AudioSource2D", 400, 300)
+  expect(st.contextMenu.open, "menú contextual de componente abierto")
+  st:draw({ drawCalls = 10 })
+  st.contextMenu:close()
+end)
+
+test("EVOL Studio Oleada 3: QuickSearch (Ctrl+K), GameView (Aspecto/MaxPlay/Mute/Stats), Console (Collapse/ErrorPause), Project Browser y F1", function()
+  local StudioUI = require("src.engine.studio_ui")
+
+  local mutedState = false
+  local mockApp = {
+    fpsSmooth = 60, msSmooth = 16.6,
+    audio = { setBusMute = function(_, _, m) mutedState = m end },
+    world = {
+      levelId = "temple",
+      feetX = 200, feetY = 200,
+      lights = { { name = "Faro_Norte", x = 300, y = 200, radius = 200, intensity = 1.0, color = { 1, 0.9, 0.6 } } },
+      enemies = {},
+      camera = { x = 200, y = 200, zoom = 1, moveTo = function(c, x, y) c.x, c.y = x, y end },
+    },
+  }
+  local st = StudioUI.new(mockApp, { open = true })
+
+  -- 1. Quick Search (Ctrl+K) busca objetos de escena y ejecuta selección
+  st:openQuickSearch()
+  expect(st.quickSearch.open, "Quick Search abierto")
+  st:textinput("Faro_Norte")
+  expect(#st.quickSearch.results >= 1, "Quick Search encuentra 'Faro_Norte'")
+  st:keypressed("return")
+  eq(st.quickSearch.open, false, "Enter cierra Quick Search")
+  eq(st.selectedKind, "light", "Quick Search seleccionó la luz Faro_Norte")
+
+  -- 2. Game View: relación de aspecto, letterboxing, Mute, Stats y Maximize on Play
+  local asp = st.gameView:cycleAspect()
+  expect(asp.ratio ~= nil, "aspecto 16:9 tiene relación fija")
+  local fx, fy, fw, fh = st.gameView:computeFrame(0, 0, 800, 800)
+  expect(fh < 800 and fw == 800, "letterboxing 16:9 en viewport cuadrado")
+  expect(st.gameView:toggleMute(mockApp) == true and mutedState == true, "Mute silencia bus master")
+  st.gameView.showStats = true
+  st.gameView.maximizeOnPlay = true
+  st.centerTab = "game"
+  st:play()
+  eq(st.layout.maximizedPanel, "scene", "Maximize on Play expande Game View al pulsar Play")
+  st:draw({ drawCalls = 15, visibleSprites = 40 })
+
+  -- 3. Console: Error Pause, Collapse y Clear on Play
+  st.consolePanel.errorPause = true
+  st:log("ERROR", "Fallo simulado de prueba", "src/test.lua:42")
+  eq(st.playState, "paused", "Error Pause pausa la simulación al llegar un ERROR")
+  st:stop()
+  eq(st.layout.maximizedPanel, nil, "Stop restaura el layout tras Maximize on Play")
+
+  st.logs = {}
+  st:log("WARN", "Aviso repetido")
+  st:log("WARN", "Aviso repetido")
+  st:log("WARN", "Aviso repetido")
+  st.consolePanel.collapse = true
+  local entries, counts = st.consolePanel:getEntries(st.logs, "ALL")
+  eq(#entries, 1, "Collapse agrupa mensajes repetidos en 1 fila")
+  eq(entries[1].count, 3, "Collapse cuenta 3 repeticiones")
+  eq(counts.WARN, 3, "conteo total WARN correcto")
+  st.bottomLeftTab = "console"
+  st.consolePanel.selectedIdx = 1
+  st:draw({ drawCalls = 10 })
+
+  st.consolePanel.clearOnPlay = true
+  st:play()
+  -- play() añade 1 log de "Simulación: PLAY" tras limpiar
+  eq(#st.logs, 1, "Clear on Play limpia logs previos al iniciar Play")
+  st:stop()
+
+  -- 4. Project Browser modos de vista + Hoja de Atajos F1
+  st.bottomLeftTab = "project"
+  for _, vm in ipairs({ "list", "grid", "large" }) do
+    st.projViewMode = vm
+    st:draw({ drawCalls = 10 })
+  end
+  st:keypressed("f1")
+  eq(st.showShortcutsModal, true, "F1 abre hoja de atajos")
+  st:draw({ drawCalls = 10 })
+  st:keypressed("escape")
+  eq(st.showShortcutsModal, false, "Escape cierra hoja de atajos")
+end)
+
+test("EVOL Studio Oleada 4: Prefabs con Overrides (Revert/Apply All), Paleta de Terreno PBR y Animation Timeline", function()
+  local StudioUI = require("src.engine.studio_ui")
+
+  local mockPainter = { active = true, layer = 1, brushRadius = 48, splineMode = false }
+  local mockApp = {
+    fpsSmooth = 60, msSmooth = 16.6,
+    world = {
+      levelId = "temple",
+      feetX = 200, feetY = 200,
+      terrainPainter = mockPainter,
+      lights = { { name = "Antorcha_Base", x = 300, y = 200, radius = 200, intensity = 1.0, color = { 1, 0.8, 0.4 } } },
+      enemies = {},
+      camera = { x = 200, y = 200, zoom = 1, moveTo = function(c, x, y) c.x, c.y = x, y end },
+    },
+  }
+  local st = StudioUI.new(mockApp, { open = true })
+
+  -- 1. Prefabs: crear, instanciar, detectar Overrides, Revert y Apply All
+  st:selectObject("light", 1)
+  local pf = st:saveSelectedAsPrefab()
+  expect(pf ~= nil and pf.id == "Antorcha_Base", "prefab creado desde luz")
+  local inst2 = st:instantiatePrefab("Antorcha_Base", 500, 300)
+  expect(inst2 ~= nil and #mockApp.world.lights == 2, "segunda instancia de prefab creada")
+  eq(inst2.radius, 200, "instancia hereda radio del prefab")
+
+  -- Modificar instancia 2 -> aparece 1 override -> Revert lo restaura
+  inst2.radius = 360
+  local ov = st.prefabs:getOverrides(inst2)
+  eq(#ov, 1, "detecta 1 override (radius)")
+  st.prefabs:revertInstance(inst2)
+  eq(inst2.radius, 200, "Revert restaura el radio original del prefab")
+
+  -- Modificar instancia 2 -> Apply All propaga el nuevo radio a instancia 1
+  inst2.radius = 420
+  local okApp, updCount = st.prefabs:applyOverrides(inst2, mockApp.world.lights)
+  expect(okApp and updCount == 1, "Apply All sincroniza 1 instancia hermana")
+  eq(mockApp.world.lights[1].radius, 420, "instancia 1 actualizada al nuevo radio del prefab")
+
+  -- 2. Paleta visual de Terreno sincroniza con terrainPainter y se dibuja en Scene View
+  st.activeTool = "terrain"
+  st.terrainPalette:setLayer(4, mockPainter)
+  st.terrainPalette:adjustRadius(16, mockPainter)
+  eq(mockPainter.layer, 4, "Paleta de terreno actualiza capa en painter")
+  eq(mockPainter.brushRadius, 64, "Paleta de terreno actualiza radio en painter")
+  st.centerTab = "scene"
+  st:draw({ drawCalls = 10 })
+
+  -- 3. Animation Timeline (Dopesheet): reproducción, Frame Events y dibujo en Animator
+  st.centerTab = "animator"
+  st.animTimeline.playing = true
+  st:update(0.3)
+  expect(st.animTimeline.time > 0, "Timeline avanza el tiempo en Play")
+  expect(st.animTimeline:toggleEvent(3, "spark") == true, "añadir Frame Event en F3")
+  eq(st.animTimeline.events[3], "spark", "evento registrado en F3")
+  st:draw({ drawCalls = 10 })
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}

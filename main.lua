@@ -152,6 +152,14 @@ function evol.keyreleased(key)
   if app and app.keyreleased then app:keyreleased(key) end
 end
 
+function evol.textinput(text)
+  if app and app.textinput then app:textinput(text) end
+end
+
+function evol.filedropped(file)
+  if app and app.filedropped then app:filedropped(file) end
+end
+
 function evol.wheelmoved(dx, dy)
   if app and app.wheelmoved then app:wheelmoved(dx, dy) end
 end

@@ -467,6 +467,16 @@ function App:mousereleased(x, y, button)
   if self.studio then self.studio:mousereleased(x, y, button) end
 end
 
+function App:textinput(text)
+  if not self.interactive or self.lightInspector then return end
+  if self.studio and self.studio.textinput then self.studio:textinput(text) end
+end
+
+function App:filedropped(file)
+  if not self.interactive or self.lightInspector then return end
+  if self.studio and self.studio.filedropped then self.studio:filedropped(file) end
+end
+
 function App:finishBenchmark()
   local b = self.bench
   local o = self.opts

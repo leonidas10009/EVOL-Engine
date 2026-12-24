@@ -44,8 +44,10 @@ local C = {
   muted     = { 0.56, 0.60, 0.68, 1.00 },
 }
 
-local TOP_H   = 34
-local BOT_H   = 200
+local MENU_H  = 22
+local TOOL_H  = 30
+local TOP_H   = MENU_H + TOOL_H
+local BOT_H   = 194
 local STAT_H  = 22
 local LEFT_W  = 230
 local RIGHT_W = 268
@@ -97,6 +99,7 @@ function StudioUI.new(app, opts)
     selectedEntity = nil,
     showAddComponent = false,
     showFileMenu = false,
+    showWindowMenu = false,
     dirty = false,
     unsavedModal = nil, -- { title, onContinue }
     showCreateMenu = false,
@@ -1009,6 +1012,69 @@ function StudioUI:draw(stats)
     se:draw(vpW, vpH - TAB_H, function(lvl, msg) self:log(lvl, msg) end)
     g.pop()
     g.setScissor()
+  elseif self.centerTab == "animator" then
+    -- Vista completa de Animator Controller en el panel central superior (exacto a Unity)
+    local ax, ay, aw, ah = vpX, vpY + TAB_H, vpW, vpH - TAB_H
+    g.setScissor(ax, ay, aw, ah)
+    g.setColor(C.panelDark)
+    g.rectangle("fill", ax, ay, aw, ah)
+    g.setColor(1, 1, 1, 0.045)
+    for gx = ax, ax + aw, 24 do g.line(gx, ay, gx, ay + ah) end
+    for gy = ay, ay + ah, 24 do g.line(ax, gy, ax + aw, gy) end
+
+    local curState = "idle"
+    if w then
+      if (w.dashTimer or 0) > 0 then curState = "dash"
+      elseif (w.castTimer or 0) > 0 then curState = "cast"
+      elseif w.moving then curState = "locomotion"
+      end
+    end
+
+    local ox, oy = ax + 48, ay + 64
+    local nodes = {
+      { id = "entry",      label = "Entry",          x = ox,       y = oy,       w = 110, col = C.green },
+      { id = "idle",       label = "Idle",           x = ox + 160, y = oy,       w = 128, col = C.accent },
+      { id = "locomotion", label = "BlendTree 2D",   x = ox + 160, y = oy + 92,  w = 138, col = C.accent },
+      { id = "cast",       label = "Lantern Cast",   x = ox + 350, y = oy + 20,  w = 136, col = C.blue },
+      { id = "dash",       label = "Dash",           x = ox + 350, y = oy + 112, w = 136, col = C.blue },
+    }
+    g.setColor(C.muted); g.setLineWidth(1.8)
+    g.line(ox + 110, oy + 15, ox + 160, oy + 15)
+    g.line(ox + 224, oy + 30, ox + 224, oy + 92)
+    g.line(ox + 288, oy + 15, ox + 350, oy + 35)
+    g.line(ox + 298, oy + 107, ox + 350, oy + 127)
+
+    for _, nd in ipairs(nodes) do
+      local isCur = (nd.id == curState)
+      g.setColor(nd.id == "entry" and { 0.16, 0.52, 0.28, 0.95 } or (isCur and C.accent or C.header))
+      g.rectangle("fill", nd.x, nd.y, nd.w, 30, 5, 5)
+      g.setColor(isCur and C.amber or C.border)
+      g.setLineWidth(isCur and 2 or 1)
+      g.rectangle("line", nd.x, nd.y, nd.w, 30, 5, 5)
+      g.setColor(1, 1, 1, 0.96)
+      g.printf(nd.label, nd.x + 2, nd.y + 8, nd.w - 4, "center")
+    end
+
+    local clip = self.animatorClips[self.activeClipIdx]
+    if clip and clip.image and #clip.quads > 0 then
+      local pvW, pvH = 148, 152
+      local pvX, pvY = ax + aw - pvW - 20, ay + 24
+      g.setColor(C.inputBg); g.rectangle("fill", pvX, pvY, pvW, pvH, 6, 6)
+      g.setColor(C.blue); g.rectangle("line", pvX, pvY, pvW, pvH, 6, 6)
+      local fIdx = 1 + math.floor((clip.time or 0) * (clip.fps or 8)) % #clip.quads
+      local frame = clip.frames[fIdx]
+      local sc = math.min((pvW - 20) / math.max(1, frame.w), (pvH - 40) / math.max(1, frame.h))
+      g.setColor(1, 1, 1, 1)
+      g.draw(clip.image, clip.quads[fIdx], pvX + math.floor((pvW - frame.w * sc) * 0.5), pvY + 22 + math.floor((pvH - 40 - frame.h * sc) * 0.5), 0, sc, sc)
+      g.setFont(self.fontSmall)
+      g.setColor(C.amber); g.printf(clip.name:sub(1, 18), pvX + 4, pvY + 5, pvW - 8, "center")
+      g.setColor(C.muted); g.printf(string.format("Frame %d/%d", fIdx, #clip.quads), pvX + 4, pvY + pvH - 16, pvW - 8, "center")
+    end
+    g.setFont(self.fontSmall)
+    g.setColor(C.muted)
+    g.print(string.format("Animator Controller · Estado activo: %s · facing: %s · Clips: %d", curState, (w and w.facing) or "down", #self.animatorClips), ax + 16, ay + ah - 22)
+    g.setFont(self.fontBody)
+    g.setScissor()
   elseif self.centerTab == "scene" and self.activeProfileLab then
     -- Renderizar en vivo la proyección del perfil de vista elegido dentro del viewport # Scene
     local lab = self.activeProfileLab
@@ -1249,72 +1315,81 @@ function StudioUI:draw(stats)
     g.setScissor()
   end
 
-  -- === 1. BARRA SUPERIOR (34 px) ===
-  g.setColor(C.bar)
-  g.rectangle("fill", 0, 0, W, TOP_H)
+  -- === 1A. FILA 1: BARRA DE MENÚ SUPERIOR (Logo + Archivo + Ventana) ===
+  g.setColor(0.085, 0.092, 0.115, 1)
+  g.rectangle("fill", 0, 0, W, MENU_H)
   g.setColor(C.divider)
-  g.line(0, TOP_H, W, TOP_H)
+  g.line(0, MENU_H, W, MENU_H)
 
   if self.icon then
     g.setColor(1, 1, 1, 1)
-    g.draw(self.icon, 8, 6, 0, 22 / self.icon:getWidth(), 22 / self.icon:getHeight())
+    g.draw(self.icon, 8, 2, 0, 18 / self.icon:getWidth(), 18 / self.icon:getHeight())
   end
   g.setFont(self.fontBold)
   g.setColor(C.amber)
-  g.print(self.dirty and "EVOL Studio*" or "EVOL Studio", 36, 9)
+  g.print(self.dirty and "EVOL Studio*" or "EVOL Studio", 32, 3)
+  g.setFont(self.fontSmall)
+  drawChip(self, g, "top_menu", 122, 2, 74, 18, self.dirty and "Archivo* v" or "Archivo v", self.showFileMenu or self.dirty, function()
+    self.showFileMenu = not self.showFileMenu
+    self.showWindowMenu = false
+  end, self.dirty and C.amber or C.blue)
+  drawChip(self, g, "top_win",  200, 2, 74, 18, "Ventana v", self.showWindowMenu, function()
+    self.showWindowMenu = not self.showWindowMenu
+    self.showFileMenu = false
+  end, C.blue)
   g.setFont(self.fontBody)
 
-  -- Menú desplegable "Archivo v" a la izquierda (agrupa Guardar, Cargar, Perfiles, Layout y Salir)
-  drawChip(self, g, "top_menu", 128, 5, 78, 24, self.dirty and "Archivo* v" or "Archivo v", self.showFileMenu or self.dirty, function()
-    self.showFileMenu = not self.showFileMenu
-  end, self.dirty and C.amber or C.blue)
+  -- === 1B. FILA 2 (DEBAJO DEL LOGO): BARRA DE HERRAMIENTAS (Pivot/Global · Play/Pause/Stop/Step · Layout) ===
+  local tbY = MENU_H
+  g.setColor(C.bar)
+  g.rectangle("fill", 0, tbY, W, TOOL_H)
+  g.setColor(C.divider)
+  g.line(0, TOP_H, W, TOP_H)
 
-  -- Toggles Pivot/Center y Local/Global junto al menú Archivo
-  drawChip(self, g, "top_piv", 214, 5, 56, 24, self.gizmoPivot == "pivot" and "Pivot" or "Center", self.gizmoPivot == "center", function()
+  drawChip(self, g, "top_piv", 8,  tbY + 4, 56, 22, self.gizmoPivot == "pivot" and "Pivot" or "Center", self.gizmoPivot == "center", function()
     self.gizmoPivot = (self.gizmoPivot == "pivot") and "center" or "pivot"
   end, C.blue)
-  drawChip(self, g, "top_spc", 274, 5, 56, 24, self.gizmoSpace == "local" and "Local" or "Global", self.gizmoSpace == "local", function()
+  drawChip(self, g, "top_spc", 68, tbY + 4, 56, 22, self.gizmoSpace == "local" and "Local" or "Global", self.gizmoSpace == "local", function()
     self.gizmoSpace = (self.gizmoSpace == "global") and "local" or "global"
   end, C.blue)
 
-  -- Controles centrales Play / Pausa / Stop / Paso (estilo Unity/UE5)
   local cx = math.floor(W * 0.5) - 70
   local isPlaying = (self.playState == "playing")
   local isPaused  = (self.playState == "paused")
   local isEdit    = (self.playState == "edit")
 
-  self:_addBtn("btn_play", cx, 5, 32, 24, function() self:play() end)
+  self:_addBtn("btn_play", cx, tbY + 3, 32, 24, function() self:play() end)
   g.setColor(isPlaying and C.rowSel or C.header)
-  g.rectangle("fill", cx, 5, 32, 24, 3, 3)
-  drawPlayIcon(g, cx + 16, 17, isPlaying and C.green or C.text)
+  g.rectangle("fill", cx, tbY + 3, 32, 24, 3, 3)
+  drawPlayIcon(g, cx + 16, tbY + 15, isPlaying and C.green or C.text)
 
-  self:_addBtn("btn_pause", cx + 36, 5, 32, 24, function() self:pause() end)
+  self:_addBtn("btn_pause", cx + 36, tbY + 3, 32, 24, function() self:pause() end)
   g.setColor(isPaused and C.rowSel or C.header)
-  g.rectangle("fill", cx + 36, 5, 32, 24, 3, 3)
-  drawPauseIcon(g, cx + 52, 17, isPaused and C.amber or C.text)
+  g.rectangle("fill", cx + 36, tbY + 3, 32, 24, 3, 3)
+  drawPauseIcon(g, cx + 52, tbY + 15, isPaused and C.amber or C.text)
 
-  self:_addBtn("btn_stop", cx + 72, 5, 32, 24, function() self:stop() end)
+  self:_addBtn("btn_stop", cx + 72, tbY + 3, 32, 24, function() self:stop() end)
   g.setColor(isEdit and C.rowSel or C.header)
-  g.rectangle("fill", cx + 72, 5, 32, 24, 3, 3)
-  drawStopIcon(g, cx + 88, 17, isEdit and C.red or C.text)
+  g.rectangle("fill", cx + 72, tbY + 3, 32, 24, 3, 3)
+  drawStopIcon(g, cx + 88, tbY + 15, isEdit and C.red or C.text)
 
-  self:_addBtn("btn_step", cx + 108, 5, 32, 24, function() self:stepFrame() end)
+  self:_addBtn("btn_step", cx + 108, tbY + 3, 32, 24, function() self:stepFrame() end)
   g.setColor(C.header)
-  g.rectangle("fill", cx + 108, 5, 32, 24, 3, 3)
-  drawStepIcon(g, cx + 124, 17, C.text)
+  g.rectangle("fill", cx + 108, tbY + 3, 32, 24, 3, 3)
+  drawStepIcon(g, cx + 124, tbY + 15, C.text)
 
-  -- Lado derecho despejado: solo indicador discreto de Layout actual y estado de guardado
-  drawChip(self, g, "top_lay", W - 92, 5, 84, 24, self.layoutMode == "wide" and "Layout: Wide" or "Layout: Def", self.layoutMode == "wide", function()
+  drawChip(self, g, "top_lay", W - 94, tbY + 4, 86, 22, self.layoutMode == "wide" and "Layout: Wide" or "Layout: Def", self.layoutMode == "wide", function()
     self.layoutMode = (self.layoutMode == "default") and "wide" or "default"
   end, C.cyan)
 
-  -- === 2. CABECERA DEL VIEWPORT CENTRAL (# Scene | Game | Shader Graph | Sprite Editor) ===
+  -- === 2. CABECERA DEL VIEWPORT CENTRAL (# Scene | Game | Animator | Shader Graph | Sprite Editor) ===
   g.setColor(C.bar)
   g.rectangle("fill", vpX, vpY, vpW, TAB_H)
-  drawTab(self, g, "ctab_scene",  vpX,       vpY, 76,  "# Scene",       self.centerTab == "scene",  function() self.centerTab = "scene" end)
-  drawTab(self, g, "ctab_game",   vpX + 76,  vpY, 64,  "Game",          self.centerTab == "game",   function() self.centerTab = "game" end)
-  drawTab(self, g, "ctab_shader", vpX + 140, vpY, 98,  "Shader Graph",  self.centerTab == "shader", function() self.centerTab = "shader" end)
-  drawTab(self, g, "ctab_sprite", vpX + 238, vpY, 98,  "Sprite Editor", self.centerTab == "sprite", function() self.centerTab = "sprite"; self:_ensureSpriteEditor() end)
+  drawTab(self, g, "ctab_scene",  vpX,       vpY, 72, "# Scene",       self.centerTab == "scene",    function() self.centerTab = "scene" end)
+  drawTab(self, g, "ctab_game",   vpX + 72,  vpY, 58, "Game",          self.centerTab == "game",     function() self.centerTab = "game" end)
+  drawTab(self, g, "ctab_anim",   vpX + 130, vpY, 74, "Animator",      self.centerTab == "animator", function() self.centerTab = "animator" end)
+  drawTab(self, g, "ctab_shader", vpX + 204, vpY, 92, "Shader Graph",  self.centerTab == "shader",   function() self.centerTab = "shader" end)
+  drawTab(self, g, "ctab_sprite", vpX + 296, vpY, 92, "Sprite Editor", self.centerTab == "sprite",   function() self.centerTab = "sprite"; self:_ensureSpriteEditor() end)
 
   -- Controles contextuales del viewport como ICONOS VECTORIALES compactos + tooltip al pasar el ratón
   local terrOn = w and w.terrainPainter and w.terrainPainter.active
@@ -1995,237 +2070,156 @@ function StudioUI:draw(stats)
   end -- fin rightTab == "inspector"
   g.setScissor()
 
-  -- === 5. DOCK INFERIOR (200 px en Default, oculto en Wide para maximizar el viewport) ===
+  -- === 5. DOCK INFERIOR COMPLETO (Project | Console | Profiler, exactamente como Unity 6) ===
   local by = H - curBotH - STAT_H
   local dockW = W - RIGHT_W
-  local leftDockW = math.floor(dockW * 0.44)
-  local rightDockX = leftDockW
-  local rightDockW = dockW - leftDockW
 
   if curBotH > 0 then
+    g.setColor(C.panelDark)
+    g.rectangle("fill", 0, by, dockW, curBotH)
+    g.setColor(C.bar)
+    g.rectangle("fill", 0, by, dockW, TAB_H)
+    drawTab(self, g, "btab_proj", 0,   by, 90, "Project",  self.bottomLeftTab == "project",  function() self.bottomLeftTab = "project" end)
+    drawTab(self, g, "btab_cons", 90,  by, 90, "Console",  self.bottomLeftTab == "console",  function() self.bottomLeftTab = "console" end)
+    drawTab(self, g, "btab_prof", 180, by, 90, "Profiler", self.bottomLeftTab == "profiler", function() self.bottomLeftTab = "profiler"; self.bottomRightTab = "profiler" end)
 
-  -- 5A. Izquierda Inferior: Project Browser | Console
-  g.setColor(C.panelDark)
-  g.rectangle("fill", 0, by, leftDockW, BOT_H)
-  g.setColor(C.bar)
-  g.rectangle("fill", 0, by, leftDockW, TAB_H)
-  drawTab(self, g, "btab_proj", 0,  by, 90, "Project", self.bottomLeftTab == "project", function() self.bottomLeftTab = "project" end)
-  drawTab(self, g, "btab_cons", 90, by, 90, "Console", self.bottomLeftTab == "console", function() self.bottomLeftTab = "console" end)
-
-  if self.bottomLeftTab == "project" then
-    local folders = {
-      "projects",
-      "assets/ruins/dungeon_props",
-      "assets/biomes/forest/props",
-      "assets/branding",
-      "src/engine",
-      "shaders",
-      "scripts_cs",
-      "docs",
-    }
-    local fy = by + TAB_H + 4
-    for _, fld in ipairs(folders) do
-      local isSel = (self.projectFolder == fld)
-      self:_addBtn("pf_" .. fld, 4, fy, 134, 19, function() self.projectFolder = fld end)
-      if isSel then g.setColor(C.rowSel); g.rectangle("fill", 4, fy, 134, 19) end
-      g.setColor(C.amber); g.rectangle("fill", 9, fy + 5, 9, 7, 1, 1)
+    if self.bottomLeftTab == "project" then
+      local folders = {
+        "projects",
+        "assets/ruins/dungeon_props",
+        "assets/biomes/forest/props",
+        "assets/branding",
+        "src/engine",
+        "shaders",
+        "scripts_cs",
+        "docs",
+      }
+      local fy = by + TAB_H + 4
+      for _, fld in ipairs(folders) do
+        local isSel = (self.projectFolder == fld)
+        self:_addBtn("pf_" .. fld, 4, fy, 152, 19, function() self.projectFolder = fld; self.projScroll = 0 end)
+        if isSel then g.setColor(C.rowSel); g.rectangle("fill", 4, fy, 152, 19) end
+        g.setColor(C.amber); g.rectangle("fill", 9, fy + 5, 9, 7, 1, 1)
+        g.setFont(self.fontSmall)
+        g.setColor(C.text);  g.print(fld:gsub("^assets/", ""):gsub("^src/", ""), 23, fy + 3)
+        fy = fy + 20
+      end
+      g.setColor(C.divider); g.line(160, by + TAB_H, 160, by + curBotH)
+      g.setColor(C.bar); g.rectangle("fill", 161, by + TAB_H, dockW - 161, 20)
       g.setFont(self.fontSmall)
-      g.setColor(C.text);  g.print(fld:gsub("^assets/", ""):gsub("^src/", ""), 23, fy + 3)
-      fy = fy + 20
-    end
-    -- Breadcrumb y tarjetas de assets con miniaturas PNG reales (clic para abrir en Sprite Editor)
-    g.setColor(C.divider); g.line(140, by + TAB_H, 140, by + BOT_H)
-    g.setColor(C.bar); g.rectangle("fill", 141, by + TAB_H, leftDockW - 141, 20)
-    g.setFont(self.fontSmall)
-    g.setColor(C.muted)
-    g.print("EVOL > " .. self.projectFolder:gsub("/", " > "), 148, by + TAB_H + 4)
-    if self.selectedAsset and self.selectedAsset:lower():match("%.png$") then
-      drawChip(self, g, "proj_edit",  leftDockW - 188, by + TAB_H + 1, 82, 18, "Sprite Editor", false, function()
-        self.centerTab = "sprite"
-        local se = self:_ensureSpriteEditor()
-        se:loadImage(self.selectedAsset, true)
-        self:log("INFO", "SpriteEditor: abierto " .. self.selectedAsset)
-      end, C.blue)
-      drawChip(self, g, "proj_place", leftDockW - 102, by + TAB_H + 1, 96, 18, "+ Colocar Escena", self.placeAsset ~= nil, function()
-        self:startPlacingAsset(self.selectedAsset)
-      end, C.green)
-    end
-
-    local files = self:_listProjectFiles(self.projectFolder)
-    local areaX, areaY = 148, by + TAB_H + 26
-    local cardW, cardH = 88, 66
-    local cols = math.max(2, math.floor((leftDockW - 154) / (cardW + 6)))
-    g.setScissor(141, by + TAB_H + 21, leftDockW - 141, BOT_H - TAB_H - 22)
-    for i = 1, #files do
-      local fname = files[i]
-      local fullPath = self.projectFolder .. "/" .. fname
-      local colIdx = (i - 1) % cols
-      local rowIdx = math.floor((i - 1) / cols)
-      local cxCard = areaX + colIdx * (cardW + 6)
-      local cyCard = areaY + rowIdx * (cardH + 6) - (self.projScroll or 0)
-      if cyCard + cardH >= by + TAB_H + 20 and cyCard <= by + BOT_H then
-        local ext = (fname:match("%.([^%.]+)$") or "dir"):lower()
-        local isAssetSel = (self.selectedAsset == fullPath)
-        self:_addBtn("asset_" .. i, cxCard, cyCard, cardW, cardH, function()
-          self.selectedAsset = fullPath
-          if ext == "png" then
-            self.assetDrag = { path = fullPath, startX = self.mouseX, startY = self.mouseY, dragging = false }
-          else
-            self:log("INFO", "Project: seleccionado " .. fullPath)
-          end
-        end)
-        g.setColor(isAssetSel and C.rowSel or C.panel)
-        g.rectangle("fill", cxCard, cyCard, cardW, cardH, 4, 4)
-        g.setColor(isAssetSel and C.accent or C.border)
-        g.setLineWidth(1)
-        g.rectangle("line", cxCard, cyCard, cardW, cardH, 4, 4)
-
-        local thumb = (ext == "png") and self:_getThumb(fullPath) or nil
-        if thumb then
-          local tw, th = thumb:getDimensions()
-          local sc = math.min(62 / math.max(1, tw), 36 / math.max(1, th))
-          g.setColor(1, 1, 1, 1)
-          g.draw(thumb, cxCard + math.floor((cardW - tw * sc) * 0.5), cyCard + 6 + math.floor((36 - th * sc) * 0.5), 0, sc, sc)
-        else
-          local badgeCol = ext == "lua" and C.blue
-            or (ext == "glsl" and { 0.72, 0.44, 0.96, 1.0 })
-            or (ext == "cs" and C.green)
-            or ((ext == "png" or ext == "svg") and C.amber)
-            or C.muted
-          g.setColor(badgeCol[1], badgeCol[2], badgeCol[3], 0.22)
-          g.rectangle("fill", cxCard + 26, cyCard + 8, 36, 32, 4, 4)
-          g.setColor(badgeCol)
-          g.rectangle("line", cxCard + 26, cyCard + 8, 36, 32, 4, 4)
-          g.printf(ext:upper():sub(1, 4), cxCard + 26, cyCard + 18, 36, "center")
-        end
-        g.setColor(C.text)
-        g.printf(fname:sub(1, 13), cxCard + 2, cyCard + 46, cardW - 4, "center")
-      end
-    end
-    g.setScissor()
-    g.setFont(self.fontBody)
-  else
-    -- Barra de Console con Limpiar + filtros (ALL / INFO / WARN / ERROR)
-    g.setColor(C.bar); g.rectangle("fill", 0, by + TAB_H, leftDockW, 22)
-    drawChip(self, g, "con_clr",  6,   by + TAB_H + 2, 54, 18, "Limpiar", false, function() self.logs = {} end)
-    drawChip(self, g, "con_all",  66,  by + TAB_H + 2, 46, 18, "Todo",    self.consoleFilter == "ALL",   function() self.consoleFilter = "ALL" end, C.blue)
-    drawChip(self, g, "con_inf",  116, by + TAB_H + 2, 46, 18, "Info",    self.consoleFilter == "INFO",  function() self.consoleFilter = "INFO" end, C.green)
-    drawChip(self, g, "con_wrn",  166, by + TAB_H + 2, 48, 18, "Warn",    self.consoleFilter == "WARN",  function() self.consoleFilter = "WARN" end, C.amber)
-    drawChip(self, g, "con_err",  218, by + TAB_H + 2, 50, 18, "Error",   self.consoleFilter == "ERROR", function() self.consoleFilter = "ERROR" end, C.red)
-
-    local ly = by + TAB_H + 26
-    g.setFont(self.fontSmall)
-    local shown = {}
-    for _, item in ipairs(self.logs) do
-      if self.consoleFilter == "ALL" or item.level == self.consoleFilter then shown[#shown + 1] = item end
-    end
-    local startIdx = math.max(1, #shown - 6)
-    for i = startIdx, #shown do
-      local item = shown[i]
-      g.setColor(item.level == "ERROR" and C.red or (item.level == "WARN" and C.amber or C.green))
-      g.print("[" .. item.level .. "]", 8, ly)
-      g.setColor(C.text)
-      g.print(item.msg:sub(1, 56), 54, ly)
-      ly = ly + 19
-    end
-    g.setFont(self.fontBody)
-  end
-
-  -- 5B. Derecha Inferior: Animator (grafo visual de estados) | Profiler
-  g.setColor(C.panelDark)
-  g.rectangle("fill", rightDockX, by, rightDockW, BOT_H)
-  g.setColor(C.bar)
-  g.rectangle("fill", rightDockX, by, rightDockW, TAB_H)
-  drawTab(self, g, "btab_anim", rightDockX,      by, 96, "Animator", self.bottomRightTab == "animator", function() self.bottomRightTab = "animator" end)
-  drawTab(self, g, "btab_prof", rightDockX + 96, by, 96, "Profiler", self.bottomRightTab == "profiler", function() self.bottomRightTab = "profiler" end)
-
-  if self.bottomRightTab == "animator" then
-    -- Rejilla tipo Animator Controller + grafo de estados real del jugador en vivo!
-    local ax, ay, aw, ah = rightDockX, by + TAB_H, rightDockW, BOT_H - TAB_H
-    g.setColor(1, 1, 1, 0.04)
-    for gx = ax, ax + aw, 20 do g.line(gx, ay, gx, ay + ah) end
-    for gy = ay, ay + ah, 20 do g.line(ax, gy, ax + aw, gy) end
-
-    -- Determinar estado actual real de Lumen en vivo
-    local curState = "idle"
-    if w then
-      if (w.dashTimer or 0) > 0 then curState = "dash"
-      elseif (w.castTimer or 0) > 0 then curState = "cast"
-      elseif w.moving then curState = "locomotion"
-      end
-    end
-
-    local nodes = {
-      { id = "entry",      label = "Entry",          x = ax + 24,  y = ay + 18, w = 96,  col = C.green },
-      { id = "idle",       label = "Idle",           x = ax + 150, y = ay + 18, w = 104, col = C.accent },
-      { id = "locomotion", label = "BlendTree 2D",   x = ax + 150, y = ay + 74, w = 118, col = C.accent },
-      { id = "cast",       label = "Lantern Cast",   x = ax + 312, y = ay + 30, w = 112, col = C.blue },
-      { id = "dash",       label = "Dash",           x = ax + 312, y = ay + 86, w = 112, col = C.blue },
-    }
-    -- Conexiones entre estados
-    g.setColor(C.muted); g.setLineWidth(1.6)
-    g.line(ax + 120, ay + 31, ax + 150, ay + 31) -- Entry -> Idle
-    g.line(ax + 202, ay + 44, ax + 202, ay + 74) -- Idle <-> BlendTree
-    g.line(ax + 254, ay + 31, ax + 312, ay + 43) -- Idle -> Cast
-    g.line(ax + 268, ay + 87, ax + 312, ay + 99) -- BlendTree -> Dash
-
-    for _, nd in ipairs(nodes) do
-      local isCur = (nd.id == curState)
-      g.setColor(nd.id == "entry" and { 0.16, 0.52, 0.28, 0.95 } or (isCur and C.accent or C.header))
-      g.rectangle("fill", nd.x, nd.y, nd.w, 26, 4, 4)
-      g.setColor(isCur and C.amber or C.border)
-      g.setLineWidth(isCur and 2 or 1)
-      g.rectangle("line", nd.x, nd.y, nd.w, 26, 4, 4)
-      g.setColor(1, 1, 1, 0.95)
-      g.printf(nd.label, nd.x + 2, nd.y + 6, nd.w - 4, "center")
-    end
-    g.setFont(self.fontSmall)
-    g.setColor(C.muted)
-    g.print(string.format("Estado activo: %s · facing: %s · Clips: %d", curState, (w and w.facing) or "down", #self.animatorClips), ax + 14, ay + ah - 20)
-
-    -- Vista previa animada en vivo del clip creado desde Sprite Editor
-    local clip = self.animatorClips[self.activeClipIdx]
-    if clip and clip.image and #clip.quads > 0 then
-      local pvW, pvH = 112, 118
-      local pvX, pvY = ax + aw - pvW - 12, ay + 12
-      g.setColor(C.inputBg)
-      g.rectangle("fill", pvX, pvY, pvW, pvH, 4, 4)
-      g.setColor(C.blue)
-      g.rectangle("line", pvX, pvY, pvW, pvH, 4, 4)
-      local fIdx = 1 + math.floor((clip.time or 0) * (clip.fps or 8)) % #clip.quads
-      local frame = clip.frames[fIdx]
-      local sc = math.min((pvW - 16) / math.max(1, frame.w), (pvH - 36) / math.max(1, frame.h))
-      g.setColor(1, 1, 1, 1)
-      g.draw(clip.image, clip.quads[fIdx], pvX + math.floor((pvW - frame.w * sc) * 0.5), pvY + 20 + math.floor((pvH - 36 - frame.h * sc) * 0.5), 0, sc, sc)
-      g.setColor(C.amber)
-      g.printf(clip.name:sub(1, 16), pvX + 2, pvY + 4, pvW - 4, "center")
       g.setColor(C.muted)
-      g.printf(string.format("Frame %d/%d", fIdx, #clip.quads), pvX + 2, pvY + pvH - 15, pvW - 4, "center")
-    end
-    g.setFont(self.fontBody)
-  else
-    -- Profiler integrado limpiamente en el dock inferior derecho
-    local sum = self.profiler:getSummary()
-    local px, py = rightDockX + 12, by + TAB_H + 8
-    g.setColor(C.amber)
-    g.print(string.format("%.1f FPS · %.2f ms (p95 %.2f ms) · DrawCalls: %d · VRAM: %.1f MB",
-      sum.fps, sum.avgMs, sum.p95Ms, (stats and stats.drawCalls) or sum.drawCalls, sum.textureMemMB), px, py)
-    local gx, gy, gw, gh = px, py + 24, rightDockW - 24, 92
-    g.setColor(C.inputBg); g.rectangle("fill", gx, gy, gw, gh)
-    local guideY = gy + gh - math.min(1, 16.67 / 33.33) * gh
-    g.setColor(0.30, 0.85, 0.45, 0.45); g.line(gx, guideY, gx + gw, guideY)
-    local hist = self.profiler.history
-    if #hist > 0 then
-      local bw = gw / self.profiler.historySize
-      for i = 1, #hist do
-        local ms = hist[i]
-        local bh = math.min(1, ms / 33.33) * gh
-        g.setColor(ms > 20 and C.red or (ms > 16.67 and C.amber or C.green))
-        g.rectangle("fill", gx + (i - 1) * bw, gy + gh - bh, math.max(1, bw - 0.5), bh)
+      g.print("EVOL > " .. self.projectFolder:gsub("/", " > "), 168, by + TAB_H + 4)
+      if self.selectedAsset and self.selectedAsset:lower():match("%.png$") then
+        drawChip(self, g, "proj_edit",  dockW - 192, by + TAB_H + 1, 86, 18, "Sprite Editor", false, function()
+          self.centerTab = "sprite"
+          local se = self:_ensureSpriteEditor()
+          se:loadImage(self.selectedAsset, true)
+          self:log("INFO", "SpriteEditor: abierto " .. self.selectedAsset)
+        end, C.blue)
+        drawChip(self, g, "proj_place", dockW - 102, by + TAB_H + 1, 96, 18, "+ Colocar Escena", self.placeAsset ~= nil, function()
+          self:startPlacingAsset(self.selectedAsset)
+        end, C.green)
+      end
+
+      local files = self:_listProjectFiles(self.projectFolder)
+      local areaX, areaY = 168, by + TAB_H + 26
+      local cardW, cardH = 92, 68
+      local cols = math.max(3, math.floor((dockW - 176) / (cardW + 8)))
+      g.setScissor(161, by + TAB_H + 21, dockW - 161, curBotH - TAB_H - 22)
+      for i = 1, #files do
+        local fname = files[i]
+        local fullPath = self.projectFolder .. "/" .. fname
+        local colIdx = (i - 1) % cols
+        local rowIdx = math.floor((i - 1) / cols)
+        local cxCard = areaX + colIdx * (cardW + 8)
+        local cyCard = areaY + rowIdx * (cardH + 8) - (self.projScroll or 0)
+        if cyCard + cardH >= by + TAB_H + 20 and cyCard <= by + curBotH then
+          local ext = (fname:match("%.([^%.]+)$") or "dir"):lower()
+          local isAssetSel = (self.selectedAsset == fullPath)
+          self:_addBtn("asset_" .. i, cxCard, cyCard, cardW, cardH, function()
+            self.selectedAsset = fullPath
+            if ext == "png" then
+              self.assetDrag = { path = fullPath, startX = self.mouseX, startY = self.mouseY, dragging = false }
+            else
+              self:log("INFO", "Project: seleccionado " .. fullPath)
+            end
+          end)
+          g.setColor(isAssetSel and C.rowSel or C.panel)
+          g.rectangle("fill", cxCard, cyCard, cardW, cardH, 4, 4)
+          g.setColor(isAssetSel and C.accent or C.border)
+          g.setLineWidth(1)
+          g.rectangle("line", cxCard, cyCard, cardW, cardH, 4, 4)
+
+          local thumb = (ext == "png") and self:_getThumb(fullPath) or nil
+          if thumb then
+            local tw, th = thumb:getDimensions()
+            local sc = math.min(64 / math.max(1, tw), 38 / math.max(1, th))
+            g.setColor(1, 1, 1, 1)
+            g.draw(thumb, cxCard + math.floor((cardW - tw * sc) * 0.5), cyCard + 6 + math.floor((38 - th * sc) * 0.5), 0, sc, sc)
+          else
+            local badgeCol = ext == "lua" and C.blue
+              or (ext == "glsl" and { 0.72, 0.44, 0.96, 1.0 })
+              or (ext == "cs" and C.green)
+              or ((ext == "png" or ext == "svg") and C.amber)
+              or C.muted
+            g.setColor(badgeCol[1], badgeCol[2], badgeCol[3], 0.22)
+            g.rectangle("fill", cxCard + 28, cyCard + 8, 36, 32, 4, 4)
+            g.setColor(badgeCol)
+            g.rectangle("line", cxCard + 28, cyCard + 8, 36, 32, 4, 4)
+            g.printf(ext:upper():sub(1, 4), cxCard + 28, cyCard + 18, 36, "center")
+          end
+          g.setColor(C.text)
+          g.printf(fname:sub(1, 14), cxCard + 2, cyCard + 48, cardW - 4, "center")
+        end
+      end
+      g.setScissor()
+      g.setFont(self.fontBody)
+    elseif self.bottomLeftTab == "console" then
+      g.setColor(C.bar); g.rectangle("fill", 0, by + TAB_H, dockW, 22)
+      drawChip(self, g, "con_clr", 6,   by + TAB_H + 2, 54, 18, "Limpiar", false, function() self.logs = {} end)
+      drawChip(self, g, "con_all", 66,  by + TAB_H + 2, 46, 18, "Todo",    self.consoleFilter == "ALL",   function() self.consoleFilter = "ALL" end, C.blue)
+      drawChip(self, g, "con_inf", 116, by + TAB_H + 2, 46, 18, "Info",    self.consoleFilter == "INFO",  function() self.consoleFilter = "INFO" end, C.green)
+      drawChip(self, g, "con_wrn", 166, by + TAB_H + 2, 48, 18, "Warn",    self.consoleFilter == "WARN",  function() self.consoleFilter = "WARN" end, C.amber)
+      drawChip(self, g, "con_err", 218, by + TAB_H + 2, 50, 18, "Error",   self.consoleFilter == "ERROR", function() self.consoleFilter = "ERROR" end, C.red)
+
+      local ly = by + TAB_H + 26
+      g.setFont(self.fontSmall)
+      local shown = {}
+      for _, item in ipairs(self.logs) do
+        if self.consoleFilter == "ALL" or item.level == self.consoleFilter then shown[#shown + 1] = item end
+      end
+      local startIdx = math.max(1, #shown - 6)
+      for i = startIdx, #shown do
+        local item = shown[i]
+        g.setColor(item.level == "ERROR" and C.red or (item.level == "WARN" and C.amber or C.green))
+        g.print("[" .. item.level .. "]", 10, ly)
+        g.setColor(C.text)
+        g.print(item.msg:sub(1, 120), 60, ly)
+        ly = ly + 19
+      end
+      g.setFont(self.fontBody)
+    else
+      local sum = self.profiler:getSummary()
+      local px, py = 14, by + TAB_H + 8
+      g.setColor(C.amber)
+      g.print(string.format("%.1f FPS · %.2f ms (p95 %.2f ms) · DrawCalls: %d · VRAM: %.1f MB",
+        sum.fps, sum.avgMs, sum.p95Ms, (stats and stats.drawCalls) or sum.drawCalls, sum.textureMemMB), px, py)
+      local gx, gy, gw, gh = px, py + 24, dockW - 28, 108
+      g.setColor(C.inputBg); g.rectangle("fill", gx, gy, gw, gh)
+      local guideY = gy + gh - math.min(1, 16.67 / 33.33) * gh
+      g.setColor(0.30, 0.85, 0.45, 0.45); g.line(gx, guideY, gx + gw, guideY)
+      local hist = self.profiler.history
+      if #hist > 0 then
+        local bw = gw / self.profiler.historySize
+        for i = 1, #hist do
+          local ms = hist[i]
+          local bh = math.min(1, ms / 33.33) * gh
+          g.setColor(ms > 20 and C.red or (ms > 16.67 and C.amber or C.green))
+          g.rectangle("fill", gx + (i - 1) * bw, gy + gh - bh, math.max(1, bw - 0.5), bh)
+        end
       end
     end
   end
-  end -- fin curBotH > 0
 
   -- Divisores nítidos estilo IDE (2 px)
   g.setColor(C.divider)
@@ -2234,7 +2228,6 @@ function StudioUI:draw(stats)
   g.line(rx, TOP_H, rx, H - STAT_H)
   if curBotH > 0 then
     g.line(0, by, rx, by)
-    g.line(rightDockX, by, rightDockX, H - STAT_H)
   end
 
   -- === 6. BARRA INFERIOR DE ESTADO (22 px) ===
@@ -2410,9 +2403,9 @@ function StudioUI:draw(stats)
     end
   end
 
-  -- === 10B. MENÚ DESPLEGABLE "ARCHIVO v" (IZQUIERDA SUPERIOR, SIEMPRE POR ENCIMA) ===
+  -- === 10B. MENÚS DESPLEGABLES "ARCHIVO v" Y "VENTANA v" (SIEMPRE POR ENCIMA) ===
   if self.showFileMenu then
-    local fx, fy, fw = 128, TOP_H + 2, 186
+    local fx, fy, fw = 122, MENU_H + 1, 186
     local items = {
       { id = "top_save",  label = self.dirty and "Guardar* (Ctrl+S)" or "Guardar (Ctrl+S)", fn = function() self.showFileMenu = false; self:quickSave() end },
       { id = "top_load",  label = "Cargar partida",                                           fn = function() self.showFileMenu = false; self:quickLoad() end },
@@ -2423,18 +2416,33 @@ function StudioUI:draw(stats)
     local fh = #items * 26 + 8
     g.setColor(0.10, 0.11, 0.14, 0.98)
     g.rectangle("fill", fx, fy, fw, fh, 5, 5)
-    g.setColor(C.blue)
-    g.setLineWidth(1)
-    g.rectangle("line", fx, fy, fw, fh, 5, 5)
+    g.setColor(C.blue); g.setLineWidth(1); g.rectangle("line", fx, fy, fw, fh, 5, 5)
     for i, it in ipairs(items) do
       local iyItem = fy + 4 + (i - 1) * 26
       self:_addBtn(it.id, fx + 4, iyItem, fw - 8, 22, it.fn)
-      if self.hoverId == it.id then
-        g.setColor(C.rowSel)
-        g.rectangle("fill", fx + 4, iyItem, fw - 8, 22, 3, 3)
-      end
-      g.setColor(C.text)
-      g.print(it.label, fx + 12, iyItem + 4)
+      if self.hoverId == it.id then g.setColor(C.rowSel); g.rectangle("fill", fx + 4, iyItem, fw - 8, 22, 3, 3) end
+      g.setColor(C.text); g.print(it.label, fx + 12, iyItem + 4)
+    end
+  end
+  if self.showWindowMenu then
+    local fx, fy, fw = 200, MENU_H + 1, 174
+    local items = {
+      { id = "win_sc", label = "# Scene",       fn = function() self.showWindowMenu = false; self.centerTab = "scene" end },
+      { id = "win_gm", label = "Game",          fn = function() self.showWindowMenu = false; self.centerTab = "game" end },
+      { id = "win_an", label = "Animator",      fn = function() self.showWindowMenu = false; self.centerTab = "animator" end },
+      { id = "win_sg", label = "Shader Graph",  fn = function() self.showWindowMenu = false; self.centerTab = "shader" end },
+      { id = "win_sp", label = "Sprite Editor", fn = function() self.showWindowMenu = false; self.centerTab = "sprite"; self:_ensureSpriteEditor() end },
+      { id = "win_pr", label = "Profiler",      fn = function() self.showWindowMenu = false; self.bottomLeftTab = "profiler" end },
+    }
+    local fh = #items * 24 + 8
+    g.setColor(0.10, 0.11, 0.14, 0.98)
+    g.rectangle("fill", fx, fy, fw, fh, 5, 5)
+    g.setColor(C.blue); g.setLineWidth(1); g.rectangle("line", fx, fy, fw, fh, 5, 5)
+    for i, it in ipairs(items) do
+      local iyItem = fy + 4 + (i - 1) * 24
+      self:_addBtn(it.id, fx + 4, iyItem, fw - 8, 20, it.fn)
+      if self.hoverId == it.id then g.setColor(C.rowSel); g.rectangle("fill", fx + 4, iyItem, fw - 8, 20, 3, 3) end
+      g.setColor(C.text); g.print(it.label, fx + 12, iyItem + 3)
     end
   end
 

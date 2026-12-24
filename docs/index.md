@@ -13,13 +13,16 @@
 git clone https://github.com/leonidas10009/EVOL-Engine.git
 cd EVOL-Engine
 
+# Abrir EVOL Hub (gestor externo de proyectos recientes y plantillas)
+.\INICIAR_EVOL_HUB.bat
+
 # Abrir EVOL Studio IDE (Modo Edición + The Last Lantern)
 .\tools\love-11.5\love-11.5-win64\lovec.exe . --ruins --studio
 
 # Demo técnica RPG cenital «The Last Lantern»
 .\scripts\ejecutar.ps1 --ruins
 
-# Ejecutar la suite de pruebas automatizadas
+# Ejecutar la suite de 126 pruebas automatizadas
 .\tools\love-11.5\love-11.5-win64\lovec.exe . --test
 ```
 
@@ -29,7 +32,7 @@ cd EVOL-Engine
 
 | Sección | Contenido |
 | :--- | :--- |
-| **[EVOL Studio IDE](EVOL_Studio.md)** | Editor visual de 5 paneles, Gizmos, `+ Add Component`, Drag & Drop, Sprite Editor y Galería de 7 Perfiles. |
+| **[EVOL Studio IDE & EVOL Hub](EVOL_Studio.md)** | Gestor externo de proyectos (`EVOL Hub`), editor Pro IDE de 5 paneles redimensionables, `Edit Collider`, `Animator Preview` con Onion Skinning, `Prefabs`, `Quick Search (Ctrl+K)` y `Sprite Editor`. |
 | **[Fachada `evol.*`](EVOL_Facade_API.md)** | API oficial del runtime (`evol.graphics`, `evol.physics`, `evol.audio`, `evol.Canvas`, `evol.SpriteAtlas`, `evol.SceneManager`). |
 | **[EVOL Scripting API (C# → Lua)](Scripting_UnityAPI_Investigacion.md)** | `Mathf`, `Vector2`, `Time`, `MonoBehaviour`, `Coroutines`, `HotReload`, stubs C# y transpilador `cs2lua`. |
 | **[Investigación UI y `evol.Canvas`](UI_Canvas_Investigacion.md)** | `CanvasScaler`, `RectTransform` (Anchors/Pivot), `EventSystem` (ratón/teclado/mando) y widgets interactivos. |

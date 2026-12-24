@@ -4851,6 +4851,79 @@ test("Collider2D (Estilo Unity): Box, Circle, Capsule, isTrigger, Composite, res
   expect(wall.collider2D.w > 0 and wall.collider2D.h > 0, "Auto-Fit ajusta Box a dimensiones del sprite")
 end)
 
+test("Animator Editor & Animation Preview: Parameters, Grafo arrastrable, Onion Skin, Ping-Pong y Frame Events", function()
+  local StudioUI = require("src.engine.studio_ui")
+
+  local dummyImg = love.graphics.newImage(love.image.newImageData(16, 16))
+  local dummyMats = {
+    { image = dummyImg, width = 16, height = 16 },
+    { image = dummyImg, width = 16, height = 16 },
+    { image = dummyImg, width = 16, height = 16 },
+    { image = dummyImg, width = 16, height = 16 },
+  }
+  local mockApp = {
+    fpsSmooth = 60, msSmooth = 16.6,
+    world = {
+      levelId = "temple", feetX = 100, feetY = 100,
+      lights = {}, enemies = {},
+      playerClips = { idle = dummyMats, walk_down = dummyMats, walk_up = dummyMats, cast = dummyMats, dash = dummyMats },
+      camera = { x = 100, y = 100, zoom = 1 },
+    },
+  }
+  local st = StudioUI.new(mockApp, { open = true, centerTab = "animator" })
+  local ae = st.animatorEditor
+  local tl = st.animTimeline
+
+  -- 1. Resolución automática del clip de Lumen + cambio por Parameters y Triggers
+  local clIdle = ae:resolveActiveClip(st)
+  expect(clIdle and clIdle.name == "Lumen_Idle", "resuelve automáticamente Lumen_Idle para vista previa")
+  ae.params.moving = true
+  ae.params.facing = "up"
+  local clWalk = ae:resolveActiveClip(st)
+  eq(clWalk.name, "Lumen_Walk_up", "Parameters moving+facing cambian el clip previsualizado")
+  ae:triggerState("cast")
+  eq(ae:getActiveState(mockApp.world), "cast", "Trigger Cast cambia el estado activo")
+  eq(ae:resolveActiveClip(st).name, "Lumen_Cast", "vista previa muestra Lumen_Cast")
+
+  -- 2. Timeline: transporte step/jump, Ping-Pong y disparo de Frame Events
+  tl.playing = false
+  tl:jumpStart(clWalk)
+  eq(tl.selectedFrame, 1, "jumpStart va al frame 1")
+  tl:step(1, clWalk)
+  eq(tl.selectedFrame, 2, "step(+1) avanza al frame 2")
+  expect(tl.lastFiredEvent and tl.lastFiredEvent.name == "step", "entrar en F2 dispara el Frame Event 'step'")
+  tl:jumpEnd(clWalk)
+  eq(tl.selectedFrame, 4, "jumpEnd va al último frame")
+  eq(tl:cyclePlayMode(), "once", "cicla modo loop -> once")
+  eq(tl:cyclePlayMode(), "pingpong", "cicla modo once -> pingpong")
+
+  -- 3. Grafo: añadir estado nuevo + dibujo completo con Onion Skinning y miniaturas sin errores
+  local prevNodes = #ae.nodes
+  ae:addCustomState("Victory")
+  eq(#ae.nodes, prevNodes + 1, "addCustomState añade nodo al grafo")
+  ae.onionSkin = true
+  ae.flipX = true
+  st:draw({ drawCalls = 10 })
+end)
+
+test("EVOL Hub integración: CLI --project=<ruta> y carga de evol.project.json en StudioUI", function()
+  local CLI = require("src.util.cli")
+  local StudioUI = require("src.engine.studio_ui")
+
+  local opts, err = CLI.parse({ "--ruins", "--studio", "--project=projects/topdown_rpg" })
+  expect(opts ~= nil and err == nil, "CLI.parse acepta --project=<ruta>")
+  eq(opts.project, "projects/topdown_rpg", "ruta de proyecto parseada correctamente")
+
+  local badOpts = CLI.parse({ "--project=" })
+  eq(badOpts, nil, "--project vacío es rechazado")
+
+  local mockApp = { opts = opts, fpsSmooth = 60, msSmooth = 16.6, world = { levelId = "temple", feetX = 100, feetY = 100, lights = {}, enemies = {}, camera = { x = 100, y = 100, zoom = 1 } } }
+  local st = StudioUI.new(mockApp, { open = true })
+  expect(st.activeProject ~= nil, "StudioUI carga activeProject desde app.opts.project")
+  eq(st.activeProject.profile, "topdown", "lee el perfil desde evol.project.json")
+  st:draw({ drawCalls = 8 })
+end)
+
 -- === Ejecución ===
 function T.run(opts)
   opts = opts or {}

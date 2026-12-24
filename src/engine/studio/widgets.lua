@@ -380,4 +380,133 @@ end
 
 Widgets.Toast = Toast
 
+-- === 5. Slider Numérico Relleno (estilo Blender 4 / Unreal Engine 5) ===
+local SliderState = {}
+SliderState.__index = SliderState
+
+function SliderState.new()
+  return setmetatable({
+    dragging = nil, -- { id, x, w, min, max, origVal, lastVal, label, onChange, onCommit }
+  }, SliderState)
+end
+
+function SliderState:begin(opts, mx)
+  self.dragging = {
+    id = opts.id,
+    x = opts.x,
+    w = math.max(1, opts.w),
+    min = opts.min or 0,
+    max = opts.max or 1,
+    origVal = opts.value or opts.min or 0,
+    lastVal = opts.value or opts.min or 0,
+    label = opts.label or "Propiedad",
+    onChange = opts.onChange,
+    onCommit = opts.onCommit,
+  }
+  self:mousemoved(mx)
+end
+
+function SliderState:mousemoved(mx)
+  local d = self.dragging
+  if not d then return false end
+  local t = (mx - d.x) / d.w
+  if t < 0 then t = 0 elseif t > 1 then t = 1 end
+  local val = d.min + (d.max - d.min) * t
+  d.lastVal = val
+  if d.onChange then d.onChange(val) end
+  return true
+end
+
+function SliderState:mousereleased()
+  local d = self.dragging
+  if not d then return nil end
+  self.dragging = nil
+  if math.abs(d.lastVal - d.origVal) > 1e-4 and d.onCommit then
+    return d.onCommit(d.origVal, d.lastVal)
+  end
+  return nil
+end
+
+function SliderState:draw(studio, g, opts)
+  local x, y, w, h = opts.x, opts.y, opts.w, opts.h or 19
+  local minV, maxV = opts.min or 0, opts.max or 1
+  local val = opts.value or minV
+  local t = (val - minV) / math.max(1e-6, maxV - minV)
+  if t < 0 then t = 0 elseif t > 1 then t = 1 end
+  local col = opts.color or C.blue
+  local isDrag = self.dragging and self.dragging.id == opts.id
+  local isHov = (studio.hoverId == opts.id)
+
+  studio:_addBtn(opts.id, x, y, w, h, function()
+    self:begin(opts, studio.mouseX or x)
+  end)
+
+  g.setColor(C.inputBg)
+  g.rectangle("fill", x, y, w, h, 4, 4)
+  if t > 0.005 then
+    g.setColor(col[1], col[2], col[3], isDrag and 0.55 or (isHov and 0.42 or 0.30))
+    g.rectangle("fill", x + 1, y + 1, math.max(3, (w - 2) * t), h - 2, 3, 3)
+  end
+  g.setColor(isDrag and col or (isHov and C.border or { 0.16, 0.18, 0.22, 0.9 }))
+  g.setLineWidth(1)
+  g.rectangle("line", x, y, w, h, 4, 4)
+
+  g.setFont(studio.fontSmall)
+  g.setColor(C.text)
+  local txt = opts.fmt and string.format(opts.fmt, val) or string.format("%.2f", val)
+  g.printf(txt, x + 4, y + 3, w - 8, "center")
+  g.setFont(studio.fontBody)
+end
+
+Widgets.SliderState = SliderState
+
+-- === 6. Mini-Iconos Vectoriales Limpios para Hierarchy (Ojo, Candado y Tipos) ===
+
+function Widgets.drawEyeIcon(g, cx, cy, hidden, col)
+  g.setColor(col)
+  g.setLineWidth(1.2)
+  g.ellipse("line", cx, cy, 5.2, 3.0)
+  if not hidden then
+    g.circle("fill", cx, cy, 1.7)
+  else
+    g.line(cx - 4.5, cy + 3.5, cx + 4.5, cy - 3.5)
+  end
+end
+
+function Widgets.drawLockIcon(g, cx, cy, locked, col)
+  g.setColor(col)
+  g.setLineWidth(1.2)
+  g.rectangle(locked and "fill" or "line", cx - 3.5, cy - 0.5, 7, 5, 1, 1)
+  if locked then
+    g.arc("line", "open", cx, cy - 1, 2.5, math.pi, 0)
+  else
+    g.arc("line", "open", cx + 1.5, cy - 1.5, 2.5, math.pi, -0.3)
+  end
+end
+
+function Widgets.drawHierarchyKindIcon(g, cx, cy, kind, col)
+  g.setColor(col)
+  g.setLineWidth(1.2)
+  if kind == "camera" then
+    g.rectangle("fill", cx - 4.5, cy - 2.5, 6.5, 5, 1, 1)
+    g.polygon("fill", cx + 2, cy, cx + 5.5, cy - 2.5, cx + 5.5, cy + 2.5)
+  elseif kind == "light" then
+    g.circle("fill", cx, cy, 2.6)
+    for a = 0, 3 do
+      local ang = a * math.pi * 0.5
+      g.line(cx + math.cos(ang) * 3.8, cy + math.sin(ang) * 3.8, cx + math.cos(ang) * 5.2, cy + math.sin(ang) * 5.2)
+    end
+  elseif kind == "player" then
+    g.circle("fill", cx, cy - 2.5, 2.1)
+    g.arc("fill", "closed", cx, cy + 4, 3.8, math.pi, 0)
+  elseif kind == "enemy" then
+    g.polygon("fill", cx, cy - 4.5, cx + 4.5, cy, cx, cy + 4.5, cx - 4.5, cy)
+  elseif kind == "prop" then
+    g.rectangle("line", cx - 3.8, cy - 3.8, 7.6, 7.6, 1.5, 1.5)
+    g.line(cx - 3.8, cy, cx + 3.8, cy)
+  else
+    g.circle("fill", cx, cy, 3.0)
+  end
+end
+
 return Widgets

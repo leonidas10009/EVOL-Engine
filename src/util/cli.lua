@@ -60,6 +60,7 @@ function CLI.parse(argv)
     sweep = false,
     help = false,
     verbose = false,
+    project = nil,
     unknown = {},
   }
   if type(argv) == "string" then argv = { argv } end
@@ -105,6 +106,11 @@ function CLI.parse(argv)
         opts.vfxSeed = seed
       elseif key == "radiance-lab" then
         opts.radianceLab = true
+      elseif key == "project" then
+        if val == "" or not body:find("=", 1, true) then
+          return nil, "--project necesita una ruta de carpeta"
+        end
+        opts.project = val:gsub('^"(.*)"$', "%1")
       elseif key == "profile" then
         local id = require("src.engine.view_profiles").resolve(val)
         if not id or not body:find("=", 1, true) then

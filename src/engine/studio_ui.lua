@@ -30,7 +30,9 @@ local ConsolePanel = require("src.engine.studio.console_panel")
 local Prefabs = require("src.engine.studio.prefabs")
 local TerrainPalette = require("src.engine.studio.terrain_palette")
 local AnimationTimeline = require("src.engine.studio.animation_timeline")
+local AnimatorEditor = require("src.engine.studio.animator_editor")
 local ColliderEditor = require("src.engine.studio.collider_editor")
+local JSON = require("src.util.json")
 
 local StudioUI = {}
 StudioUI.__index = StudioUI
@@ -55,8 +57,27 @@ function StudioUI.new(app, opts)
   end
   local history = History.new({ maxSize = 100 })
   local layout = Layout.new()
-  return setmetatable({
+  local activeProject = nil
+  local projPath = opts.projectPath or (app and app.opts and app.opts.project)
+  if type(projPath) == "string" and projPath ~= "" then
+    local cleanPath = projPath:gsub("[/\\]+$", "")
+    local manifest = nil
+    local f = io.open(cleanPath .. "/evol.project.json", "rb")
+    if f then
+      local raw = f:read("*a"); f:close()
+      local okJ, dec = pcall(JSON.decode, raw)
+      if okJ and type(dec) == "table" then manifest = dec end
+    end
+    activeProject = {
+      path = cleanPath,
+      name = (manifest and manifest.name) or cleanPath:match("([^/\\]+)$") or "Proyecto EVOL",
+      profile = (manifest and manifest.profile) or "topdown",
+      manifest = manifest,
+    }
+  end
+  local st = setmetatable({
     app = app,
+    activeProject = activeProject,
     open = opts.open == true,
     showProfilesModal = opts.showProfiles == true,
     selectedProfileId = "topdown",
@@ -120,7 +141,10 @@ function StudioUI.new(app, opts)
     prefabs = Prefabs.new(),
     terrainPalette = TerrainPalette.new(),
     animTimeline = AnimationTimeline.new(),
+    animatorEditor = AnimatorEditor.new(),
     colliderEditor = ColliderEditor.new(),
+    sliders = Widgets.SliderState.new(),
+    drawerCollapsed = false,
     hierSearch = "",
     inspectorLock = nil,
     copiedComponent = nil,
@@ -157,6 +181,10 @@ function StudioUI.new(app, opts)
     fontBody = nil,
     fontSmall = nil,
   }, StudioUI)
+  if activeProject then
+    st:log("INFO", "Proyecto externo abierto: " .. activeProject.name .. " (" .. activeProject.path .. ")")
+  end
+  return st
 end
 
 function StudioUI:log(level, msg, trace)
@@ -900,7 +928,9 @@ end
 function StudioUI:update(dt)
   self.textFocus:update(dt)
   self.toast:update(dt)
-  self.animTimeline:update(dt, self.animatorClips[self.activeClipIdx])
+  self.animatorEditor:update(dt)
+  local activeAnimClip = self.animatorEditor:resolveActiveClip(self)
+  self.animTimeline:update(dt, activeAnimClip)
   if self.centerTab == "shader" and self.shaderEditor then
     self.shaderEditor.active = true
     self.shaderEditor:update(dt)
@@ -1525,20 +1555,41 @@ local function drawChip(self, g, id, x, y, w, h, label, active, onClick, accentC
   if active then
     local ac = accentCol or C.accent
     g.setColor(ac[1], ac[2], ac[3], 0.24)
-    g.rectangle("fill", x, y, w, h, 3, 3)
-    g.setColor(ac)
+    g.rectangle("fill", x, y, w, h, 4, 4)
+    g.setColor(ac[1], ac[2], ac[3], 0.85)
     g.setLineWidth(1)
-    g.rectangle("line", x, y, w, h, 3, 3)
+    g.rectangle("line", x, y, w, h, 4, 4)
     g.setColor(1, 0.96, 0.90, 1)
   else
     g.setColor(hover and C.rowHover or C.header)
-    g.rectangle("fill", x, y, w, h, 3, 3)
-    g.setColor(C.border)
-    g.setLineWidth(1)
-    g.rectangle("line", x, y, w, h, 3, 3)
+    g.rectangle("fill", x, y, w, h, 4, 4)
+    if hover then
+      g.setColor(C.border)
+      g.setLineWidth(1)
+      g.rectangle("line", x, y, w, h, 4, 4)
+    end
     g.setColor(C.text)
   end
   g.printf(label, x + 2, y + math.floor((h - 12) * 0.5), w - 4, "center")
+end
+
+-- Menú superior plano estilo VS Code / Unity 6 / Unreal 5 (sin bordes duros)
+local function drawMenuItem(self, g, id, x, y, w, h, label, active, onClick, accentCol)
+  self:_addBtn(id, x, y, w, h, onClick)
+  local hover = (self.hoverId == id)
+  if active then
+    local ac = accentCol or C.blue
+    g.setColor(ac[1], ac[2], ac[3], 0.24)
+    g.rectangle("fill", x, y, w, h, 4, 4)
+    g.setColor(1, 1, 1, 1)
+  elseif hover then
+    g.setColor(C.rowHover)
+    g.rectangle("fill", x, y, w, h, 4, 4)
+    g.setColor(C.text)
+  else
+    g.setColor(accentCol or C.text)
+  end
+  g.printf(label, x + 2, y + 3, w - 4, "center")
 end
 
 function StudioUI:_ensureSpriteEditor()
@@ -1606,7 +1657,8 @@ function StudioUI:draw(stats)
     return
   end
 
-  local L = self.layout:compute(W, H, self.layoutMode)
+  local effLayoutMode = (self.drawerCollapsed or self.layoutMode == "wide") and "wide" or "default"
+  local L = self.layout:compute(W, H, effLayoutMode)
   local LEFT_W = L.leftW
   local RIGHT_W = L.rightW
   local curBotH = L.botH
@@ -1631,69 +1683,10 @@ function StudioUI:draw(stats)
     g.pop()
     g.setScissor()
   elseif vpW > 0 and vpH > 0 and self.centerTab == "animator" then
-    -- Vista completa de Animator Controller en el panel central superior (exacto a Unity)
+    -- Vista completa de Animator Editor + Animation Preview + Timeline Dopesheet (estilo Unity + Aseprite)
     local ax, ay, aw, ah = vpX, vpY + TAB_H, vpW, vpH - TAB_H
     g.setScissor(ax, ay, aw, ah)
-    g.setColor(C.panelDark)
-    g.rectangle("fill", ax, ay, aw, ah)
-    g.setColor(1, 1, 1, 0.045)
-    for gx = ax, ax + aw, 24 do g.line(gx, ay, gx, ay + ah) end
-    for gy = ay, ay + ah, 24 do g.line(ax, gy, ax + aw, gy) end
-
-    local curState = "idle"
-    if w then
-      if (w.dashTimer or 0) > 0 then curState = "dash"
-      elseif (w.castTimer or 0) > 0 then curState = "cast"
-      elseif w.moving then curState = "locomotion"
-      end
-    end
-
-    local ox, oy = ax + 48, ay + 64
-    local nodes = {
-      { id = "entry",      label = "Entry",          x = ox,       y = oy,       w = 110, col = C.green },
-      { id = "idle",       label = "Idle",           x = ox + 160, y = oy,       w = 128, col = C.accent },
-      { id = "locomotion", label = "BlendTree 2D",   x = ox + 160, y = oy + 92,  w = 138, col = C.accent },
-      { id = "cast",       label = "Lantern Cast",   x = ox + 350, y = oy + 20,  w = 136, col = C.blue },
-      { id = "dash",       label = "Dash",           x = ox + 350, y = oy + 112, w = 136, col = C.blue },
-    }
-    g.setColor(C.muted); g.setLineWidth(1.8)
-    g.line(ox + 110, oy + 15, ox + 160, oy + 15)
-    g.line(ox + 224, oy + 30, ox + 224, oy + 92)
-    g.line(ox + 288, oy + 15, ox + 350, oy + 35)
-    g.line(ox + 298, oy + 107, ox + 350, oy + 127)
-
-    for _, nd in ipairs(nodes) do
-      local isCur = (nd.id == curState)
-      g.setColor(nd.id == "entry" and { 0.16, 0.52, 0.28, 0.95 } or (isCur and C.accent or C.header))
-      g.rectangle("fill", nd.x, nd.y, nd.w, 30, 5, 5)
-      g.setColor(isCur and C.amber or C.border)
-      g.setLineWidth(isCur and 2 or 1)
-      g.rectangle("line", nd.x, nd.y, nd.w, 30, 5, 5)
-      g.setColor(1, 1, 1, 0.96)
-      g.printf(nd.label, nd.x + 2, nd.y + 8, nd.w - 4, "center")
-    end
-
-    local clip = self.animatorClips[self.activeClipIdx]
-    if clip and clip.image and #clip.quads > 0 then
-      local pvW, pvH = 148, 152
-      local pvX, pvY = ax + aw - pvW - 20, ay + 24
-      g.setColor(C.inputBg); g.rectangle("fill", pvX, pvY, pvW, pvH, 6, 6)
-      g.setColor(C.blue); g.rectangle("line", pvX, pvY, pvW, pvH, 6, 6)
-      local fIdx = 1 + math.floor((clip.time or 0) * (clip.fps or 8)) % #clip.quads
-      local frame = clip.frames[fIdx]
-      local sc = math.min((pvW - 20) / math.max(1, frame.w), (pvH - 40) / math.max(1, frame.h))
-      g.setColor(1, 1, 1, 1)
-      g.draw(clip.image, clip.quads[fIdx], pvX + math.floor((pvW - frame.w * sc) * 0.5), pvY + 22 + math.floor((pvH - 40 - frame.h * sc) * 0.5), 0, sc, sc)
-      g.setFont(self.fontSmall)
-      g.setColor(C.amber); g.printf(clip.name:sub(1, 18), pvX + 4, pvY + 5, pvW - 8, "center")
-      g.setColor(C.muted); g.printf(string.format("Frame %d/%d", fIdx, #clip.quads), pvX + 4, pvY + pvH - 16, pvW - 8, "center")
-    end
-    g.setFont(self.fontSmall)
-    g.setColor(C.muted)
-    g.print(string.format("Animator Controller · Estado activo: %s · facing: %s · Clips: %d", curState, (w and w.facing) or "down", #self.animatorClips), ax + 16, ay + ah - 114)
-    g.setFont(self.fontBody)
-    -- Animation Timeline (Dopesheet) integrada en la parte inferior de Animator
-    self.animTimeline:draw(self, g, drawChip, ax, ay + ah - 96, aw, 96, self.animatorClips[self.activeClipIdx])
+    self.animatorEditor:draw(self, g, drawChip, ax, ay, aw, ah)
     g.setScissor()
   elseif self.centerTab == "scene" and self.activeProfileLab then
     -- Renderizar en vivo la proyección del perfil de vista elegido dentro del viewport # Scene
@@ -1932,8 +1925,8 @@ function StudioUI:draw(stats)
     g.setScissor()
   end
 
-  -- === 1A. FILA 1: BARRA DE MENÚ SUPERIOR (Logo + Archivo + Editar + Ventana) ===
-  g.setColor(0.085, 0.092, 0.115, 1)
+  -- === 1A. FILA 1: BARRA DE MENÚ SUPERIOR PLANA (estilo VS Code / Unity 6 / Unreal 5) ===
+  g.setColor(C.canvasBg)
   g.rectangle("fill", 0, 0, W, MENU_H)
   g.setColor(C.divider)
   g.line(0, MENU_H, W, MENU_H)
@@ -1944,29 +1937,30 @@ function StudioUI:draw(stats)
   end
   g.setFont(self.fontBold)
   g.setColor(C.amber)
-  g.print(self.dirty and "EVOL Studio*" or "EVOL Studio", 32, 3)
+  local titleLbl = self.activeProject and ("EVOL Studio · " .. self.activeProject.name:sub(1, 14)) or "EVOL Studio"
+  g.print(self.dirty and (titleLbl .. "*") or titleLbl, 32, 3)
   g.setFont(self.fontSmall)
-  drawChip(self, g, "top_menu", 122, 2, 74, 18, self.dirty and "Archivo* v" or "Archivo v", self.showFileMenu or self.dirty, function()
+  drawMenuItem(self, g, "top_menu", 122, 2, 62, 18, self.dirty and "Archivo*" or "Archivo", self.showFileMenu, function()
     self.showFileMenu = not self.showFileMenu
     self.showEditMenu, self.showGameObjectMenu, self.showWindowMenu, self.showHelpMenu = false, false, false, false
-  end, self.dirty and C.amber or C.blue)
-  drawChip(self, g, "top_edit", 200, 2, 68, 18, "Editar v", self.showEditMenu, function()
+  end, self.dirty and C.amber or nil)
+  drawMenuItem(self, g, "top_edit", 188, 2, 54, 18, "Editar", self.showEditMenu, function()
     self.showEditMenu = not self.showEditMenu
     self.showFileMenu, self.showGameObjectMenu, self.showWindowMenu, self.showHelpMenu = false, false, false, false
-  end, C.blue)
-  drawChip(self, g, "top_go",   272, 2, 92, 18, "GameObject v", self.showGameObjectMenu, function()
+  end)
+  drawMenuItem(self, g, "top_go",   246, 2, 82, 18, "GameObject", self.showGameObjectMenu, function()
     self.showGameObjectMenu = not self.showGameObjectMenu
     self.showFileMenu, self.showEditMenu, self.showWindowMenu, self.showHelpMenu = false, false, false, false
-  end, C.blue)
-  drawChip(self, g, "top_win",  368, 2, 74, 18, "Ventana v", self.showWindowMenu, function()
+  end)
+  drawMenuItem(self, g, "top_win",  332, 2, 62, 18, "Ventana", self.showWindowMenu, function()
     self.showWindowMenu = not self.showWindowMenu
     self.showFileMenu, self.showEditMenu, self.showGameObjectMenu, self.showHelpMenu = false, false, false, false
-  end, C.blue)
-  drawChip(self, g, "top_help", 446, 2, 66, 18, "Ayuda v", self.showHelpMenu, function()
+  end)
+  drawMenuItem(self, g, "top_help", 398, 2, 52, 18, "Ayuda", self.showHelpMenu, function()
     self.showHelpMenu = not self.showHelpMenu
     self.showFileMenu, self.showEditMenu, self.showGameObjectMenu, self.showWindowMenu = false, false, false, false
-  end, C.blue)
-  drawChip(self, g, "top_qsrch", W - (self.layout.maximizedPanel and 272 or 114), 2, 106, 18, "Buscar (Ctrl+K)", self.quickSearch.open, function()
+  end)
+  drawChip(self, g, "top_qsrch", W - (self.layout.maximizedPanel and 272 or 118), 2, 110, 18, "Buscar · Ctrl+K", self.quickSearch.open, function()
     self:openQuickSearch()
   end, C.cyan)
   if self.layout.maximizedPanel then
@@ -1976,51 +1970,57 @@ function StudioUI:draw(stats)
   end
   g.setFont(self.fontBody)
 
-  -- === 1B. FILA 2 (DEBAJO DEL LOGO): BARRA DE HERRAMIENTAS (Pivot/Global · Play/Pause/Stop/Step · Layout) ===
+  -- === 1B. FILA 2: BARRA DE HERRAMIENTAS SEGMENTADA (estilo Blender 4 / Unreal 5) ===
   local tbY = MENU_H
   local isPlaying = (self.playState == "playing")
   local isPaused  = (self.playState == "paused")
   local isEdit    = (self.playState == "edit")
   g.setColor(isPlaying and C.playBar or C.bar)
   g.rectangle("fill", 0, tbY, W, TOOL_H)
-  g.setColor(isPlaying and C.playBorder or C.divider)
+  g.setColor(isPlaying and C.playBorder or C.canvasBg)
   g.line(0, TOP_H, W, TOP_H)
 
-  drawChip(self, g, "top_piv", 8,  tbY + 4, 56, 22, self.gizmoPivot == "pivot" and "Pivot" or "Center", self.gizmoPivot == "center", function()
+  -- Cápsula segmentada 1: [ Pivot | Global ]
+  g.setColor(C.pillBg); g.rectangle("fill", 6, tbY + 3, 120, 24, 5, 5)
+  drawChip(self, g, "top_piv", 8,  tbY + 5, 56, 20, self.gizmoPivot == "pivot" and "Pivot" or "Center", self.gizmoPivot == "center", function()
     self.gizmoPivot = (self.gizmoPivot == "pivot") and "center" or "pivot"
   end, C.blue)
-  drawChip(self, g, "top_spc", 68, tbY + 4, 56, 22, self.gizmoSpace == "local" and "Local" or "Global", self.gizmoSpace == "local", function()
+  drawChip(self, g, "top_spc", 68, tbY + 5, 56, 20, self.gizmoSpace == "local" and "Local" or "Global", self.gizmoSpace == "local", function()
     self.gizmoSpace = (self.gizmoSpace == "global") and "local" or "global"
   end, C.blue)
-  drawChip(self, g, "top_snp", 128, tbY + 4, 68, 22, "Snap:" .. tostring(self.selection.snapSize), self.selection.snapEnabled, function()
+  -- Cápsula segmentada 2: [ Snap:32 | + ]
+  g.setColor(C.pillBg); g.rectangle("fill", 132, tbY + 3, 114, 24, 5, 5)
+  drawChip(self, g, "top_snp", 134, tbY + 5, 68, 20, "Snap:" .. tostring(self.selection.snapSize), self.selection.snapEnabled, function()
     self.selection.snapEnabled = not self.selection.snapEnabled
     self.toast:show(self.selection.snapEnabled and ("Snap activado (" .. self.selection.snapSize .. "px)") or "Snap desactivado (Ctrl para snap temporal)", C.cyan, 1.8)
   end, C.cyan)
-  drawChip(self, g, "top_grd", 200, tbY + 4, 44, 22, "Grid+", false, function()
+  drawChip(self, g, "top_grd", 204, tbY + 5, 40, 20, "Grid+", false, function()
     local ns = self.selection:cycleSnapSize()
     self.toast:show("Rejilla de snap: " .. tostring(ns) .. " px", C.cyan, 1.5)
   end, C.cyan)
 
-  local cx = math.floor(W * 0.5) - 70
+  -- Cápsula segmentada central: [ Play | Pause | Stop | Step ]
+  local cx = math.floor(W * 0.5) - 72
+  g.setColor(C.pillBg); g.rectangle("fill", cx - 3, tbY + 2, 146, 26, 6, 6)
 
-  self:_addBtn("btn_play", cx, tbY + 3, 32, 24, function() self:play() end)
+  self:_addBtn("btn_play", cx, tbY + 4, 32, 22, function() self:play() end)
   g.setColor(isPlaying and C.rowSel or C.header)
-  g.rectangle("fill", cx, tbY + 3, 32, 24, 3, 3)
+  g.rectangle("fill", cx, tbY + 4, 32, 22, 4, 4)
   drawPlayIcon(g, cx + 16, tbY + 15, isPlaying and C.green or C.text)
 
-  self:_addBtn("btn_pause", cx + 36, tbY + 3, 32, 24, function() self:pause() end)
+  self:_addBtn("btn_pause", cx + 36, tbY + 4, 32, 22, function() self:pause() end)
   g.setColor(isPaused and C.rowSel or C.header)
-  g.rectangle("fill", cx + 36, tbY + 3, 32, 24, 3, 3)
+  g.rectangle("fill", cx + 36, tbY + 4, 32, 22, 4, 4)
   drawPauseIcon(g, cx + 52, tbY + 15, isPaused and C.amber or C.text)
 
-  self:_addBtn("btn_stop", cx + 72, tbY + 3, 32, 24, function() self:stop() end)
+  self:_addBtn("btn_stop", cx + 72, tbY + 4, 32, 22, function() self:stop() end)
   g.setColor(isEdit and C.rowSel or C.header)
-  g.rectangle("fill", cx + 72, tbY + 3, 32, 24, 3, 3)
+  g.rectangle("fill", cx + 72, tbY + 4, 32, 22, 4, 4)
   drawStopIcon(g, cx + 88, tbY + 15, isEdit and C.red or C.text)
 
-  self:_addBtn("btn_step", cx + 108, tbY + 3, 32, 24, function() self:stepFrame() end)
+  self:_addBtn("btn_step", cx + 108, tbY + 4, 32, 22, function() self:stepFrame() end)
   g.setColor(C.header)
-  g.rectangle("fill", cx + 108, tbY + 3, 32, 24, 3, 3)
+  g.rectangle("fill", cx + 108, tbY + 4, 32, 22, 4, 4)
   drawStepIcon(g, cx + 124, tbY + 15, C.text)
 
   if isPlaying then
@@ -2257,33 +2257,33 @@ function StudioUI:draw(stats)
           onClick()
         end
       end)
-      local hover = (self.hoverId == id)
+      local hover = (self.hoverId == id) or (self.hoverId == id .. "_eye") or (self.hoverId == id .. "_lck")
       if isSel then
         g.setColor(C.rowSel)
-        g.rectangle("fill", 2, hy, LEFT_W - 4, 19)
+        g.rectangle("fill", 4, hy, LEFT_W - 8, 19, 3, 3)
       elseif hover then
         g.setColor(C.rowHover)
-        g.rectangle("fill", 2, hy, LEFT_W - 4, 19)
+        g.rectangle("fill", 4, hy, LEFT_W - 8, 19, 3, 3)
       end
       if dotCol then
-        g.setColor(isHid and C.muted or dotCol)
-        g.circle("fill", 12 + indent, hy + 9.5, 3.2)
+        Widgets.drawHierarchyKindIcon(g, 13 + indent, hy + 9.5, rowMeta and rowMeta.kind or "group", isHid and C.muted or dotCol)
       end
       g.setColor(isHid and C.muted or (isSel and { 1, 1, 1, 1 } or C.text))
-      g.print(label, 20 + indent, hy + 3)
+      g.print(label, 23 + indent, hy + 3)
       if rowMeta then
-        g.setFont(self.fontSmall)
         self:_addBtn(id .. "_eye", LEFT_W - 40, hy + 1, 17, 17, function()
           self.selection:toggleHidden(rowMeta.kind, rowMeta.idx, rowMeta.entity)
         end)
-        g.setColor(isHid and C.red or C.muted)
-        g.print(isHid and "-" or "O", LEFT_W - 35, hy + 3)
         self:_addBtn(id .. "_lck", LEFT_W - 21, hy + 1, 17, 17, function()
           self.selection:toggleLocked(rowMeta.kind, rowMeta.idx, rowMeta.entity)
         end)
-        g.setColor(isLck and C.amber or C.muted)
-        g.print(isLck and "L" or ".", LEFT_W - 16, hy + 3)
-        g.setFont(self.fontBody)
+        -- Estilo Godot 4 / Unity 6: los iconos de Ojo y Candado solo aparecen en hover o si están activos
+        if hover or isHid then
+          Widgets.drawEyeIcon(g, LEFT_W - 31, hy + 9.5, isHid, isHid and C.red or C.muted)
+        end
+        if hover or isLck then
+          Widgets.drawLockIcon(g, LEFT_W - 12, hy + 9.5, isLck, isLck and C.amber or C.muted)
+        end
       end
     end
     hy = hy + 20
@@ -2365,14 +2365,16 @@ function StudioUI:draw(stats)
   local iy = TOP_H + TAB_H + 8 - (self.rightTab == "inspector" and self.centerTab ~= "sprite" and (self.inspScroll or 0) or 0)
   g.setScissor(rx, TOP_H + TAB_H, RIGHT_W, rH - TAB_H)
   local function sectionHeader(id, title, isFolded, onToggle)
-    self:_addBtn(id, rx + 2, iy, RIGHT_W - 4, 21, onToggle)
+    self:_addBtn(id, rx + 4, iy, RIGHT_W - 8, 22, onToggle)
     g.setColor(C.header)
-    g.rectangle("fill", rx + 2, iy, RIGHT_W - 4, 21)
+    g.rectangle("fill", rx + 4, iy, RIGHT_W - 8, 22, 4, 4)
+    g.setColor(C.accent)
+    g.rectangle("fill", rx + 4, iy + 3, 3, 16, 1, 1)
     g.setColor(C.amber)
     g.setFont(self.fontBold)
-    g.print((isFolded and "> " or "v ") .. title, rx + 10, iy + 3)
+    g.print((isFolded and "> " or "v ") .. title, rx + 13, iy + 4)
     g.setFont(self.fontBody)
-    iy = iy + 26
+    iy = iy + 27
   end
 
   if self.rightTab == "scenes" then
@@ -2791,41 +2793,48 @@ function StudioUI:draw(stats)
     end
   end
 
-  -- Propiedades propias del tipo de GameObject (siempre ANTES de "+ Add Component", como Unity)
+  -- Propiedades propias del tipo de GameObject (rejilla 2 columnas + Sliders rellenos estilo Blender 4 / Unreal 5)
+  local lblW = math.floor(RIGHT_W * 0.36)
+  local ctrlX = rx + lblW + 4
+  local ctrlW = RIGHT_W - lblW - 14
   if self.selectedKind == "camera" and selObj then
     sectionHeader("sec_cam2d", "Camera2D · Cinemachine", false, function() end)
-    g.setColor(C.blue); g.print(string.format("Zoom: %.2fx", selObj.zoom or 1), rx + 12, iy + 3)
-    drawChip(self, g, "cm_zm", rx + RIGHT_W - 72, iy, 28, 19, "-", false, function() if selObj.setZoom then selObj:setZoom((selObj.zoom or 1) - 0.15) end end)
-    drawChip(self, g, "cm_zp", rx + RIGHT_W - 40, iy, 28, 19, "+", false, function() if selObj.setZoom then selObj:setZoom((selObj.zoom or 1) + 0.15) end end)
+    g.setColor(C.muted); g.print("Zoom", rx + 12, iy + 3)
+    self.sliders:draw(self, g, { id = "cm_sl_z", x = ctrlX, y = iy, w = ctrlW, min = 0.25, max = 3.0, value = selObj.zoom or 1, fmt = "%.2fx", color = C.blue,
+      onChange = function(v) if selObj.setZoom then selObj:setZoom(v) else selObj.zoom = v end end })
     iy = iy + 23
-    g.setColor(C.muted); g.print(string.format("Damping (Follow): %.1f", selObj.followSpeed or 0), rx + 12, iy + 3)
-    drawChip(self, g, "cm_fm", rx + RIGHT_W - 72, iy, 28, 19, "-", false, function() selObj.followSpeed = math.max(0, (selObj.followSpeed or 5) - 1) end)
-    drawChip(self, g, "cm_fp", rx + RIGHT_W - 40, iy, 28, 19, "+", false, function() selObj.followSpeed = math.min(20, (selObj.followSpeed or 5) + 1) end)
+    g.setColor(C.muted); g.print("Damping", rx + 12, iy + 3)
+    self.sliders:draw(self, g, { id = "cm_sl_f", x = ctrlX, y = iy, w = ctrlW, min = 0, max = 20, value = selObj.followSpeed or 5, fmt = "%.1f", color = C.blue,
+      onChange = function(v) selObj.followSpeed = v end })
     iy = iy + 23
-    g.setColor(C.cyan); g.print(string.format("Dead Zone: %dx%d", selObj.deadZoneW or 0, selObj.deadZoneH or 0), rx + 12, iy + 3)
-    drawChip(self, g, "cm_dm", rx + RIGHT_W - 72, iy, 28, 19, "-", false, function() selObj.deadZoneW = math.max(0, (selObj.deadZoneW or 0) - 20); selObj.deadZoneH = math.max(0, (selObj.deadZoneH or 0) - 16) end)
-    drawChip(self, g, "cm_dp", rx + RIGHT_W - 40, iy, 28, 19, "+", false, function() selObj.deadZoneW = math.min(400, (selObj.deadZoneW or 0) + 20); selObj.deadZoneH = math.min(260, (selObj.deadZoneH or 0) + 16) end)
+    g.setColor(C.muted); g.print("Dead Zone", rx + 12, iy + 3)
+    self.sliders:draw(self, g, { id = "cm_sl_d", x = ctrlX, y = iy, w = ctrlW, min = 0, max = 400, value = selObj.deadZoneW or 0, fmt = "%.0f px", color = C.cyan,
+      onChange = function(v) selObj.deadZoneW = math.floor(v); selObj.deadZoneH = math.floor(v * 0.65) end })
     iy = iy + 23
-    g.setColor(C.muted); g.print(string.format("Look-Ahead: %.0f px", selObj.lookAhead or 0), rx + 12, iy + 3)
-    drawChip(self, g, "cm_lm", rx + RIGHT_W - 72, iy, 28, 19, "-", false, function() selObj.lookAhead = math.max(0, (selObj.lookAhead or 0) - 15) end)
-    drawChip(self, g, "cm_lp", rx + RIGHT_W - 40, iy, 28, 19, "+", false, function() selObj.lookAhead = math.min(200, (selObj.lookAhead or 0) + 15) end)
-    iy = iy + 25
+    g.setColor(C.muted); g.print("Look-Ahead", rx + 12, iy + 3)
+    self.sliders:draw(self, g, { id = "cm_sl_l", x = ctrlX, y = iy, w = ctrlW, min = 0, max = 200, value = selObj.lookAhead or 0, fmt = "%.0f px", color = C.cyan,
+      onChange = function(v) selObj.lookAhead = math.floor(v) end })
+    iy = iy + 26
     drawChip(self, g, "cm_shk", rx + 10,  iy, 118, 22, "Probar Shake", false, function() if selObj.shake then selObj:shake(10, 0.35) end end, C.amber)
     drawChip(self, g, "cm_rst", rx + 134, iy, 122, 22, "Reset Zoom 1x", false, function() if selObj.setZoom then selObj:setZoom(1) end end, C.blue)
     iy = iy + 28
   elseif self.selectedKind == "light" and selObj then
     sectionHeader("sec_l2d", "PointLight2D (Componente)", false, function() end)
-    g.setColor(C.muted); g.print(string.format("Radio: %.0f px", selObj.radius or 200), rx + 12, iy + 3)
-    drawChip(self, g, "lr_m", rx + RIGHT_W - 72, iy, 28, 20, "-", false, function() selObj.radius = math.max(40, (selObj.radius or 200) - 30) end)
-    drawChip(self, g, "lr_p", rx + RIGHT_W - 40, iy, 28, 20, "+", false, function() selObj.radius = math.min(800, (selObj.radius or 200) + 30) end)
+    g.setColor(C.muted); g.print("Radio", rx + 12, iy + 3)
+    self.sliders:draw(self, g, { id = "lr_sl", x = ctrlX, y = iy, w = ctrlW - 22, min = 40, max = 800, value = selObj.radius or 200, fmt = "%.0f px", color = C.amber,
+      onChange = function(v) selObj.radius = math.floor(v); self:markDirty("light_radius") end,
+      onCommit = function(o, n) return { label = "Radio Luz", undo = function() selObj.radius = o end, redo = function() selObj.radius = n end } end })
+    drawChip(self, g, "lr_p", ctrlX + ctrlW - 19, iy, 19, 19, "+", false, function() selObj.radius = math.min(800, (selObj.radius or 200) + 30) end)
     iy = iy + 24
-    g.setColor(C.muted); g.print(string.format("Intensidad: %.2f", selObj.intensity or 1), rx + 12, iy + 3)
-    drawChip(self, g, "li_m", rx + RIGHT_W - 72, iy, 28, 20, "-", false, function() selObj.intensity = math.max(0.05, (selObj.intensity or 1) - 0.15) end)
-    drawChip(self, g, "li_p", rx + RIGHT_W - 40, iy, 28, 20, "+", false, function() selObj.intensity = math.min(3.0, (selObj.intensity or 1) + 0.15) end)
+    g.setColor(C.muted); g.print("Intensidad", rx + 12, iy + 3)
+    self.sliders:draw(self, g, { id = "li_sl", x = ctrlX, y = iy, w = ctrlW - 22, min = 0.05, max = 3.0, value = selObj.intensity or 1, fmt = "%.2f", color = C.amber,
+      onChange = function(v) selObj.intensity = v; self:markDirty("light_intensity") end,
+      onCommit = function(o, n) return { label = "Intensidad Luz", undo = function() selObj.intensity = o end, redo = function() selObj.intensity = n end } end })
+    drawChip(self, g, "li_p", ctrlX + ctrlW - 19, iy, 19, 19, "+", false, function() selObj.intensity = math.min(3.0, (selObj.intensity or 1) + 0.15) end)
     iy = iy + 24
     local lcol = selObj.color or { 1, 0.85, 0.5 }
-    g.setColor(C.muted); g.print("Color: " .. ColorPicker.toHex(lcol), rx + 12, iy + 3)
-    self:_addBtn("li_col", rx + RIGHT_W - 72, iy, 60, 20, function()
+    g.setColor(C.muted); g.print("Color", rx + 12, iy + 3)
+    self:_addBtn("li_col", ctrlX, iy, ctrlW, 20, function()
       self.colorPicker:show(rx - 220, iy, lcol, {
         onChange = function(r, gr, b)
           selObj.color = { r, gr, b }
@@ -2843,14 +2852,18 @@ function StudioUI:draw(stats)
       }, W, H)
     end)
     g.setColor(lcol[1] or 1, lcol[2] or 1, lcol[3] or 1, 1)
-    g.rectangle("fill", rx + RIGHT_W - 72, iy, 60, 20, 3, 3)
-    g.setColor(C.border); g.rectangle("line", rx + RIGHT_W - 72, iy, 60, 20, 3, 3)
+    g.rectangle("fill", ctrlX, iy, ctrlW, 20, 4, 4)
+    g.setColor(0, 0, 0, 0.45); g.rectangle("line", ctrlX, iy, ctrlW, 20, 4, 4)
+    g.setFont(self.fontSmall); g.setColor(0.06, 0.06, 0.08, 0.9)
+    g.printf(ColorPicker.toHex(lcol), ctrlX, iy + 4, ctrlW, "center")
+    g.setFont(self.fontBody)
     iy = iy + 28
   elseif self.selectedKind == "prop" and selObj then
-    g.setColor(C.muted); g.print(string.format("Escala: %.2f", selObj.scale or 1), rx + 12, iy + 3)
-    drawChip(self, g, "pr_sm", rx + RIGHT_W - 106, iy, 26, 20, "-", false, function() selObj.scale = math.max(0.2, (selObj.scale or 1) - 0.15) end)
-    drawChip(self, g, "pr_sp", rx + RIGHT_W - 76,  iy, 26, 20, "+", false, function() selObj.scale = math.min(3.0, (selObj.scale or 1) + 0.15) end)
-    drawChip(self, g, "pr_rm", rx + RIGHT_W - 46,  iy, 36, 20, "Del", false, function() self:deleteSelectedObject() end, C.red)
+    g.setColor(C.muted); g.print("Escala", rx + 12, iy + 3)
+    self.sliders:draw(self, g, { id = "pr_sl", x = ctrlX, y = iy, w = ctrlW - 60, min = 0.2, max = 3.0, value = selObj.scale or 1, fmt = "%.2fx", color = C.cyan,
+      onChange = function(v) selObj.scale = v; self:markDirty("prop_scale") end })
+    drawChip(self, g, "pr_sp", ctrlX + ctrlW - 57, iy, 20, 19, "+", false, function() selObj.scale = math.min(3.0, (selObj.scale or 1) + 0.15) end)
+    drawChip(self, g, "pr_rm", ctrlX + ctrlW - 34, iy, 34, 19, "Del", false, function() self:deleteSelectedObject() end, C.red)
     iy = iy + 28
   elseif self.selectedKind == "player" and w then
     sectionHeader("sec_pctrl", "PlayerController (Componente)", false, function() end)
@@ -3191,25 +3204,26 @@ function StudioUI:draw(stats)
     end
   end
 
-  -- Divisores nítidos estilo IDE (2 px, con resaltado interactivo en splitters)
+  -- Canalones oscuros de 4 px estilo Unreal 5 / Blender 4 (con resaltado interactivo en splitters)
   local spHover = self.layout.dragging or self.layout.hovered
-  g.setLineWidth(2)
+  g.setLineWidth(4)
   if LEFT_W > 0 then
-    g.setColor(spHover == "left" and C.splitter or C.divider)
+    g.setColor(spHover == "left" and C.splitter or C.canvasBg)
     g.line(LEFT_W, TOP_H, LEFT_W, by)
   end
   if RIGHT_W > 0 then
-    g.setColor(spHover == "right" and C.splitter or C.divider)
+    g.setColor(spHover == "right" and C.splitter or C.canvasBg)
     g.line(rx, TOP_H, rx, H - STAT_H)
   end
   if curBotH > 0 and dockW > 0 then
-    g.setColor(spHover == "bottom" and C.splitter or C.divider)
+    g.setColor(spHover == "bottom" and C.splitter or C.canvasBg)
     g.line(0, by, rx, by)
   end
+  g.setLineWidth(1)
 
-  -- === 6. BARRA INFERIOR DE ESTADO (22 px) ===
+  -- === 6. BARRA INFERIOR DE ESTADO (22 px) + Content Drawer (Ctrl+Space) estilo Unreal 5 ===
   g.setFont(self.fontSmall)
-  g.setColor(C.bar)
+  g.setColor(C.canvasBg)
   g.rectangle("fill", 0, H - STAT_H, W, STAT_H)
   g.setColor(C.divider)
   g.line(0, H - STAT_H, W, H - STAT_H)
@@ -3218,6 +3232,10 @@ function StudioUI:draw(stats)
     (w and w.levelId) or "demo", (w and w.feetX) or 0, (w and w.feetY) or 0,
     (app and app.fpsSmooth) or 0, (app and app.msSmooth) or 0, (stats and stats.drawCalls) or 0,
     self.playState == "edit" and "MODO EDICIÓN" or (self.playState == "paused" and "PAUSADO" or "PLAY")), 10, H - STAT_H + 5)
+  drawChip(self, g, "stat_drawer", W - 138, H - STAT_H + 2, 130, 18, self.drawerCollapsed and "Abrir Drawer (Ctrl+Esp)" or "Drawer (Ctrl+Esp)", self.drawerCollapsed, function()
+    self.drawerCollapsed = not self.drawerCollapsed
+    self.toast:show(self.drawerCollapsed and "Content Drawer oculto (+espacio en # Scene)" or "Content Drawer abierto", C.cyan, 1.5)
+  end, C.cyan)
   -- === 7. VENTANA MODAL: GALERÍA VISUAL DE PERFILES DE VISTA 2D Y ESCENARIOS ===
   if self.showProfilesModal then
     g.setColor(0.03, 0.04, 0.06, 0.78)
@@ -3594,6 +3612,11 @@ function StudioUI:mousepressed(x, y, button)
     self:openHierarchyContextMenu(x, y)
     return true
   end
+  if self.open and self.centerTab == "animator" and self.animatorEditor then
+    if x > L.vpX and x < L.vpX + L.vpW and y > L.vpY + TAB_H and y < L.vpY + L.vpH then
+      if self.animatorEditor:mousepressed(x, y, button) then return true end
+    end
+  end
   if self.open and self.centerTab == "shader" and self.shaderEditor then
     return self.shaderEditor:mousepressed(x - L.vpX, y - (L.vpY + TAB_H), button)
   elseif self.open and self.centerTab == "sprite" and self.spriteEditor then
@@ -3700,6 +3723,10 @@ function StudioUI:mousemoved(x, y)
     Theme.setCursor(self.layout:desiredCursor())
     return true
   end
+  if self.sliders:mousemoved(x) then
+    Theme.setCursor("sizewe")
+    return true
+  end
   if self.scrub then
     local kb = evol and evol.keyboard and evol.keyboard.isDown
     local mult = 1.5
@@ -3779,6 +3806,9 @@ function StudioUI:mousemoved(x, y)
     end
   end
   local L = self.layout:compute(W, H, self.layoutMode)
+  if self.open and self.centerTab == "animator" and self.animatorEditor and self.animatorEditor:mousemoved(x, y) then
+    return true
+  end
   if self.open and self.centerTab == "shader" and self.shaderEditor then
     return self.shaderEditor:mousemoved(x - L.vpX, y - (L.vpY + TAB_H))
   elseif self.open and self.centerTab == "sprite" and self.spriteEditor then
@@ -3789,6 +3819,15 @@ end
 
 function StudioUI:mousereleased(x, y, button)
   local W, H = (evol and evol.graphics) and evol.graphics.getDimensions() or 1280, 720
+  local sliderCmd = self.sliders:mousereleased()
+  if sliderCmd then
+    self:pushUndo(sliderCmd)
+    Theme.setCursor("arrow")
+    return true
+  end
+  if self.animatorEditor and self.animatorEditor:mousereleased() then
+    return true
+  end
   if self.colorPicker:mousereleased() then
     return true
   end
@@ -3962,7 +4001,11 @@ function StudioUI:keypressed(key)
     return true
   end
   if self.open and ctrlDown then
-    if key == "k" then self:openQuickSearch(); return true
+    if key == "space" then
+      self.drawerCollapsed = not self.drawerCollapsed
+      self.toast:show(self.drawerCollapsed and "Content Drawer oculto" or "Content Drawer abierto", C.cyan, 1.5)
+      return true
+    elseif key == "k" then self:openQuickSearch(); return true
     elseif key == "r" then
       self.projectFilesCache = nil
       self.toast:show("Project Browser actualizado", C.cyan, 1.4)

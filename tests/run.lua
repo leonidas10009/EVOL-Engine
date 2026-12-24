@@ -4175,7 +4175,8 @@ test("EVOL Studio Verificación Completa: todos los paneles, pestañas, Sprite E
   clickBtn("btn_pause"); expect(st.playState == "paused" and st.paused == true, "Pause congela")
   clickBtn("btn_step");  expect(st:shouldUpdateWorld() == true, "Step avanza 1 frame")
   clickBtn("btn_stop");  eq(st.playState, "edit", "Stop vuelve a Modo Edición")
-  clickBtn("top_save");  clickBtn("top_load")
+  clickBtn("top_menu");  clickBtn("top_save")
+  clickBtn("top_menu");  clickBtn("top_load")
 
   -- 1B. Manipulación directa en # Scene: seleccionar luz, mover con ratón, toggles Luces/Colliders y herramientas W/E/R
   clickBtn("vp_lgt"); clickBtn("vp_lgt")
@@ -4298,7 +4299,7 @@ test("EVOL Studio Verificación Completa: todos los paneles, pestañas, Sprite E
   clickBtn("btab_proj"); eq(st.bottomLeftTab, "project")
   clickBtn("btab_anim"); eq(st.bottomRightTab, "animator"); redraw()
   -- 7. Ventana Modal de Perfiles de Visualización 2D y Vista Previa de Menú UI (evol.Canvas)
-  clickBtn("top_prof"); expect(st.showProfilesModal == true, "Perfiles abre la ventana modal")
+  clickBtn("top_menu"); clickBtn("top_prof"); expect(st.showProfilesModal == true, "Perfiles abre la ventana modal")
   clickBtn("pm_prof_isometric"); eq(st.selectedProfileId, "isometric")
   clickBtn("pm_prof_side"); eq(st.selectedProfileId, "side")
   clickBtn("pm_menu"); expect(st.showMenuPreview == true and st.menuCanvas ~= nil, "Probar Menú UI abre evol.Canvas")

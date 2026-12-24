@@ -96,6 +96,7 @@ function StudioUI.new(app, opts)
     selectedIdx = 1,
     selectedEntity = nil,
     showAddComponent = false,
+    showFileMenu = false,
     dirty = false,
     unsavedModal = nil, -- { title, onContinue }
     showCreateMenu = false,
@@ -835,6 +836,47 @@ local function drawTriggerGizmo(g, cx, cy, col)
   g.circle("fill", cx, cy, 2)
 end
 
+local function drawGridIcon(g, cx, cy, col)
+  g.setColor(col); g.setLineWidth(1.2)
+  g.line(cx - 5, cy - 2, cx + 5, cy - 2); g.line(cx - 5, cy + 2, cx + 5, cy + 2)
+  g.line(cx - 2, cy - 5, cx - 2, cy + 5); g.line(cx + 2, cy - 5, cx + 2, cy + 5)
+end
+
+local function drawColliderIcon(g, cx, cy, col)
+  g.setColor(col); g.setLineWidth(1.4)
+  g.rectangle("line", cx - 5, cy - 5, 10, 10)
+  g.circle("fill", cx - 5, cy - 5, 1.6); g.circle("fill", cx + 5, cy - 5, 1.6)
+  g.circle("fill", cx - 5, cy + 5, 1.6); g.circle("fill", cx + 5, cy + 5, 1.6)
+end
+
+local function drawLayersIcon(g, cx, cy, col)
+  g.setColor(col); g.setLineWidth(1.3)
+  g.polygon("line", cx, cy - 5, cx + 6, cy - 2, cx, cy + 1, cx - 6, cy - 2)
+  g.line(cx - 6, cy + 2, cx, cy + 5, cx + 6, cy + 2)
+end
+
+local function drawGIIcon(g, cx, cy, col)
+  g.setColor(col); g.setLineWidth(1.3)
+  g.circle("line", cx, cy, 5)
+  g.circle("fill", cx, cy, 2)
+  g.line(cx - 7, cy, cx - 5, cy); g.line(cx + 5, cy, cx + 7, cy)
+  g.line(cx, cy - 7, cx, cy - 5); g.line(cx, cy + 5, cx, cy + 7)
+end
+
+local function drawLightMiniIcon(g, cx, cy, col)
+  g.setColor(col); g.setLineWidth(1.3)
+  g.circle("fill", cx, cy, 2.5)
+  for k = 0, 7 do
+    local a = k * math.pi * 0.25
+    g.line(cx + math.cos(a) * 4, cy + math.sin(a) * 4, cx + math.cos(a) * 6.5, cy + math.sin(a) * 6.5)
+  end
+end
+
+local function drawTriggerMiniIcon(g, cx, cy, col)
+  g.setColor(col); g.setLineWidth(1.4)
+  g.polygon("line", cx, cy - 5.5, cx + 5.5, cy, cx, cy + 5.5, cx - 5.5, cy)
+end
+
 local function drawNodesIcon(g, cx, cy, col)
   g.setColor(col)
   g.setLineWidth(1.4)
@@ -1222,11 +1264,16 @@ function StudioUI:draw(stats)
   g.print(self.dirty and "EVOL Studio*" or "EVOL Studio", 36, 9)
   g.setFont(self.fontBody)
 
-  -- Toggles Pivot/Center y Local/Global (como la barra de herramientas de Unity)
-  drawChip(self, g, "top_piv", 136, 5, 58, 24, self.gizmoPivot == "pivot" and "Pivot" or "Center", self.gizmoPivot == "center", function()
+  -- Menú desplegable "Archivo v" a la izquierda (agrupa Guardar, Cargar, Perfiles, Layout y Salir)
+  drawChip(self, g, "top_menu", 128, 5, 78, 24, self.dirty and "Archivo* v" or "Archivo v", self.showFileMenu or self.dirty, function()
+    self.showFileMenu = not self.showFileMenu
+  end, self.dirty and C.amber or C.blue)
+
+  -- Toggles Pivot/Center y Local/Global junto al menú Archivo
+  drawChip(self, g, "top_piv", 214, 5, 56, 24, self.gizmoPivot == "pivot" and "Pivot" or "Center", self.gizmoPivot == "center", function()
     self.gizmoPivot = (self.gizmoPivot == "pivot") and "center" or "pivot"
   end, C.blue)
-  drawChip(self, g, "top_spc", 198, 5, 58, 24, self.gizmoSpace == "local" and "Local" or "Global", self.gizmoSpace == "local", function()
+  drawChip(self, g, "top_spc", 274, 5, 56, 24, self.gizmoSpace == "local" and "Local" or "Global", self.gizmoSpace == "local", function()
     self.gizmoSpace = (self.gizmoSpace == "global") and "local" or "global"
   end, C.blue)
 
@@ -1256,14 +1303,10 @@ function StudioUI:draw(stats)
   g.rectangle("fill", cx + 108, 5, 32, 24, 3, 3)
   drawStepIcon(g, cx + 124, 17, C.text)
 
-  -- Acciones rápidas derecha de la barra superior (Layout, Perfiles, Guardar, Cargar, Salir)
-  drawChip(self, g, "top_lay",   W - 404, 5, 78, 24, self.layoutMode == "wide" and "Wide" or "Default", self.layoutMode == "wide", function()
+  -- Lado derecho despejado: solo indicador discreto de Layout actual y estado de guardado
+  drawChip(self, g, "top_lay", W - 92, 5, 84, 24, self.layoutMode == "wide" and "Layout: Wide" or "Layout: Def", self.layoutMode == "wide", function()
     self.layoutMode = (self.layoutMode == "default") and "wide" or "default"
   end, C.cyan)
-  drawChip(self, g, "top_prof",  W - 320, 5, 72, 24, "Perfiles", self.showProfilesModal, function() self.showProfilesModal = not self.showProfilesModal end, C.blue)
-  drawChip(self, g, "top_save",  W - 242, 5, 68, 24, self.dirty and "Guardar*" or "Guardar", self.dirty, function() self:quickSave() end, C.amber)
-  drawChip(self, g, "top_load",  W - 168, 5, 64, 24, "Cargar", false, function() self:quickLoad() end)
-  drawChip(self, g, "top_close", W - 98,  5, 90, 24, "Salir [F10]", false, function() self:toggle() end)
 
   -- === 2. CABECERA DEL VIEWPORT CENTRAL (# Scene | Game | Shader Graph | Sprite Editor) ===
   g.setColor(C.bar)
@@ -1273,19 +1316,53 @@ function StudioUI:draw(stats)
   drawTab(self, g, "ctab_shader", vpX + 140, vpY, 98,  "Shader Graph",  self.centerTab == "shader", function() self.centerTab = "shader" end)
   drawTab(self, g, "ctab_sprite", vpX + 238, vpY, 98,  "Sprite Editor", self.centerTab == "sprite", function() self.centerTab = "sprite"; self:_ensureSpriteEditor() end)
 
-  -- Controles contextuales del viewport (Gizmos de visibilidad + modos de render)
-  local vx = vpX + vpW - 392
-  if self.activeProfileLab then
-    drawChip(self, g, "vp_back_main", vx - 88, vpY + 3, 84, 18, "Volver", false, function() self:closeProfilePreview() end, C.amber)
-  end
-  drawChip(self, g, "vp_lgt",  vx,       vpY + 3, 46, 18, "Luces",     self.showLightsGizmo,    function() self.showLightsGizmo = not self.showLightsGizmo end, C.amber)
-  drawChip(self, g, "vp_col",  vx + 50,  vpY + 3, 60, 18, "Colliders", self.showCollidersGizmo, function() self.showCollidersGizmo = not self.showCollidersGizmo end, C.green)
-  drawChip(self, g, "vp_grid", vx + 114, vpY + 3, 38, 18, "Grid",      self.showGrid,           function() self.showGrid = not self.showGrid end)
-  drawChip(self, g, "vp_trig", vx + 156, vpY + 3, 58, 18, "Triggers",  self.showTriggers,       function() self.showTriggers = not self.showTriggers end, C.cyan)
-  drawChip(self, g, "vp_f2",   vx + 218, vpY + 3, 60, 18, "G-Buffer",  app and (app.view or 0) > 0, function() if app then app:keypressed("f2") end end)
-  drawChip(self, g, "vp_gi",   vx + 282, vpY + 3, 36, 18, "GI",        app and app.renderer and app.renderer.radiance ~= nil, function() if app then app:keypressed("f7") end end)
+  -- Controles contextuales del viewport como ICONOS VECTORIALES compactos + tooltip al pasar el ratón
   local terrOn = w and w.terrainPainter and w.terrainPainter.active
-  drawChip(self, g, "vp_f8",   vx + 322, vpY + 3, 64, 18, "Terreno",   terrOn, function() if w and w.terrainPainter then w.terrainPainter:keypressed("f8") end end)
+  local vpIcons = {
+    { id = "vp_lgt",  tip = "Luces 2D",          active = self.showLightsGizmo,    col = C.amber,  draw = drawLightMiniIcon,   fn = function() self.showLightsGizmo = not self.showLightsGizmo end },
+    { id = "vp_col",  tip = "Colliders 2D",      active = self.showCollidersGizmo, col = C.green,  draw = drawColliderIcon,    fn = function() self.showCollidersGizmo = not self.showCollidersGizmo end },
+    { id = "vp_grid", tip = "Rejilla (Grid)",    active = self.showGrid,           col = C.blue,   draw = drawGridIcon,        fn = function() self.showGrid = not self.showGrid end },
+    { id = "vp_trig", tip = "Volúmenes Trigger", active = self.showTriggers,       col = C.cyan,   draw = drawTriggerMiniIcon, fn = function() self.showTriggers = not self.showTriggers end },
+    { id = "vp_f2",   tip = "G-Buffer (F2)",     active = app and (app.view or 0) > 0, col = C.blue, draw = drawLayersIcon,    fn = function() if app then app:keypressed("f2") end end },
+    { id = "vp_gi",   tip = "Iluminación GI (F7)", active = app and app.renderer and app.renderer.radiance ~= nil, col = C.accent, draw = drawGIIcon, fn = function() if app then app:keypressed("f7") end end },
+    { id = "vp_f8",   tip = "Pincel Terreno (F8)", active = terrOn,                col = C.amber,  draw = drawBrushIcon,       fn = function() if w and w.terrainPainter then w.terrainPainter:keypressed("f8") end end },
+  }
+  local vx = vpX + vpW - (#vpIcons * 27 + 6)
+  if self.activeProfileLab then
+    drawChip(self, g, "vp_back_main", vx - 88, vpY + 3, 82, 18, "Volver", false, function() self:closeProfilePreview() end, C.amber)
+  end
+  local vpTip, vpTipX = nil, nil
+  for i, ic in ipairs(vpIcons) do
+    local bx = vx + (i - 1) * 27
+    local isHov = (self.hoverId == ic.id)
+    self:_addBtn(ic.id, bx, vpY + 2, 24, 20, ic.fn)
+    if ic.active then
+      g.setColor(ic.col[1], ic.col[2], ic.col[3], 0.24)
+      g.rectangle("fill", bx, vpY + 2, 24, 20, 3, 3)
+      g.setColor(ic.col)
+      g.setLineWidth(1)
+      g.rectangle("line", bx, vpY + 2, 24, 20, 3, 3)
+      ic.draw(g, bx + 12, vpY + 12, ic.col)
+    else
+      g.setColor(isHov and C.rowHover or C.header)
+      g.rectangle("fill", bx, vpY + 2, 24, 20, 3, 3)
+      g.setColor(C.border)
+      g.setLineWidth(1)
+      g.rectangle("line", bx, vpY + 2, 24, 20, 3, 3)
+      ic.draw(g, bx + 12, vpY + 12, C.muted)
+    end
+    if isHov then vpTip, vpTipX = ic.tip, bx end
+  end
+  if vpTip then
+    g.setFont(self.fontSmall)
+    local tw = self.fontSmall:getWidth(vpTip) + 12
+    local txTip = math.min(vpX + vpW - tw - 4, math.max(vpX + 4, vpTipX - tw * 0.35))
+    g.setColor(0.08, 0.09, 0.12, 0.96)
+    g.rectangle("fill", txTip, vpY + TAB_H + 4, tw, 19, 3, 3)
+    g.setColor(C.blue); g.rectangle("line", txTip, vpY + TAB_H + 4, tw, 19, 3, 3)
+    g.setColor(C.text); g.print(vpTip, txTip + 6, vpY + TAB_H + 7)
+    g.setFont(self.fontBody)
+  end
 
   -- Barra vertical flotante de herramientas dentro de Scene View con iconos vectoriales descriptivos + tooltips
   if self.centerTab == "scene" then
@@ -2330,6 +2407,34 @@ function StudioUI:draw(stats)
         g.print("+ Soltar en # Scene", self.mouseX + 18, self.mouseY - 10)
         g.setFont(self.fontBody)
       end
+    end
+  end
+
+  -- === 10B. MENÚ DESPLEGABLE "ARCHIVO v" (IZQUIERDA SUPERIOR, SIEMPRE POR ENCIMA) ===
+  if self.showFileMenu then
+    local fx, fy, fw = 128, TOP_H + 2, 186
+    local items = {
+      { id = "top_save",  label = self.dirty and "Guardar* (Ctrl+S)" or "Guardar (Ctrl+S)", fn = function() self.showFileMenu = false; self:quickSave() end },
+      { id = "top_load",  label = "Cargar partida",                                           fn = function() self.showFileMenu = false; self:quickLoad() end },
+      { id = "top_prof",  label = "Perfiles de Vista 2D...",                                  fn = function() self.showFileMenu = false; self.showProfilesModal = true end },
+      { id = "top_lay_m", label = "Layout: " .. (self.layoutMode == "wide" and "Default" or "Wide"), fn = function() self.showFileMenu = false; self.layoutMode = (self.layoutMode == "default") and "wide" or "default" end },
+      { id = "top_close", label = "Salir de Studio (F10)",                                    fn = function() self.showFileMenu = false; self:toggle() end },
+    }
+    local fh = #items * 26 + 8
+    g.setColor(0.10, 0.11, 0.14, 0.98)
+    g.rectangle("fill", fx, fy, fw, fh, 5, 5)
+    g.setColor(C.blue)
+    g.setLineWidth(1)
+    g.rectangle("line", fx, fy, fw, fh, 5, 5)
+    for i, it in ipairs(items) do
+      local iyItem = fy + 4 + (i - 1) * 26
+      self:_addBtn(it.id, fx + 4, iyItem, fw - 8, 22, it.fn)
+      if self.hoverId == it.id then
+        g.setColor(C.rowSel)
+        g.rectangle("fill", fx + 4, iyItem, fw - 8, 22, 3, 3)
+      end
+      g.setColor(C.text)
+      g.print(it.label, fx + 12, iyItem + 4)
     end
   end
 

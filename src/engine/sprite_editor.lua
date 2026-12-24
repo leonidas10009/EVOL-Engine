@@ -384,7 +384,7 @@ function SpriteEditor:draw(vpW, vpH, onLog)
         g.setLineWidth(isSel and 1.8 or 1)
         g.rectangle("line", cx, cy, cw, ch)
       end
-      if isSel and self.editLayer == "collider" then
+      if isSel then
         for _, h in ipairs(getHandles(cx, cy, cw, ch)) do
           g.setColor(0.06, 0.10, 0.08, 1)
           g.rectangle("fill", h.x - 4, h.y - 4, 8, 8)
@@ -394,7 +394,7 @@ function SpriteEditor:draw(vpW, vpH, onLog)
       end
     end
 
-    -- Cruz de pivote (cian)
+    -- Cruz de pivote (cian) siempre visible y agarrable en el sprite seleccionado
     if s.pivot and (isSel or self.editLayer == "pivot") then
       local px, py = self:_imgToScreen(s.x + s.pivot.x, s.y + s.pivot.y)
       g.setColor(C.cyan)
@@ -404,8 +404,8 @@ function SpriteEditor:draw(vpW, vpH, onLog)
       g.circle("line", px, py, 3.5)
     end
 
-    -- 8 tiradores para redimensionar recorte desde cualquier esquina o borde
-    if isSel and self.editLayer == "rect" then
+    -- 8 tiradores ámbar para redimensionar recorte desde cualquier esquina o borde
+    if isSel then
       for _, h in ipairs(getHandles(sx, sy, sw, sh)) do
         g.setColor(0.10, 0.08, 0.06, 1)
         g.rectangle("fill", h.x - 4, h.y - 4, 8, 8)
@@ -472,37 +472,51 @@ function SpriteEditor:mousepressed(x, y, button)
   local ix, iy = self:_screenToImg(x, y)
   local sel = self:getSelected()
 
-  -- 1. Si estamos editando Pivote, Collider (8 tiradores + mover + dibujar nuevo) o Recorte (8 tiradores)
-  if sel and self.editLayer == "pivot" and ix >= sel.x and ix <= sel.x + sel.w and iy >= sel.y and iy <= sel.y + sel.h then
-    sel.pivot.x = math.floor(ix - sel.x + 0.5)
-    sel.pivot.y = math.floor(iy - sel.y + 0.5)
-    self.drag = { kind = "pivot", sprite = sel }
-    return true
-  elseif sel and self.editLayer == "collider" then
-    local cx, cy = self:_imgToScreen(sel.x + sel.collider.x, sel.y + sel.collider.y)
-    local cw, ch = sel.collider.w * self.zoom, sel.collider.h * self.zoom
-    local hId = hitHandle(getHandles(cx, cy, cw, ch), x, y, 10)
-    if hId then
-      self.drag = { kind = "resize_col_h", handle = hId, sprite = sel, sx = ix, sy = iy, ox = sel.collider.x, oy = sel.collider.y, ow = sel.collider.w, oh = sel.collider.h }
-      return true
-    elseif ix >= sel.x + sel.collider.x and ix <= sel.x + sel.collider.x + sel.collider.w
-       and iy >= sel.y + sel.collider.y and iy <= sel.y + sel.collider.y + sel.collider.h then
-      self.drag = { kind = "move_col", sprite = sel, sx = ix, sy = iy, ox = sel.collider.x, oy = sel.collider.y }
-      return true
-    elseif ix >= sel.x and ix <= sel.x + sel.w and iy >= sel.y and iy <= sel.y + sel.h then
-      -- Dibujar un nuevo collider arrastrando dentro del sprite seleccionado
-      local lx = math.max(0, math.min(sel.w - 4, math.floor(ix - sel.x + 0.5)))
-      local ly = math.max(0, math.min(sel.h - 4, math.floor(iy - sel.y + 0.5)))
-      sel.collider.x, sel.collider.y, sel.collider.w, sel.collider.h = lx, ly, 4, 4
-      self.drag = { kind = "draw_col", sprite = sel, ax = lx, ay = ly }
-      return true
+  -- 1. Manipulación directa del sprite seleccionado:
+  --    Siempre permite agarrar Pivote (cian), los 8 tiradores/interior del Collider (verde) y los 8 tiradores del Recorte (ámbar)
+  if sel then
+    -- 1A. Cruz de pivote cian (siempre agarrable si haces clic encima, o en cualquier punto en modo "pivot")
+    if sel.pivot then
+      local px, py = self:_imgToScreen(sel.x + sel.pivot.x, sel.y + sel.pivot.y)
+      if (x - px) ^ 2 + (y - py) ^ 2 <= 10 * 10 or (self.editLayer == "pivot" and ix >= sel.x and ix <= sel.x + sel.w and iy >= sel.y and iy <= sel.y + sel.h) then
+        self.editLayer = "pivot"
+        sel.pivot.x = math.max(0, math.min(sel.w, math.floor(ix - sel.x + 0.5)))
+        sel.pivot.y = math.max(0, math.min(sel.h, math.floor(iy - sel.y + 0.5)))
+        self.drag = { kind = "pivot", sprite = sel }
+        return true
+      end
     end
-  elseif sel and self.editLayer == "rect" then
+
+    -- 1B. Collider 2D verde (8 tiradores + mover interior siempre activos; en modo "collider" además dibuja uno nuevo)
+    if sel.collider then
+      local cx, cy = self:_imgToScreen(sel.x + sel.collider.x, sel.y + sel.collider.y)
+      local cw, ch = sel.collider.w * self.zoom, sel.collider.h * self.zoom
+      local hCol = hitHandle(getHandles(cx, cy, cw, ch), x, y, 10)
+      if hCol then
+        self.editLayer = "collider"
+        self.drag = { kind = "resize_col_h", handle = hCol, sprite = sel, sx = ix, sy = iy, ox = sel.collider.x, oy = sel.collider.y, ow = sel.collider.w, oh = sel.collider.h }
+        return true
+      elseif ix >= sel.x + sel.collider.x and ix <= sel.x + sel.collider.x + sel.collider.w
+         and iy >= sel.y + sel.collider.y and iy <= sel.y + sel.collider.y + sel.collider.h then
+        self.editLayer = "collider"
+        self.drag = { kind = "move_col", sprite = sel, sx = ix, sy = iy, ox = sel.collider.x, oy = sel.collider.y }
+        return true
+      elseif self.editLayer == "collider" and ix >= sel.x and ix <= sel.x + sel.w and iy >= sel.y and iy <= sel.y + sel.h then
+        local lx = math.max(0, math.min(sel.w - 4, math.floor(ix - sel.x + 0.5)))
+        local ly = math.max(0, math.min(sel.h - 4, math.floor(iy - sel.y + 0.5)))
+        sel.collider.x, sel.collider.y, sel.collider.w, sel.collider.h = lx, ly, 4, 4
+        self.drag = { kind = "draw_col", sprite = sel, ax = lx, ay = ly }
+        return true
+      end
+    end
+
+    -- 1C. Recorte ámbar (8 tiradores siempre activos)
     local sx, sy = self:_imgToScreen(sel.x, sel.y)
     local sw, sh = sel.w * self.zoom, sel.h * self.zoom
-    local hId = hitHandle(getHandles(sx, sy, sw, sh), x, y, 10)
-    if hId then
-      self.drag = { kind = "resize_rect_h", handle = hId, sprite = sel, sx = ix, sy = iy, ox = sel.x, oy = sel.y, ow = sel.w, oh = sel.h }
+    local hRec = hitHandle(getHandles(sx, sy, sw, sh), x, y, 10)
+    if hRec then
+      self.editLayer = "rect"
+      self.drag = { kind = "resize_rect_h", handle = hRec, sprite = sel, sx = ix, sy = iy, ox = sel.x, oy = sel.y, ow = sel.w, oh = sel.h }
       return true
     end
   end
